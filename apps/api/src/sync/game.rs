@@ -44,7 +44,8 @@ pub fn outcome(code: &str) -> &'static str {
 pub fn opening_name(eco_url: Option<&str>) -> Option<String> {
     let slug = eco_url?.split("/openings/").nth(1)?.split(['?', '#']).next()?;
     let name = slug.split('-').take(4).collect::<Vec<_>>().join(" ");
-    (!name.is_empty()).then_some(name)
+    // chess.com sends the placeholder slug "Undefined" for games with no known opening.
+    (!name.is_empty() && !name.eq_ignore_ascii_case("Undefined")).then_some(name)
 }
 
 pub fn build(username: &str, g: &MonthGame) -> Result<NewGame> {
@@ -132,6 +133,8 @@ mod tests {
         let url = "https://www.chess.com/openings/Vienna-Game-Anderssen-Defense-3.Bc4-Nf6";
         assert_eq!(opening_name(Some(url)).as_deref(), Some("Vienna Game Anderssen Defense"));
         assert_eq!(opening_name(None), None);
+        assert_eq!(opening_name(Some("https://www.chess.com/openings/Undefined")), None);
+        assert_eq!(opening_name(Some("https://www.chess.com/openings/")), None);
     }
 
     #[test]

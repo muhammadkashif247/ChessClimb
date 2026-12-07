@@ -24,7 +24,8 @@ pub fn advance(mut target: i32, rating: i32) -> (i32, i32) {
     (target, passed)
 }
 
-/// Creates the ladder row on the first refresh, then advances it. Does nothing until the user has a rating.
+/// Creates the ladder row on the first refresh, and restarts it when the user's primary time class changes.
+/// Then advances it. Does nothing until the user has a rating.
 pub async fn refresh(db: &PgPool, user_id: Uuid) -> Result<()> {
     let rated: Option<(i32, String)> = sqlx::query_as(
         "select game_rating, primary_time_class from users \
@@ -38,7 +39,9 @@ pub async fn refresh(db: &PgPool, user_id: Uuid) -> Result<()> {
     };
     sqlx::query(
         "insert into ladder (user_id, time_class, start_rating, target_rating) values ($1, $2, $3, $4) \
-         on conflict (user_id) do nothing",
+         on conflict (user_id) do update set time_class = excluded.time_class, \
+           start_rating = excluded.start_rating, target_rating = excluded.target_rating, started_at = now() \
+         where ladder.time_class <> excluded.time_class",
     )
     .bind(user_id)
     .bind(&time_class)

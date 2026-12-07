@@ -3,7 +3,8 @@
 // ---- Ladder, goals, plan ----
 export type LadderResponse = {
   time_class: string;
-  rating: number;
+  // null until the API has enough games to estimate a rating.
+  rating: number | null;
   target: number;
   start_rating: number;
   started_at: string;

@@ -57,7 +57,7 @@ pub async fn load(db: &PgPool, user_id: Uuid, game_id: Uuid) -> Result<Option<Ga
     else {
         return Ok(None);
     };
-    sqlx::query("update games set reviewed_at = now() where id = $1")
+    sqlx::query("update games set reviewed_at = coalesce(reviewed_at, now()) where id = $1")
         .bind(game_id)
         .execute(db)
         .await?;

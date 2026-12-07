@@ -19,6 +19,8 @@ pub struct Uci {
     lines: Lines<BufReader<ChildStdout>>,
     busy: bool,
     dead: bool,
+    /// Set by `play`, which lowers Skill Level. `analyse` restores full strength once before it searches.
+    played: bool,
 }
 
 impl Uci {
@@ -39,6 +41,7 @@ impl Uci {
             lines: BufReader::new(stdout).lines(),
             busy: false,
             dead: false,
+            played: false,
         };
         uci.send("uci").await?;
         uci.collect(STARTUP, |l| l == "uciok").await?;
@@ -61,6 +64,10 @@ impl Uci {
     /// Searches `fen` to `depth`. The score is from the side to move's point of view.
     pub async fn analyse(&mut self, fen: &str, depth: u32) -> Result<Eval> {
         self.busy = true;
+        if self.played {
+            self.send("setoption name Skill Level value 20").await?;
+            self.played = false;
+        }
         self.send(&format!("position fen {fen}")).await?;
         self.send(&format!("go depth {depth}")).await?;
         let lines = self.collect(SEARCH_LIMIT, is_bestmove).await?;
@@ -72,6 +79,7 @@ impl Uci {
     pub async fn play(&mut self, fen: &str, skill: u8, movetime_ms: u64) -> Result<String> {
         self.busy = true;
         self.send(&format!("setoption name Skill Level value {}", skill.min(20))).await?;
+        self.played = true;
         self.send(&format!("position fen {fen}")).await?;
         self.send(&format!("go movetime {movetime_ms}")).await?;
         let limit = Duration::from_millis(movetime_ms) + STARTUP;

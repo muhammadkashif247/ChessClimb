@@ -194,6 +194,25 @@ async fn analysis_fills_moves_tags_and_profile_and_scopes_game_access() {
         .await
         .unwrap();
     assert!(reviewed, "opening the game sets reviewed_at");
+    // A second open keeps the first review time.
+    let first_review: chrono::DateTime<chrono::Utc> = sqlx::query_scalar("select now() - interval '2 days'")
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    sqlx::query("update games set reviewed_at = $2 where id = $1")
+        .bind(Uuid::parse_str(&game_id).unwrap())
+        .bind(first_review)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let (status, _) = call(&t.app, "GET", &format!("/v1/games/{game_id}"), Some(token.as_str()), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let kept: chrono::DateTime<chrono::Utc> = sqlx::query_scalar("select reviewed_at from games where id = $1")
+        .bind(Uuid::parse_str(&game_id).unwrap())
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert_eq!(kept, first_review, "reviewed_at is kept on reopen");
 
     let (status, body) = call(&t.app, "GET", &format!("/v1/games/{game_id}"), Some(other_token.as_str()), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");

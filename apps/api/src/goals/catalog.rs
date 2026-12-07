@@ -89,19 +89,26 @@ fn new_goal(kind: &'static str, time_control: &str) -> NewGoal {
     NewGoal { kind, params, title, target }
 }
 
-/// This week's goals: one habit goal for each of the top two weakness keys (defaults when there is
-/// no profile yet), plus puzzles, review, and scenarios (even ISO weeks) or lessons (odd weeks).
-pub fn pick(top_keys: &[String], week: NaiveDate, time_control: &str, repertoire_ready: bool) -> Vec<NewGoal> {
-    let keys: Vec<&str> = if top_keys.is_empty() {
-        vec!["piece_safety", "time_use"]
-    } else {
-        top_keys.iter().take(2).map(String::as_str).collect()
-    };
+/// Habit kinds for the weakness keys in rank order: deduped, at most two. Keys with no habit (opening
+/// without a repertoire) are skipped.
+fn habit_kinds(keys: &[&str], repertoire_ready: bool) -> Vec<&'static str> {
     let mut kinds: Vec<&'static str> = Vec::new();
-    for kind in keys.into_iter().filter_map(|key| habit_kind(key, repertoire_ready)) {
+    for kind in keys.iter().filter_map(|key| habit_kind(key, repertoire_ready)) {
         if !kinds.contains(&kind) {
             kinds.push(kind);
         }
+    }
+    kinds.truncate(2);
+    kinds
+}
+
+/// This week's goals: two habit goals from the weakness keys (piece safety and time use when there is no
+/// profile), plus puzzles, review, and scenarios (even ISO weeks) or lessons (odd weeks).
+pub fn pick(top_keys: &[String], week: NaiveDate, time_control: &str, repertoire_ready: bool) -> Vec<NewGoal> {
+    let keys: Vec<&str> = top_keys.iter().map(String::as_str).collect();
+    let mut kinds = habit_kinds(&keys, repertoire_ready);
+    if kinds.is_empty() {
+        kinds = habit_kinds(&["piece_safety", "time_use"], repertoire_ready);
     }
     kinds.push("puzzles_solved");
     kinds.push("review_losses");
@@ -168,6 +175,14 @@ mod tests {
         assert_eq!(goals.len(), 4);
         let with_opening = pick(&keys(&["opening", "conversion"]), d(2026, 1, 5), "600", false);
         assert_eq!(kinds(&with_opening)[..1], ["convert_wins"]);
+    }
+
+    #[test]
+    fn every_weakness_key_maps_before_the_two_habits_are_taken() {
+        // Opening has no habit without the repertoire, so the transfer and time-use keys fill the two slots.
+        let goals = pick(&keys(&["time_use", "opening", "transfer"]), d(2026, 1, 5), "600", false);
+        assert_eq!(kinds(&goals)[..2], ["clock_use_games", "no_hung_piece_games"]);
+        assert_eq!(goals.len(), 5);
     }
 
     #[test]

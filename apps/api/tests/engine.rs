@@ -60,6 +60,17 @@ async fn play_returns_a_legal_move() {
 }
 
 #[tokio::test]
+async fn analyse_after_play_runs_at_full_strength() {
+    let Some(pool) = pool().await else { return };
+    let mut lease = pool.lease().await.unwrap();
+    // Skill 0 plays weakly; the next analysis on the same process must still find the mate.
+    lease.uci().play(START_FEN, 0, 100).await.unwrap();
+    let eval = lease.uci().analyse(MATE_IN_ONE, 6).await.unwrap();
+    assert_eq!(eval.mate, Some(1));
+    assert_eq!(eval.best_uci, "d1d8");
+}
+
+#[tokio::test]
 async fn a_deeper_cached_eval_serves_a_shallower_request() {
     let Some(pool) = pool().await else { return };
     let t = env("http://127.0.0.1:9").await;

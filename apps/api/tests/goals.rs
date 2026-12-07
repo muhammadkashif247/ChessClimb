@@ -1,7 +1,7 @@
 mod common;
 
 use api::auth::codes::{hash_token, session_token};
-use api::goals::{refresh, week};
+use api::goals::{progress, refresh, week};
 use axum::http::StatusCode;
 use chrono::{Days, Utc};
 use common::{call, env};
@@ -172,6 +172,9 @@ async fn refresh_twice_is_idempotent_and_goal_progress_matches_seed() {
     let (a, b) = (user(&e.pool, 1, Some(488)).await, user(&e.pool, 2, Some(900)).await);
     let token = sign_in(&e.pool, a).await;
     seed_user_a(&e.pool, a, b).await;
+    // A blitz game this week must not count toward rapid goals.
+    let blitz = game(&e.pool, a, "loss", "checkmated", vec![500.0], 100, false).await;
+    sqlx::query("update games set time_class = 'blitz' where id = $1").bind(blitz).execute(&e.pool).await.unwrap();
     // Another user's game this week must not leak into A's counts.
     let other = game(&e.pool, b, "win", "win", vec![400.0], 60, true).await;
     move_row(&e.pool, other, 2, "blunder", Some(400)).await;
@@ -208,6 +211,12 @@ async fn refresh_twice_is_idempotent_and_goal_progress_matches_seed() {
     assert_eq!(body["goals"].as_array().map(Vec::len), Some(5));
     assert_eq!(goal(&body, "no_hung_piece_games")["progress"], 2);
     assert_eq!(goal(&body, "clock_use_games")["progress"], 2);
+    // Not a picked goal for this profile, so measure it directly. Wins and the early resignation are
+    // out: the 100-ply loss and the 90-ply draw count.
+    let early = progress::measure(&e.pool, a, "rapid", "no_early_resign", &json!({"min_move": 40}), week::bounds(this_week))
+        .await
+        .unwrap();
+    assert_eq!(early, 2);
     assert_eq!(goal(&body, "puzzles_solved")["progress"], 3);
     assert_eq!(goal(&body, "review_losses")["progress"], 1);
     let extra = if week::is_even_iso_week(this_week) { "scenarios_passed" } else { "lessons_completed" };
@@ -278,6 +287,54 @@ async fn ladder_advances_across_several_rungs_and_missing_rating_is_not_ready() 
     assert_eq!(body["error"]["code"], "not_ready");
     let (status, goals) = call(&e.app, "GET", "/v1/goals", Some(&token_d), None).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(goals["goals"].as_array().map(Vec::len), Some(5), "no profile: piece_safety and time_use defaults");
-    assert_eq!(goal(&goals, "no_hung_piece_games")["progress"], 0);
+    assert_eq!(goals["goals"].as_array().map(Vec::len), Some(0), "no profile: no goals yet");
+}
+
+#[tokio::test]
+async fn no_profile_gets_no_goals_from_the_scheduler_but_a_profile_does() {
+    let e = env(UNREACHABLE).await;
+    let (no_profile, with_profile) = (user(&e.pool, 5, Some(488)).await, user(&e.pool, 6, Some(488)).await);
+    set_weakness(&e.pool, with_profile, &["piece_safety"]).await;
+    refresh::enqueue_missing(&e.pool).await.unwrap();
+    let queued = |uid: Uuid| {
+        let pool = e.pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>("select count(*) from jobs where user_id = $1 and kind = 'refresh_goals'")
+                .bind(uid)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        }
+    };
+    assert_eq!(queued(no_profile).await, 0);
+    assert_eq!(queued(with_profile).await, 1);
+}
+
+#[tokio::test]
+async fn changing_primary_time_class_restarts_the_ladder() {
+    let e = env(UNREACHABLE).await;
+    let g = user(&e.pool, 7, Some(488)).await;
+    let token = sign_in(&e.pool, g).await;
+    refresh::run(&e.pool, g).await.unwrap();
+    sqlx::query("update ladder set started_at = now() - interval '30 days' where user_id = $1")
+        .bind(g)
+        .execute(&e.pool)
+        .await
+        .unwrap();
+    sqlx::query("update users set primary_time_class = 'blitz', game_rating = 735 where id = $1")
+        .bind(g)
+        .execute(&e.pool)
+        .await
+        .unwrap();
+    refresh::run(&e.pool, g).await.unwrap();
+    let (_, ladder) = call(&e.app, "GET", "/v1/ladder", Some(&token), None).await;
+    assert_eq!(ladder["time_class"], "blitz");
+    assert_eq!(ladder["start_rating"], 735);
+    assert_eq!(ladder["target"], 800);
+    let fresh: bool = sqlx::query_scalar("select started_at > now() - interval '1 hour' from ladder where user_id = $1")
+        .bind(g)
+        .fetch_one(&e.pool)
+        .await
+        .unwrap();
+    assert!(fresh, "the restarted rung starts now");
 }

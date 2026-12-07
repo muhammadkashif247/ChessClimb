@@ -113,9 +113,18 @@ pub async fn recompute(db: &PgPool, user_id: Uuid, week_start: NaiveDate) -> Res
     .fetch_all(db)
     .await?;
     let bounds = week::bounds(week_start);
+    // The ladder's time class, else the user's primary one. Game goals count only this class.
+    let time_class: Option<String> = sqlx::query_scalar(
+        "select coalesce((select time_class from ladder where user_id = $1), \
+         (select primary_time_class from users where id = $1))",
+    )
+    .bind(user_id)
+    .fetch_one(db)
+    .await?;
+    let time_class = time_class.unwrap_or_default();
     let mut goals = Vec::with_capacity(rows.len());
     for row in rows {
-        let progress = progress::measure(db, user_id, &row.kind, &row.params, bounds).await?;
+        let progress = progress::measure(db, user_id, &time_class, &row.kind, &row.params, bounds).await?;
         let status = if row.status == "done" || progress >= row.target { "done" } else { "active" };
         sqlx::query("update goals set progress = $2, status = $3 where id = $1")
             .bind(row.id)

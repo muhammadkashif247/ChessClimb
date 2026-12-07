@@ -54,6 +54,9 @@ export type Weakness = {
 export type InsightsResponse = { all_games: AllGames; weakness: Weakness | null; computed_at: string };
 
 // ---- Games and review ----
+// List envelope for every paged endpoint (api-contract.md, Conventions).
+export type Paged<T> = { items: T[]; page: number; per_page: number; total: number };
+
 export type GameFilter = 'all' | 'losses' | 'analysed';
 
 export type GameSummary = {

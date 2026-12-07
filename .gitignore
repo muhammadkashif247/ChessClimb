@@ -5,3 +5,6 @@ node_modules/
 playwright-report/
 test-results/
 *.zst
+
+# Claude Code agent worktrees
+.claude/worktrees/

@@ -6,10 +6,13 @@ use uuid::Uuid;
 
 use super::{
     facts::{self, MoveFacts},
-    grounded::{grounded, Call},
+    grounded::{grounded, Call, Quota},
     validate,
 };
 use crate::{llm::schemas, state::AppState};
+
+/// Model explanations per user per UTC day. Past that, the template is shown. Cached answers do not count.
+pub const DAILY_LIMIT: i64 = 60;
 
 /// Contract `explanation`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -51,6 +54,7 @@ pub async fn explain(state: &AppState, user_id: Uuid, game_id: Uuid, ply: i32) -
         system: &system,
         facts: &json,
         max_tokens: 350,
+        quota: Some(Quota { user: user_id, kind: "explain", limit: DAILY_LIMIT }),
     };
     let ai = grounded::<Explanation>(state, call, |e| validate::all_allowed(&e.texts(), &allowed)).await;
     Ok(Some(match ai {

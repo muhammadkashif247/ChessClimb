@@ -20,7 +20,7 @@
 - `Caddyfile`: `{$DOMAIN} { encode zstd gzip; reverse_proxy web:3000 }`. Security headers: HSTS,
   `X-Content-Type-Options`, `Referrer-Policy strict-origin-when-cross-origin`, and a CSP allowing self
   plus `images.chesscomfiles.com` for avatars.
-- `.env.prod.example`: `DOMAIN, DATABASE_URL, GROQ_API_KEY, OPENROUTER_API_KEY, OPENROUTER_MODELS, CHESSCOM_USER_AGENT, APP_ENV=prod, ENGINE_POOL_SIZE=1`.
+- `.env.prod.example`: `DOMAIN, DATABASE_URL, GROQ_API_KEY, OPENROUTER_API_KEY, OPENROUTER_MODELS, CHESSCOM_USER_AGENT, APP_ENV=prod, ENGINE_POOL_SIZE=2` (2-OCPU VM; analysis leases the engine per position so interactive requests interleave).
 - `deploy.sh <ssh-host>`: idempotent.
   - `ssh host 'cd ~/chessclimb && git pull && docker compose -f deploy/docker-compose.prod.yml up -d --build'`
   - Then `curl -fsS https://$DOMAIN/api/healthz`.

@@ -298,3 +298,35 @@ async fn drill_answers_only_for_the_owners_tagged_moves() {
     let (status, _) = call(&t.app, "POST", &uri, Some(&other_token), Some(body)).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn random_window_selection_returns_distinct_puzzles_and_skips_recent_attempts() {
+    use api::puzzles::select;
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 710_005, Some(1000)).await;
+    seed::lichess_puzzles(&t.pool, 30, 1000).await;
+    // Ten puzzles were attempted today: the 30-day exclusion must keep them out.
+    sqlx::query(
+        "insert into puzzle_attempts (user_id, puzzle_id, solved, ms, rating_before, rating_after) \
+         select $1, 'lp-' || i, true, 1000, 1000, 1000 from generate_series(0, 9) as i",
+    )
+    .bind(user)
+    .execute(&t.pool)
+    .await
+    .unwrap();
+
+    // The random pivot sometimes runs out above it and wraps round, so repeat to cover both paths.
+    for _ in 0..30 {
+        let (puzzles, _) = select::pick(&t.pool, user, 10, None).await.unwrap();
+        let mut ids: Vec<&str> = puzzles.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids.len(), 10, "{ids:?}");
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), 10, "duplicates in {ids:?}");
+        assert!(puzzles.iter().all(|p| p.source == "lichess" && !attempted_recently(&p.id)), "{ids:?}");
+    }
+}
+
+fn attempted_recently(id: &str) -> bool {
+    id.strip_prefix("lp-").and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n < 10)
+}

@@ -124,25 +124,31 @@ pub async fn play(state: &AppState, user_id: Uuid, run_id: Uuid, uci: &str) -> R
     moves.push(mv.to_uci(CastlingMode::Standard).to_string());
     pos.play_unchecked(mv);
 
+    // The engine is leased before the claim, so a busy engine answers 503 with the run unchanged.
+    let mut lease = state.engine_pool.lease_interactive().await?;
     let mut reply = None;
     if !pos.is_game_over() && user_moves < MOVES_LIMIT {
         let skill = u8::try_from(run.engine_skill).unwrap_or(0);
-        let mut lease = state.engine_pool.lease().await?;
         let best = lease.uci().play(&fen_of(&pos), skill, ENGINE_MOVETIME_MS).await?;
         let engine_san = san_of(&pos, &best)?;
         pos.play_unchecked(parse_move(&pos, &best)?);
         moves.push(best.clone());
         reply = Some((best, engine_san));
     }
+    let ended = pos.is_game_over() || user_moves >= MOVES_LIMIT;
+    let final_eval = if ended {
+        Some(run_end::evaluate_final(state, &mut lease, &pos).await?)
+    } else {
+        None
+    };
+    drop(lease);
     if !claim(db, run_id, run.moves_uci.len(), &moves).await? {
         return Err(AppError::api(StatusCode::CONFLICT, "stale_run", "The run changed. Reload and try again."));
     }
 
-    let ended = pos.is_game_over() || user_moves >= MOVES_LIMIT;
-    let verdict = if ended {
-        Some(run_end::finish(state, &run, &moves, &pos).await?)
-    } else {
-        None
+    let verdict = match final_eval {
+        Some(eval) => Some(run_end::finish(state, &run, &moves, &pos, eval).await?),
+        None => None,
     };
     Ok(Turn {
         fen: fen_of(&pos),

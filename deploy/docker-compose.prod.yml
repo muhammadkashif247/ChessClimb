@@ -1,0 +1,59 @@
+# Production stack for the Oracle Arm VM. Run from the repo root:
+#   docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build
+# Build paths are relative to this file (deploy/), hence `..`.
+# `--env-file .env` makes ${DOMAIN} interpolation read the root .env. Without it, compose reads deploy/.env.
+# App secrets reach only api (env_file ../.env). Caddy gets DOMAIN and nothing else.
+# Only caddy publishes ports (80, 443).
+
+name: chessclimb
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      APP_ENV: prod
+      BIND_ADDR: 0.0.0.0:8080
+    restart: unless-stopped
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+  web:
+    build:
+      context: ../apps/web
+    environment:
+      NODE_ENV: production
+      RUST_API_URL: http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 512m
+
+  caddy:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+    mem_limit: 256m
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}

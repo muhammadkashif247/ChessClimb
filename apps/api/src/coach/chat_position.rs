@@ -9,6 +9,7 @@ use crate::{
         evals::evaluate,
         san::{from_fen, pv_san, san_of},
     },
+    engine::Lease,
     error::AppError,
     state::AppState,
 };
@@ -21,7 +22,15 @@ const LINE_PLIES: usize = 6;
 pub async fn facts(state: &AppState, fen: &str) -> Result<Option<String>, AppError> {
     let pos = from_fen(fen)
         .map_err(|_| AppError::api(StatusCode::BAD_REQUEST, "invalid_fen", "That FEN is not a legal position."))?;
-    match engine_facts(state, &pos, fen).await {
+    // A busy engine skips the facts rather than making the user wait.
+    let mut lease = match state.engine_pool.lease_interactive().await {
+        Ok(lease) => lease,
+        Err(err) => {
+            tracing::warn!(error = ?err, "coach chat: engine busy, answering without facts");
+            return Ok(None);
+        }
+    };
+    match engine_facts(state, &mut lease, &pos, fen).await {
         Ok(block) => Ok(Some(block)),
         Err(err) => {
             tracing::warn!(error = %err, "coach chat: engine facts unavailable, answering without them");
@@ -30,9 +39,8 @@ pub async fn facts(state: &AppState, fen: &str) -> Result<Option<String>, AppErr
     }
 }
 
-async fn engine_facts(state: &AppState, pos: &Chess, fen: &str) -> anyhow::Result<String> {
-    let mut lease = state.engine_pool.lease().await?;
-    let eval = evaluate(&state.db, &mut lease, std::slice::from_ref(pos), DEPTH)
+async fn engine_facts(state: &AppState, lease: &mut Lease, pos: &Chess, fen: &str) -> anyhow::Result<String> {
+    let eval = evaluate(&state.db, lease, std::slice::from_ref(pos), DEPTH)
         .await?
         .remove(0);
     let facts = json!({

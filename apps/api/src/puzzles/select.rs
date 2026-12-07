@@ -78,7 +78,9 @@ async fn own(db: &PgPool, user_id: Uuid, limit: usize, exclude: &[String]) -> Re
     Ok(rows)
 }
 
-/// Lichess puzzles in `range`, optionally on any of `themes`, not attempted in the last 30 days.
+/// Lichess puzzles in `range`, optionally on any of `themes`, not attempted in the last 30 days. A random
+/// pivot picks the first `limit` rows at or after it on the indexed `rnd` column; if that is not enough,
+/// the rows before the pivot fill the rest. Rows in `exclude` never come back.
 async fn lichess(
     db: &PgPool,
     user_id: Uuid,
@@ -90,13 +92,36 @@ async fn lichess(
     if limit == 0 {
         return Ok(Vec::new());
     }
+    let pivot: f32 = rand::random();
+    let mut out = lichess_from(db, user_id, range, themes, exclude, limit, pivot, ">=").await?;
+    if out.len() < limit {
+        let mut skip = exclude.to_vec();
+        skip.extend(taken(&out));
+        let more = lichess_from(db, user_id, range, themes, &skip, limit - out.len(), pivot, "<").await?;
+        out.extend(more);
+    }
+    Ok(out)
+}
+
+/// One `rnd` window of `lichess`: `rnd {op} pivot`, lowest `rnd` first.
+#[allow(clippy::too_many_arguments)]
+async fn lichess_from(
+    db: &PgPool,
+    user_id: Uuid,
+    range: (i32, i32),
+    themes: Option<&[String]>,
+    exclude: &[String],
+    limit: usize,
+    pivot: f32,
+    op: &str,
+) -> Result<Vec<Puzzle>> {
     let sql = format!(
         "select {COLUMNS} from puzzles p left join games g on g.id = p.game_id \
          where p.source = 'lichess' and p.rating between $2 and $3 \
          and ($4::text[] is null or p.themes && $4::text[]) and not (p.id = any($5)) \
          and not exists (select 1 from puzzle_attempts a where a.user_id = $1 and a.puzzle_id = p.id \
            and a.created_at > now() - interval '30 days') \
-         order by random() limit $6"
+         and p.rnd {op} $7 order by p.rnd limit $6"
     );
     let rows = sqlx::query_as::<_, Puzzle>(&sql)
         .bind(user_id)
@@ -105,6 +130,7 @@ async fn lichess(
         .bind(themes.map(<[String]>::to_vec))
         .bind(exclude)
         .bind(limit as i64)
+        .bind(pivot)
         .fetch_all(db)
         .await?;
     Ok(rows)

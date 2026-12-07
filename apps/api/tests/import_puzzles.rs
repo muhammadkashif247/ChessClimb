@@ -11,13 +11,19 @@ fn fixture_csv() -> PathBuf {
 }
 
 fn run_import(database_url: &str, min_plays: &str) -> String {
+    run_import_max(database_url, min_plays, None)
+}
+
+/// Runs the binary; `max` sets IMPORT_MAX, otherwise the default cap applies.
+fn run_import_max(database_url: &str, min_plays: &str, max: Option<&str>) -> String {
     let file = File::open(fixture_csv()).expect("open e2e/fixtures/puzzles.csv");
-    let out = Command::new(env!("CARGO_BIN_EXE_import_puzzles"))
-        .env("DATABASE_URL", database_url)
-        .env("IMPORT_MIN_PLAYS", min_plays)
-        .stdin(file)
-        .output()
-        .expect("run import_puzzles");
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_import_puzzles"));
+    cmd.env("DATABASE_URL", database_url).env("IMPORT_MIN_PLAYS", min_plays).stdin(file);
+    cmd.env_remove("IMPORT_MAX");
+    if let Some(max) = max {
+        cmd.env("IMPORT_MAX", max);
+    }
+    let out = cmd.output().expect("run import_puzzles");
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     assert!(out.status.success(), "import_puzzles failed: {stderr}");
     stderr
@@ -59,4 +65,14 @@ async fn imports_fixture_csv_and_rerun_adds_nothing() {
     // A second run must not duplicate rows (temp table + on conflict do nothing).
     run_import(&url, "0");
     assert_eq!(lichess_count(&pool).await, 200);
+}
+
+#[tokio::test]
+async fn import_max_caps_the_kept_rows() {
+    let (_pg, url, pool) = start_postgres().await;
+    sqlx::migrate!("./migrations").run(&pool).await.expect("run migrations");
+
+    let stderr = run_import_max(&url, "0", Some("5"));
+    assert!(stderr.contains("kept 5"), "summary: {stderr}");
+    assert_eq!(lichess_count(&pool).await, 5);
 }

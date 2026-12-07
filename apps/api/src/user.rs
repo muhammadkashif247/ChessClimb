@@ -69,8 +69,12 @@ pub async fn load(db: &PgPool, user_id: Uuid) -> anyhow::Result<Option<User>> {
     }))
 }
 
-/// Deletes the user; sessions, games, jobs and everything else cascade.
+/// Deletes the user; sessions, games, jobs and everything else cascade. `llm_usage` has no foreign key,
+/// so its rows for the user are deleted here.
 pub async fn delete(db: &PgPool, user_id: Uuid) -> anyhow::Result<()> {
-    sqlx::query("delete from users where id = $1").bind(user_id).execute(db).await?;
+    let mut tx = db.begin().await?;
+    sqlx::query("delete from llm_usage where user_id = $1").bind(user_id).execute(&mut *tx).await?;
+    sqlx::query("delete from users where id = $1").bind(user_id).execute(&mut *tx).await?;
+    tx.commit().await?;
     Ok(())
 }

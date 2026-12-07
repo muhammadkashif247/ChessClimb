@@ -54,6 +54,7 @@ pub async fn scenario_debrief(state: &AppState, facts: DebriefFacts) -> Debrief 
         system: &system,
         facts: &json,
         max_tokens: 250,
+        quota: None,
     };
     let ai = grounded::<Debrief>(state, call, |d| {
         validate::all_allowed(&[&d.verdict, &d.key_moment, &d.tip], &allowed)

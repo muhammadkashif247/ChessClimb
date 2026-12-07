@@ -214,3 +214,88 @@ async fn a_reserved_chat_slot_is_taken_once_and_can_be_given_back() {
     usage::release(&env.pool, uid, usage::CHAT_KIND).await.unwrap();
     assert_eq!(usage::reserve(&env.pool, uid, usage::CHAT_KIND, limit).await.unwrap(), Some(1));
 }
+
+#[tokio::test]
+async fn cached_explanations_do_not_use_the_daily_explain_allowance() {
+    use api::llm::usage;
+    let server = MockServer::start().await;
+    on_chat(&server, "m1", "move_explanation", reply(&explanation_json("You played Qh5. Nf3 was better.")), 1).await;
+    let env = llm_env(&server, &["m1"], 100, 30).await;
+    let uid = seed_user(&env.pool, 30, Some(500)).await;
+    let token = sign_in(&env.pool, uid).await;
+    let game = seed_game(&env.pool, uid).await;
+    let uri = format!("/v1/games/{game}/explain/2");
+
+    call(&env.app, "POST", &uri, Some(&token), None).await;
+    assert_eq!(usage::read(&env.pool, uid, "explain").await.unwrap(), 1);
+    // The second request is served from the cache, so it takes no allowance.
+    let (status, body) = call(&env.app, "POST", &uri, Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["source"], "ai");
+    assert_eq!(usage::read(&env.pool, uid, "explain").await.unwrap(), 1);
+}
+
+#[tokio::test]
+async fn explain_over_the_daily_allowance_gives_the_template_without_calling_the_model() {
+    let server = MockServer::start().await;
+    on_chat(&server, "m1", "move_explanation", reply(&explanation_json("Should not be used.")), 0).await;
+    let env = llm_env(&server, &["m1"], 100, 30).await;
+    let uid = seed_user(&env.pool, 31, Some(500)).await;
+    let token = sign_in(&env.pool, uid).await;
+    let game = seed_game(&env.pool, uid).await;
+    sqlx::query(
+        "insert into llm_usage (day, user_id, kind, count) values ((now() at time zone 'utc')::date, $1, 'explain', 60)",
+    )
+    .bind(uid)
+    .execute(&env.pool)
+    .await
+    .unwrap();
+
+    let (status, body) = call(&env.app, "POST", &format!("/v1/games/{game}/explain/2"), Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["source"], "template");
+}
+
+#[tokio::test]
+async fn chat_limit_is_checked_before_the_fen_is_read() {
+    let server = MockServer::start().await;
+    any_chat(&server, 200, "never sent", 0).await;
+    let env = llm_env(&server, &["m1"], 100, 0).await;
+    let uid = seed_user(&env.pool, 32, Some(500)).await;
+    let token = sign_in(&env.pool, uid).await;
+
+    let (status, body) = call(
+        &env.app,
+        "POST",
+        "/v1/coach/messages",
+        Some(&token),
+        Some(json!({"content": "hi", "fen": "not a fen"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
+    assert_eq!(body["error"]["code"], "coach_limit");
+}
+
+#[tokio::test]
+async fn a_chat_with_a_bad_fen_gives_its_slot_back() {
+    use api::llm::usage;
+    let server = MockServer::start().await;
+    any_chat(&server, 200, "Coach reply", 1).await;
+    let env = llm_env(&server, &["m1"], 100, 1).await;
+    let uid = seed_user(&env.pool, 33, Some(500)).await;
+    let token = sign_in(&env.pool, uid).await;
+
+    let (status, body) = call(
+        &env.app,
+        "POST",
+        "/v1/coach/messages",
+        Some(&token),
+        Some(json!({"content": "hi", "fen": "not a fen"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(usage::read(&env.pool, uid, usage::CHAT_KIND).await.unwrap(), 0);
+
+    let (status, body) = call(&env.app, "POST", "/v1/coach/messages", Some(&token), Some(json!({"content": "hi"}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}

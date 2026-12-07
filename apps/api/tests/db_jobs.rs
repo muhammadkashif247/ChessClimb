@@ -116,3 +116,62 @@ async fn scheduler_queues_stale_users_once() {
     assert_eq!(jobs::scheduler::tick_once(&e.state).await.unwrap(), 1);
     assert_eq!(jobs::scheduler::tick_once(&e.state).await.unwrap(), 0);
 }
+
+#[tokio::test]
+async fn housekeeping_removes_expired_rows_and_old_usage() {
+    let e = env(UNREACHABLE).await;
+    let uid = make_user(&e.pool, 61).await;
+    sqlx::query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() - interval '1 minute'), ($3, $2, now() + interval '1 day')")
+        .bind(vec![1u8; 32])
+        .bind(uid)
+        .bind(vec![2u8; 32])
+        .execute(&e.pool)
+        .await
+        .unwrap();
+    sqlx::query("insert into verifications (username, player_id, code, expires_at) values ('old', 1, 'climb-aaaaaa', now() - interval '1 minute'), ('new', 2, 'climb-bbbbbb', now() + interval '1 day')")
+        .execute(&e.pool)
+        .await
+        .unwrap();
+    sqlx::query("insert into engine_cache (fen, depth, best_uci, pv_uci, created_at) values ('old', 10, 'e2e4', '{}', now() - interval '31 days'), ('new', 10, 'e2e4', '{}', now() - interval '29 days')")
+        .execute(&e.pool)
+        .await
+        .unwrap();
+    sqlx::query("insert into llm_usage (day, user_id, kind, count) values (current_date - 31, $1, 'explain', 1), (current_date - 29, $1, 'explain', 1)")
+        .bind(uid)
+        .execute(&e.pool)
+        .await
+        .unwrap();
+
+    jobs::prune::run(&e.pool).await.unwrap();
+
+    let count = |sql: &'static str| {
+        let pool = e.pool.clone();
+        async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(&pool).await.unwrap() }
+    };
+    assert_eq!(count("select count(*) from sessions").await, 1);
+    assert_eq!(count("select count(*) from verifications").await, 1);
+    assert_eq!(count("select count(*) from engine_cache").await, 1);
+    assert_eq!(count("select count(*) from engine_cache where fen = 'new'").await, 1);
+    assert_eq!(count("select count(*) from llm_usage").await, 1);
+    assert_eq!(count("select count(*) from llm_usage where day = current_date - 29").await, 1);
+}
+
+#[tokio::test]
+async fn deleting_a_user_also_deletes_their_llm_usage() {
+    use api::llm::usage;
+    let e = env(UNREACHABLE).await;
+    let uid = make_user(&e.pool, 62).await;
+    let other = make_user(&e.pool, 63).await;
+    usage::bump(&e.pool, uid, "explain").await.unwrap();
+    usage::bump(&e.pool, other, "explain").await.unwrap();
+
+    api::user::delete(&e.pool, uid).await.unwrap();
+
+    let left: i64 = sqlx::query_scalar("select count(*) from llm_usage where user_id = $1")
+        .bind(uid)
+        .fetch_one(&e.pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+    assert_eq!(usage::read(&e.pool, other, "explain").await.unwrap(), 1);
+}

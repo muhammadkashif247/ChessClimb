@@ -1,7 +1,8 @@
 //! Lichess puzzle CSV (stdin) -> `puzzles` table, using COPY.
 //! Usage: zstd -dc lichess_db_puzzle.csv.zst | DATABASE_URL=... import_puzzles
-//! Env: DATABASE_URL (required), IMPORT_MIN_PLAYS (default 300; the E2E seed uses 0).
-//! Keeps 400 <= Rating <= 2400, Popularity >= 80, NbPlays >= IMPORT_MIN_PLAYS, at most 600k rows.
+//! Env: DATABASE_URL (required), IMPORT_MIN_PLAYS (default 300; the E2E seed uses 0),
+//! IMPORT_MAX (default 300000 rows, to fit Neon's 1 GB free tier; spec 05 mentions the cap).
+//! Keeps 400 <= Rating <= 2400, Popularity >= 80, NbPlays >= IMPORT_MIN_PLAYS, at most IMPORT_MAX rows.
 //! Rows land in a temp table first, then `insert ... on conflict do nothing`, so re-running is safe.
 use anyhow::{Context, Result};
 use sqlx::{Connection, PgConnection};
@@ -10,7 +11,7 @@ use tokio::io::{AsyncBufRead, AsyncBufReadExt, BufReader};
 const MIN_RATING: i32 = 400;
 const MAX_RATING: i32 = 2400;
 const MIN_POPULARITY: i32 = 80;
-const MAX_ROWS: u64 = 600_000;
+const DEFAULT_MAX_ROWS: u64 = 300_000;
 const FLUSH_BYTES: usize = 1 << 20;
 
 #[derive(Default, Debug)]
@@ -87,7 +88,7 @@ fn to_copy_row(line: &str, cols: &Columns, min_plays: i32) -> Option<String> {
     ))
 }
 
-async fn run<R: AsyncBufRead + Unpin>(conn: &mut PgConnection, reader: R, min_plays: i32) -> Result<Summary> {
+async fn run<R: AsyncBufRead + Unpin>(conn: &mut PgConnection, reader: R, min_plays: i32, max_rows: u64) -> Result<Summary> {
     let mut lines = reader.lines();
     let header = lines.next_line().await?.context("empty input: expected a CSV header")?;
     let cols = Columns::from_header(&header)?;
@@ -107,7 +108,7 @@ async fn run<R: AsyncBufRead + Unpin>(conn: &mut PgConnection, reader: R, min_pl
     let mut buf: Vec<u8> = Vec::with_capacity(FLUSH_BYTES);
     while let Some(line) = lines.next_line().await? {
         summary.read += 1;
-        if summary.accepted >= MAX_ROWS {
+        if summary.accepted >= max_rows {
             break;
         }
         let Some(row) = to_copy_row(&line, &cols, min_plays) else { continue };
@@ -139,8 +140,12 @@ async fn main() -> Result<()> {
         Ok(v) => v.parse().context("IMPORT_MIN_PLAYS must be an integer")?,
         Err(_) => 300,
     };
+    let max_rows: u64 = match std::env::var("IMPORT_MAX") {
+        Ok(v) => v.parse().context("IMPORT_MAX must be a whole number")?,
+        Err(_) => DEFAULT_MAX_ROWS,
+    };
     let mut conn = PgConnection::connect(&url).await.context("connecting to DATABASE_URL")?;
-    let s = run(&mut conn, BufReader::new(tokio::io::stdin()), min_plays).await?;
+    let s = run(&mut conn, BufReader::new(tokio::io::stdin()), min_plays, max_rows).await?;
     eprintln!(
         "import_puzzles: read {} rows, kept {}, inserted {} new (duplicates skipped: {})",
         s.read,

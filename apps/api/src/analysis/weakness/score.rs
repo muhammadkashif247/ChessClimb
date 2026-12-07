@@ -58,39 +58,47 @@ pub struct Top {
     pub evidence: String,
 }
 
-/// `clamp((value - good) / (bad - good), 0, 1)`. Works for both directions: when `good` is above
-/// `bad`, a higher value scores lower.
-pub fn metric_score(value: f64, b: Bench) -> f64 {
+/// `(value - good) / (bad - good)`, floored at 0 and not capped: how far past `good` towards `bad`
+/// (and beyond) the value is. Works for both directions: when `good` is above `bad`, a higher value
+/// scores lower. Used for ranking, so keys past `bad` still order by how far out they are.
+pub fn raw_score(value: f64, b: Bench) -> f64 {
     if (b.bad - b.good).abs() < f64::EPSILON {
         return 0.0;
     }
-    ((value - b.good) / (b.bad - b.good)).clamp(0.0, 1.0)
+    ((value - b.good) / (b.bad - b.good)).max(0.0)
 }
 
-/// The keys scoring above 0.3, highest first, at most three. A key scores the max of its metrics.
+/// The keys whose raw score is above 0.3, furthest past the benchmark first, at most three. A key takes
+/// the max of its metrics. Ranking uses the uncapped score, so ties at the 1.0 cap do not reorder arbitrarily;
+/// the stored `score` is still clamped to [0, 1].
 pub fn rank(metrics: &Metrics, bench: &BTreeMap<String, Bench>) -> Vec<Top> {
-    let mut tops: Vec<Top> = KEYS
+    let mut tops: Vec<(f64, Top)> = KEYS
         .iter()
         .filter_map(|key| {
-            let score = key
+            let raw = key
                 .metrics
                 .iter()
                 .filter_map(|name| {
                     let value = metrics.get(*name).copied().flatten()?;
                     let target = *bench.get(*name)?;
-                    Some(metric_score(value, target))
+                    Some(raw_score(value, target))
                 })
                 .fold(0.0, f64::max);
-            (score > 0.3).then(|| Top {
-                key: key.name,
-                score: (score * 100.0).round() / 100.0,
-                evidence: evidence(key.name, metrics),
+            (raw > 0.3).then(|| {
+                let score = raw.min(1.0);
+                (
+                    raw,
+                    Top {
+                        key: key.name,
+                        score: (score * 100.0).round() / 100.0,
+                        evidence: evidence(key.name, metrics),
+                    },
+                )
             })
         })
         .collect();
-    tops.sort_by(|a, b| b.score.total_cmp(&a.score));
-    tops.truncate(3);
-    tops
+    tops.sort_by(|a, b| b.0.total_cmp(&a.0));
+    tops.into_iter().take(3).map(|(_, top)| top).collect()
 }
 
 /// Lichess themes for the top keys, in order, without repeats.
@@ -151,17 +159,18 @@ mod tests {
 
     #[test]
     fn scores_lower_is_better_metrics_linearly() {
-        assert_eq!(metric_score(0.3, bench(0.3, 1.2)), 0.0);
-        assert!((metric_score(0.75, bench(0.3, 1.2)) - 0.5).abs() < 1e-9);
-        assert_eq!(metric_score(5.0, bench(0.3, 1.2)), 1.0);
+        assert_eq!(raw_score(0.3, bench(0.3, 1.2)), 0.0);
+        assert!((raw_score(0.75, bench(0.3, 1.2)) - 0.5).abs() < 1e-9);
+        assert_eq!(raw_score(0.1, bench(0.3, 1.2)), 0.0);
+        assert!((raw_score(5.0, bench(0.3, 1.2)) - 4.7 / 0.9).abs() < 1e-9);
     }
 
     #[test]
     fn scores_higher_is_better_metrics_with_the_inverse() {
         // Conversion: 0.9 is good, 0.4 is bad.
-        assert_eq!(metric_score(0.95, bench(0.9, 0.4)), 0.0);
-        assert!((metric_score(0.65, bench(0.9, 0.4)) - 0.5).abs() < 1e-9);
-        assert_eq!(metric_score(0.1, bench(0.9, 0.4)), 1.0);
+        assert_eq!(raw_score(0.95, bench(0.9, 0.4)), 0.0);
+        assert!((raw_score(0.65, bench(0.9, 0.4)) - 0.5).abs() < 1e-9);
+        assert!((raw_score(0.1, bench(0.9, 0.4)) - 1.6).abs() < 1e-9);
     }
 
     #[test]
@@ -173,6 +182,27 @@ mod tests {
         assert_eq!(band(Some(1999)), "1800-2000");
         assert_eq!(band(Some(2000)), "2000+");
         assert_eq!(band(None), "400-600");
+    }
+
+    #[test]
+    fn keys_past_the_benchmark_rank_by_how_far_past_not_by_the_clamped_score() {
+        // Both keys are past `bad`, so both store 1.0, but opening is 2.3 bad-widths out and time_use 2.1.
+        let metrics: Metrics = [("opening_errors_per_game", Some(2.0)), ("unused_clock_loss_pct", Some(0.8))]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+        let bench_map: BTreeMap<String, Bench> = [
+            ("opening_errors_per_game", bench(0.3, 1.0)),
+            ("unused_clock_loss_pct", bench(0.15, 0.5)),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        let top = rank(&metrics, &bench_map);
+        let keys: Vec<&str> = top.iter().map(|t| t.key).collect();
+        assert_eq!(keys, vec!["opening", "time_use"]);
+        assert_eq!(top[0].score, 1.0);
+        assert_eq!(top[1].score, 1.0);
     }
 
     #[test]
@@ -207,14 +237,16 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))
         .collect();
-        // Scores: time_use 1.0 (unused clock), transfer 1.0 (gap 828), resigning 0.75,
+        // Raw scores: transfer 1.94 (gap 828), time_use 1.0 (unused clock), resigning 0.75,
         // piece_safety 0.67 (cut off by the top three), conversion/opening/tactics 0.
+        // Stored scores are capped at 1.0.
         let top = rank(&metrics, &bench_map);
         let keys: Vec<&str> = top.iter().map(|t| t.key).collect();
-        assert_eq!(keys, vec!["time_use", "transfer", "resigning"]);
+        assert_eq!(keys, vec!["transfer", "time_use", "resigning"]);
         assert_eq!(top[0].score, 1.0);
+        assert_eq!(top[1].score, 1.0);
         assert_eq!(top[2].score, 0.75);
-        assert!(top[0].evidence.starts_with("50% of losses"));
+        assert!(top[1].evidence.starts_with("50% of losses"));
         assert_eq!(themes(&top), vec!["hangingPiece", "mateIn1"]);
     }
 }

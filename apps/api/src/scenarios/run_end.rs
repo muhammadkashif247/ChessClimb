@@ -1,5 +1,6 @@
 //! Ending a scenario run (spec 05): the final score, the pass rule, the debrief and the stored result.
-//! `play` calls `finish` once the game is over or the user has used up their moves.
+//! `play` calls `evaluate_final` before it claims the run, then `finish` once the game is over or the
+//! user has used up their moves.
 use shakmaty::{Chess, Position};
 
 use super::{
@@ -9,6 +10,7 @@ use super::{
 use crate::{
     analysis::{evals, san::{from_fen, parse_move, san_of}},
     coach::debrief::{self, Debrief, DebriefFacts},
+    engine::{Eval, Lease},
     error::AppError,
     state::AppState,
 };
@@ -20,16 +22,18 @@ pub struct Verdict {
     pub debrief: Debrief,
 }
 
-/// Scores the final position at `FINAL_DEPTH`, applies the objective's pass rule, writes a debrief and
-/// stores the status, score and debrief. `moves` is the full move list, user moves at even indices.
-pub async fn finish(state: &AppState, run: &RunRow, moves: &[String], pos: &Chess) -> Result<Verdict, AppError> {
+/// The engine's score of the final position at `FINAL_DEPTH`. Runs on the caller's lease before the run
+/// is claimed, so a busy engine leaves the run untouched.
+pub async fn evaluate_final(state: &AppState, lease: &mut Lease, pos: &Chess) -> Result<Eval, AppError> {
+    Ok(evals::evaluate(&state.db, lease, std::slice::from_ref(pos), FINAL_DEPTH)
+        .await?
+        .remove(0))
+}
+
+/// Applies the objective's pass rule to the scored final position, writes a debrief and stores the
+/// status, score and debrief. `moves` is the full move list, user moves at even indices.
+pub async fn finish(state: &AppState, run: &RunRow, moves: &[String], pos: &Chess, eval: Eval) -> Result<Verdict, AppError> {
     let user = user_color(&run.fen);
-    let eval = {
-        let mut lease = state.engine_pool.lease().await?;
-        evals::evaluate(&state.db, &mut lease, std::slice::from_ref(pos), FINAL_DEPTH)
-            .await?
-            .remove(0)
-    };
     let to_move_is_user = pos.turn() == user;
     let score = rules::user_score(eval.cp, eval.mate, to_move_is_user);
     let user_mate = eval.mate.map(|m| if to_move_is_user { m } else { -m });

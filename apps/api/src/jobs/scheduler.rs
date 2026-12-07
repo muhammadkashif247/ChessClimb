@@ -3,18 +3,30 @@ use std::time::Duration;
 use anyhow::Result;
 
 use super::priority;
+use super::prune;
 use crate::{goals, state::AppState};
 
 const TICK: Duration = Duration::from_secs(600);
+const PRUNE_EVERY: Duration = Duration::from_secs(6 * 3600);
 
-/// Every 10 minutes, queue `sync_incremental` for users whose last sync is stale.
+/// Every 10 minutes, queue `sync_incremental` for users whose last sync is stale. Every 6 hours, prune.
 pub fn spawn(state: AppState) {
+    let ticker = state.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(TICK);
         loop {
             tick.tick().await;
-            if let Err(err) = tick_once(&state).await {
+            if let Err(err) = tick_once(&ticker).await {
                 tracing::warn!(error = %err, "scheduler tick failed");
+            }
+        }
+    });
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(PRUNE_EVERY);
+        loop {
+            tick.tick().await;
+            if let Err(err) = prune::run(&state.db).await {
+                tracing::warn!(error = %err, "housekeeping failed");
             }
         }
     });

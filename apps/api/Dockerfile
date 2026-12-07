@@ -33,12 +33,16 @@ FROM debian:bookworm-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=build /src/apps/api/target/release/api /usr/local/bin/api
-COPY --from=build /src/apps/api/target/release/import_puzzles /usr/local/bin/import_puzzles
-COPY --from=stockfish /out/stockfish /usr/local/bin/stockfish
+COPY --from=build --chmod=755 /src/apps/api/target/release/api /usr/local/bin/api
+COPY --from=build --chmod=755 /src/apps/api/target/release/import_puzzles /usr/local/bin/import_puzzles
+COPY --from=stockfish --chmod=755 /out/stockfish /usr/local/bin/stockfish
 COPY --from=build /src/apps/api/migrations /app/migrations
+# Unprivileged user; the binaries and migrations are world-readable and executable.
+RUN useradd -r -u 10001 app
 ENV BIND_ADDR=0.0.0.0:8080 \
     STOCKFISH_PATH=/usr/local/bin/stockfish
 WORKDIR /app
+USER app
 EXPOSE 8080
+HEALTHCHECK CMD curl -fsS http://localhost:8080/healthz || exit 1
 CMD ["api"]

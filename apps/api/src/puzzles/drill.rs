@@ -147,7 +147,7 @@ pub async fn answer(
     let mut after = pos.clone();
     after.play_unchecked(mv);
 
-    let mut lease = state.engine_pool.lease().await?;
+    let mut lease = state.engine_pool.lease_interactive().await?;
     let evals = evals::evaluate(&state.db, &mut lease, &[pos.clone(), after], DRILL_DEPTH).await?;
     let drop = win_percent(&evals[0]) - (100.0 - win_percent(&evals[1]));
     let move_ok = drop < MAX_DROP;

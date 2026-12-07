@@ -3,16 +3,30 @@ use shakmaty::{Chess, Position};
 use sqlx::PgPool;
 
 use super::san::fen_of;
-use crate::engine::{eval_cached, Eval, Lease};
+use crate::engine::{eval_cached, eval_leased, Eval, EnginePool, Lease};
 
-/// Evaluates every position of a game in order (spec 02: one `ucinewgame` per game, by the caller).
-/// Checkmate and stalemate are scored without the engine.
+/// Evaluates every position of a game in order on one lease. Checkmate and stalemate are scored
+/// without the engine.
 pub async fn evaluate(db: &PgPool, lease: &mut Lease, positions: &[Chess], depth: u32) -> Result<Vec<Eval>> {
     let mut evals = Vec::with_capacity(positions.len());
     for pos in positions {
         let eval = match terminal(pos) {
             Some(end) => end,
             None => eval_cached(db, lease, &fen_of(pos), depth).await?,
+        };
+        evals.push(eval);
+    }
+    Ok(evals)
+}
+
+/// `evaluate` for analysis: each engine search takes its own lease, so interactive requests can take a
+/// process between positions. Cache hits and terminal positions take none.
+pub async fn evaluate_pooled(db: &PgPool, pool: &EnginePool, positions: &[Chess], depth: u32) -> Result<Vec<Eval>> {
+    let mut evals = Vec::with_capacity(positions.len());
+    for pos in positions {
+        let eval = match terminal(pos) {
+            Some(end) => end,
+            None => eval_leased(db, pool, &fen_of(pos), depth).await?,
         };
         evals.push(eval);
     }

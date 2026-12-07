@@ -60,10 +60,33 @@ pub async fn send(state: &AppState, user_id: Uuid, content: &str, fen: Option<&s
     if content.is_empty() || content.chars().count() > MAX_CHARS {
         return Err(AppError::api(StatusCode::BAD_REQUEST, "invalid_message", "Write 1 to 2000 characters."));
     }
-    let used = usage::read(&state.db, user_id, usage::CHAT_KIND).await?;
-    if used >= state.cfg.coach_daily_limit {
+    // Reserved before any context, engine or model work, so a burst cannot run past the daily limit.
+    let Some(used) = usage::reserve(&state.db, user_id, usage::CHAT_KIND, state.cfg.coach_daily_limit).await? else {
         return Err(limit_reached());
-    }
+    };
+    let reply = match answer(state, user_id, content, fen).await {
+        Ok(reply) => reply,
+        Err(err) => {
+            usage::release(&state.db, user_id, usage::CHAT_KIND).await?;
+            return Err(err);
+        }
+    };
+    sqlx::query(
+        "insert into coach_messages (user_id, role, content) values ($1, 'user', $2), ($1, 'assistant', $3)",
+    )
+    .bind(user_id)
+    .bind(content)
+    .bind(&reply)
+    .execute(&state.db)
+    .await?;
+    Ok(Reply {
+        reply,
+        remaining_today: remaining(state, used),
+    })
+}
+
+/// The model's reply to one validated message, with the context, history and any engine facts.
+async fn answer(state: &AppState, user_id: Uuid, content: &str, fen: Option<&str>) -> Result<String, AppError> {
     let prof = profile::load(&state.db, user_id).await?;
     let context = chat_context::text(&state.db, user_id, &prof).await?;
     let position = match fen {
@@ -83,35 +106,13 @@ pub async fn send(state: &AppState, user_id: Uuid, content: &str, fen: Option<&s
         None => content.to_string(),
     };
     msgs.push(Message::new("user", question));
-
-    let Some(used) = usage::reserve(&state.db, user_id, usage::CHAT_KIND, state.cfg.coach_daily_limit).await? else {
-        return Err(limit_reached());
-    };
-    let reply = match state.llm.text(&msgs, REPLY_TOKENS).await {
-        Ok(reply) => reply,
-        Err(err) => {
-            usage::release(&state.db, user_id, usage::CHAT_KIND).await?;
-            return Err(match err {
-                LlmError::Db(err) => err.into(),
-                _ => AppError::api(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "coach_unavailable",
-                    "The coach is resting. Try again in a few minutes.",
-                ),
-            });
-        }
-    };
-    sqlx::query(
-        "insert into coach_messages (user_id, role, content) values ($1, 'user', $2), ($1, 'assistant', $3)",
-    )
-    .bind(user_id)
-    .bind(content)
-    .bind(&reply)
-    .execute(&state.db)
-    .await?;
-    Ok(Reply {
-        reply,
-        remaining_today: remaining(state, used),
+    state.llm.text(&msgs, REPLY_TOKENS).await.map_err(|err| match err {
+        LlmError::Db(err) => err.into(),
+        _ => AppError::api(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "coach_unavailable",
+            "The coach is resting. Try again in a few minutes.",
+        ),
     })
 }
 

@@ -106,6 +106,35 @@ async fn a_mate_in_one_ends_the_run_as_passed() {
 }
 
 #[tokio::test]
+async fn the_finishing_move_stores_the_verdict_in_the_same_request() {
+    if !seed::engine_available().await {
+        eprintln!("skipping scenario engine test: no stockfish on PATH");
+        return;
+    }
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 720_005, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, user, "store-token").await;
+    let game = seed::game(&t.pool, user, "white", "loss", "checkmated", &["e2e4", "e7e5"], 3).await;
+    let id = scenario(&t, user, game, 4, MATE_FEN, "missed_win", "win").await;
+    let (_, started) = call(&t.app, "POST", &format!("/v1/scenarios/{id}/runs"), Some(&token), None).await;
+    let run_id = Uuid::parse_str(started["run_id"].as_str().unwrap()).unwrap();
+    let run = format!("/v1/scenario-runs/{run_id}/move");
+
+    let (status, turn) = call(&t.app, "POST", &run, Some(&token), Some(json!({"uci": "d1d8"}))).await;
+    assert_eq!(status, StatusCode::OK, "{turn}");
+    // Read straight after the response: the verdict is already stored, not left for a later job.
+    let stored: (String, Option<i32>, Option<Value>) =
+        sqlx::query_as("select status, final_cp, debrief from scenario_runs where id = $1")
+            .bind(run_id)
+            .fetch_one(&t.pool)
+            .await
+            .unwrap();
+    assert_eq!(stored.0, turn["status"]);
+    assert_eq!(stored.1.map(i64::from), turn["final_cp"].as_i64());
+    assert_eq!(stored.2.as_ref(), Some(&turn["debrief"]));
+}
+
+#[tokio::test]
 async fn a_run_plays_to_the_end_against_the_engine() {
     if !seed::engine_available().await {
         eprintln!("skipping scenario engine test: no stockfish on PATH");
@@ -123,7 +152,11 @@ async fn a_run_plays_to_the_end_against_the_engine() {
     // Play the first legal move each time until the run ends (at most 12 user moves).
     let mut fen = QUIET_FEN.to_string();
     let mut last: Value = Value::Null;
-    for _ in 0..12 {
+    for turn_no in 0..12 {
+        // The per-user limiter allows a burst of 10, then one move every 2 s.
+        if turn_no >= 10 {
+            tokio::time::sleep(std::time::Duration::from_millis(2100)).await;
+        }
         let pos = from_fen(&fen).unwrap();
         let mv = pos.legal_moves().first().cloned().expect("a legal move");
         let uci = mv.to_uci(CastlingMode::Standard).to_string();

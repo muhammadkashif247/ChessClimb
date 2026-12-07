@@ -1,9 +1,12 @@
 mod auth;
+mod coach;
+mod explain;
 mod games;
 mod goals;
 mod health;
 mod insights;
 mod ladder;
+mod lessons;
 mod me;
 mod plan;
 mod sync;
@@ -53,7 +56,12 @@ pub fn router(state: AppState) -> Router {
         .route("/games/{id}", get(games::detail))
         .route("/ladder", get(ladder::get))
         .route("/goals", get(goals::get))
-        .route("/plan/today", get(plan::today));
+        .route("/plan/today", get(plan::today))
+        .route("/games/{id}/explain/{ply}", post(explain::explain))
+        .route("/lessons", get(lessons::list))
+        .route("/lessons/{id}", get(lessons::get))
+        .route("/lessons/{id}/complete", post(lessons::complete))
+        .route("/coach/messages", get(coach::messages).post(coach::send));
     Router::new()
         .route("/healthz", get(health::healthz))
         .nest("/v1", v1)

@@ -1,7 +1,7 @@
 use anyhow::{anyhow, Result};
 
 use super::Job;
-use crate::{analysis, goals, state::AppState, stats, sync};
+use crate::{analysis, goals, lessons, state::AppState, stats, sync};
 
 /// Implemented job kinds. Other kinds are deferred, never failed.
 pub fn is_known_kind(kind: &str) -> bool {
@@ -13,6 +13,7 @@ pub fn is_known_kind(kind: &str) -> bool {
             | "analyze_latest"
             | "analyze_background"
             | "refresh_goals"
+            | "generate_lesson"
     )
 }
 
@@ -25,6 +26,7 @@ pub async fn run(state: &AppState, job: &Job) -> Result<()> {
         "analyze_latest" => analysis::latest::run(state, job.id, user_id).await,
         "analyze_background" => analysis::background::run(state, job.id, user_id).await,
         "refresh_goals" => goals::refresh::run(&state.db, user_id).await,
+        "generate_lesson" => lessons::generate::run_job(state, &job.payload).await,
         other => Err(anyhow!("no handler for job kind {other}")),
     }
 }

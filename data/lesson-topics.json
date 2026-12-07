@@ -1,0 +1,1000 @@
+[
+  {
+    "id": "400-piece-safety",
+    "band": "400-600",
+    "title": "Piece safety: the 3-question check",
+    "theme": "piece_safety",
+    "objectives": [
+      "Ask what the opponent's last move attacks",
+      "Ask whether each of your pieces is defended",
+      "Ask whether this move leaves a piece hanging"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "Lichess training: hanging pieces",
+        "url": "https://lichess.org/training/hangingPiece",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: hanging pieces",
+        "url": "https://www.youtube.com/results?search_query=chess+stop+hanging+pieces+beginner",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "400-mate-in-one",
+    "band": "400-600",
+    "title": "Mate in one: never miss it",
+    "theme": "tactics_vision",
+    "objectives": [
+      "Check every checking move before you play anything else",
+      "Look for a mate when the king has no squares to run to"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: mate in one",
+        "url": "https://lichess.org/training/mateIn1",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: mate in one",
+        "url": "https://www.youtube.com/results?search_query=chess+mate+in+one+for+beginners",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "400-basic-checkmates",
+    "band": "400-600",
+    "title": "Basic checkmates: king and queen, king and rook",
+    "theme": "checkmate",
+    "objectives": [
+      "Drive the enemy king to the edge with your queen or rook",
+      "Bring your own king closer to finish the mate"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Practice: checkmates",
+        "url": "https://lichess.org/practice",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: king and rook checkmate",
+        "url": "https://www.youtube.com/results?search_query=king+and+rook+checkmate+beginner",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "400-opening-principles",
+    "band": "400-600",
+    "title": "Opening principles: develop, centre, castle",
+    "theme": "opening",
+    "objectives": [
+      "Develop knights and bishops before moving the same piece twice",
+      "Control the centre with pawns and pieces",
+      "Castle early to keep the king safe"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: opening principles",
+        "url": "https://www.youtube.com/results?search_query=chess+opening+principles+beginner",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "400-using-your-clock",
+    "band": "400-600",
+    "title": "Using your clock: slow down on important moves",
+    "theme": "time_use",
+    "objectives": [
+      "Spend a little more time when the position is sharp",
+      "Move faster on simple recaptures",
+      "Keep time for the last part of the game"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: chess time management",
+        "url": "https://www.youtube.com/results?search_query=chess+time+management+beginners",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "600-forks",
+    "band": "600-800",
+    "title": "Forks: one move, two targets",
+    "theme": "tactics_vision",
+    "objectives": [
+      "Spot squares where a knight or queen attacks two pieces",
+      "Check if the target pieces are defended"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: forks",
+        "url": "https://lichess.org/training/fork",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: chess forks",
+        "url": "https://www.youtube.com/results?search_query=chess+fork+tutorial+beginner",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "600-pins-and-skewers",
+    "band": "600-800",
+    "title": "Pins and skewers",
+    "theme": "tactics_vision",
+    "objectives": [
+      "A pinned piece cannot move without losing something behind it",
+      "In a skewer the more valuable piece is in front"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: pins",
+        "url": "https://lichess.org/training/pin",
+        "kind": "interactive"
+      },
+      {
+        "title": "Lichess training: skewers",
+        "url": "https://lichess.org/training/skewer",
+        "kind": "interactive"
+      }
+    ]
+  },
+  {
+    "id": "600-blunder-check",
+    "band": "600-800",
+    "title": "A blunder check before every move",
+    "theme": "piece_safety",
+    "objectives": [
+      "Before each move, list the pieces that can be captured",
+      "Count attackers and defenders on the target square"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: blunder check",
+        "url": "https://www.youtube.com/results?search_query=chess+blunder+check+beginners",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "600-trading-when-ahead",
+    "band": "600-800",
+    "title": "Trading pieces when you are ahead",
+    "theme": "conversion",
+    "objectives": [
+      "Trade equal pieces when you have more material",
+      "Keep your pawns connected in simple endings"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Practice",
+        "url": "https://lichess.org/practice",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: trading when ahead",
+        "url": "https://www.youtube.com/results?search_query=chess+trading+pieces+when+ahead",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "600-when-to-resign",
+    "band": "600-800",
+    "title": "Fight on: when to resign and when to keep playing",
+    "theme": "resigning",
+    "objectives": [
+      "Keep playing while your opponent can still go wrong",
+      "Resign only when the position is clearly lost"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: when to resign",
+        "url": "https://www.youtube.com/results?search_query=chess+when+to+resign+beginner",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "800-discovered-attacks",
+    "band": "800-1000",
+    "title": "Discovered attacks",
+    "theme": "tactics_vision",
+    "objectives": [
+      "Move a piece that uncovers a line for another piece",
+      "Look for a check or a big threat with the discovery"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: discovered attacks",
+        "url": "https://lichess.org/training/discoveredAttack",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: discovered attacks",
+        "url": "https://www.youtube.com/results?search_query=chess+discovered+attack+explained",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "800-open-files",
+    "band": "800-1000",
+    "title": "Rooks on open files",
+    "theme": "strategy",
+    "objectives": [
+      "Put rooks on files with no pawns",
+      "Aim for the seventh rank when you can"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: rooks on open files",
+        "url": "https://www.youtube.com/results?search_query=chess+rooks+on+open+files",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "800-king-safety",
+    "band": "800-1000",
+    "title": "King safety and castling",
+    "theme": "piece_safety",
+    "objectives": [
+      "Castle when the centre is still open",
+      "Keep pawns in front of your king"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: king safety",
+        "url": "https://www.youtube.com/results?search_query=chess+king+safety+castling+beginner",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "800-opening-traps",
+    "band": "800-1000",
+    "title": "Opening traps: what to avoid",
+    "theme": "opening",
+    "objectives": [
+      "Learn the common traps in your openings",
+      "Before a pawn grab, check what it opens up"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: openings",
+        "url": "https://lichess.org/training/opening",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: opening traps",
+        "url": "https://www.youtube.com/results?search_query=chess+opening+traps+beginners",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "800-king-and-pawn",
+    "band": "800-1000",
+    "title": "King and pawn endings: the opposition",
+    "theme": "endgame",
+    "objectives": [
+      "The king in front of the pawn wins the opposition",
+      "Get your king in front of the passed pawn"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: pawn endings",
+        "url": "https://lichess.org/training/pawnEndgame",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: king and pawn endgame",
+        "url": "https://www.youtube.com/results?search_query=chess+king+and+pawn+endgame+opposition",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1000-double-attacks",
+    "band": "1000-1200",
+    "title": "Double attacks and overloaded pieces",
+    "theme": "tactics_vision",
+    "objectives": [
+      "Find a piece that guards two things at once",
+      "Attack the overloaded defender with a second threat"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: deflection",
+        "url": "https://lichess.org/training/deflection",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: overloaded pieces",
+        "url": "https://www.youtube.com/results?search_query=chess+overloaded+piece+tactic",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1000-converting-advantage",
+    "band": "1000-1200",
+    "title": "Converting an advantage",
+    "theme": "conversion",
+    "objectives": [
+      "Exchange pieces when you are up material",
+      "Make a plan instead of hoping for a mistake"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: advantage",
+        "url": "https://lichess.org/training/advantage",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: converting an advantage",
+        "url": "https://www.youtube.com/results?search_query=chess+converting+a+winning+advantage",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1000-trapped-pieces",
+    "band": "1000-1200",
+    "title": "Trapped pieces: see them coming",
+    "theme": "piece_safety",
+    "objectives": [
+      "A piece with no safe squares can be won",
+      "Move a piece out before it gets boxed in"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: trapped pieces",
+        "url": "https://lichess.org/training/trappedPiece",
+        "kind": "interactive"
+      },
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      }
+    ]
+  },
+  {
+    "id": "1000-playing-fast",
+    "band": "1000-1200",
+    "title": "Playing fast: slow down when it matters",
+    "theme": "time_use",
+    "objectives": [
+      "Use the extra time on moves with captures or checks",
+      "Stop and recheck if you feel rushed"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: time pressure chess",
+        "url": "https://www.youtube.com/results?search_query=chess+time+pressure+tips",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1000-rook-endgames",
+    "band": "1000-1200",
+    "title": "Rook endings: the basics",
+    "theme": "endgame",
+    "objectives": [
+      "Keep the rook active behind passed pawns",
+      "Cut off the enemy king with your rook"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: rook endings",
+        "url": "https://lichess.org/training/rookEndgame",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: rook endgame basics",
+        "url": "https://www.youtube.com/results?search_query=chess+rook+endgame+basics",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1200-pawn-structure",
+    "band": "1200-1400",
+    "title": "Pawn structure: weak squares and isolated pawns",
+    "theme": "strategy",
+    "objectives": [
+      "An isolated pawn can be a target or an asset",
+      "Protect the squares in front of your weak pawns"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: pawn structure",
+        "url": "https://www.youtube.com/results?search_query=chess+pawn+structure+explained",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1200-small-repertoire",
+    "band": "1200-1400",
+    "title": "Build a small opening repertoire",
+    "theme": "opening",
+    "objectives": [
+      "Pick one answer for each common opening move",
+      "Know the plan, not only the first five moves"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: opening repertoire",
+        "url": "https://www.youtube.com/results?search_query=chess+opening+repertoire+for+beginners",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1200-forcing-lines",
+    "band": "1200-1400",
+    "title": "Calculate forcing lines: checks, captures, threats",
+    "theme": "tactics_vision",
+    "objectives": [
+      "List checks, captures and threats before a quiet move",
+      "Look for a sacrifice that wins material back"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: sacrifices",
+        "url": "https://lichess.org/training/sacrifice",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: calculation",
+        "url": "https://www.youtube.com/results?search_query=chess+calculation+checks+captures+threats",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1200-simple-endgames",
+    "band": "1200-1400",
+    "title": "Simple endgames you must convert",
+    "theme": "conversion",
+    "objectives": [
+      "Push the passed pawn with your king support",
+      "Use your rook to cut the king off"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: endgames",
+        "url": "https://lichess.org/training/endgame",
+        "kind": "interactive"
+      },
+      {
+        "title": "Lichess Practice",
+        "url": "https://lichess.org/practice",
+        "kind": "interactive"
+      }
+    ]
+  },
+  {
+    "id": "1200-threats-first",
+    "band": "1200-1400",
+    "title": "Find your opponent's threat before you move",
+    "theme": "transfer",
+    "objectives": [
+      "Ask what the last move threatens before you look for your idea",
+      "Puzzle skills count only once you use them in games"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: spot opponent threats",
+        "url": "https://www.youtube.com/results?search_query=chess+spot+opponent+threats",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1400-tactical-patterns",
+    "band": "1400-1600",
+    "title": "Tactical patterns: back-rank and smothered mates",
+    "theme": "tactics_vision",
+    "objectives": [
+      "Check whether the enemy king is boxed in by its own pawns",
+      "Look for a rook check on the back rank"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: back-rank mates",
+        "url": "https://lichess.org/training/backRankMate",
+        "kind": "interactive"
+      },
+      {
+        "title": "Lichess training: smothered mates",
+        "url": "https://lichess.org/training/smotheredMate",
+        "kind": "interactive"
+      }
+    ]
+  },
+  {
+    "id": "1400-middlegame-plans",
+    "band": "1400-1600",
+    "title": "Middlegame plans: when and where to attack",
+    "theme": "planning",
+    "objectives": [
+      "Pick a side of the board where you have more pieces",
+      "Change the plan when the position changes"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: middlegame plans",
+        "url": "https://www.youtube.com/results?search_query=chess+middlegame+plans+explained",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1400-prophylaxis-intro",
+    "band": "1400-1600",
+    "title": "Prophylaxis: stop the plan before it starts",
+    "theme": "prophylaxis",
+    "objectives": [
+      "Ask what your opponent wants to do next",
+      "Make a move that takes away their best square"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: prophylaxis",
+        "url": "https://www.youtube.com/results?search_query=chess+prophylaxis+explained",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1400-active-rooks",
+    "band": "1400-1600",
+    "title": "Active rooks and the seventh rank",
+    "theme": "strategy",
+    "objectives": [
+      "Put rooks where they can attack weak pawns",
+      "A rook on the seventh rank can win many pawns"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: active rooks",
+        "url": "https://www.youtube.com/results?search_query=chess+active+rooks+seventh+rank",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1400-judge-losing-positions",
+    "band": "1400-1600",
+    "title": "Judge a lost position fairly and keep fighting",
+    "theme": "resigning",
+    "objectives": [
+      "Check the material and the king safety before resigning",
+      "A lost position can still hold a draw or trap your opponent"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: fight a lost position",
+        "url": "https://www.youtube.com/results?search_query=chess+how+to+fight+a+lost+position",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1600-candidate-moves",
+    "band": "1600-1800",
+    "title": "Calculation: check candidate moves in order",
+    "theme": "tactics_vision",
+    "objectives": [
+      "List two or three candidate moves before you calculate",
+      "Check forcing moves for both sides first"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Practice",
+        "url": "https://lichess.org/practice",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: candidate moves",
+        "url": "https://www.youtube.com/results?search_query=chess+calculation+candidate+moves",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1600-minority-attack",
+    "band": "1600-1800",
+    "title": "Minority attack and pawn breaks",
+    "theme": "strategy",
+    "objectives": [
+      "Use fewer pawns to create a weak pawn on the other side",
+      "Prepare a pawn break before you play it"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: minority attack",
+        "url": "https://www.youtube.com/results?search_query=chess+minority+attack+explained",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1600-converting-plus-two",
+    "band": "1600-1800",
+    "title": "Technique: converting a +2 advantage",
+    "theme": "conversion",
+    "objectives": [
+      "Trade into a simpler position when ahead",
+      "Avoid counterplay before you convert"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: crushing positions",
+        "url": "https://lichess.org/training/crushing",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: technique",
+        "url": "https://www.youtube.com/results?search_query=chess+technique+converting+advantage",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1600-middlegame-clock",
+    "band": "1600-1800",
+    "title": "Time management in the middlegame",
+    "theme": "time_use",
+    "objectives": [
+      "Set a time budget per phase of the game",
+      "Save time on routine moves"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: time management",
+        "url": "https://www.youtube.com/results?search_query=chess+time+management+middlegame",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1600-opening-prep",
+    "band": "1600-1800",
+    "title": "Prepare your openings against a known opponent",
+    "theme": "opening",
+    "objectives": [
+      "Check your opponent's last games in your opening",
+      "Prepare one surprise line"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: openings",
+        "url": "https://lichess.org/training/opening",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: opening preparation",
+        "url": "https://www.youtube.com/results?search_query=chess+opening+preparation",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1800-planning",
+    "band": "1800-2000",
+    "title": "Planning: pick a plan from the position",
+    "theme": "planning",
+    "objectives": [
+      "Name the weak pawn or square before you move",
+      "Choose a plan that uses your best piece"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: chess planning",
+        "url": "https://www.youtube.com/results?search_query=chess+planning+in+the+middlegame",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1800-prophylactic-thinking",
+    "band": "1800-2000",
+    "title": "Prophylactic thinking at 1800",
+    "theme": "prophylaxis",
+    "objectives": [
+      "Ask what the best enemy move would be",
+      "Choose a move that stops it and improves your position"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: prophylactic thinking",
+        "url": "https://www.youtube.com/results?search_query=chess+prophylactic+thinking",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1800-endgame-precision",
+    "band": "1800-2000",
+    "title": "Endgame precision: rook and minor-piece endings",
+    "theme": "endgame",
+    "objectives": [
+      "Keep your king close to the action",
+      "Count tempi before you trade into a pawn race"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: endgames",
+        "url": "https://lichess.org/training/endgame",
+        "kind": "interactive"
+      },
+      {
+        "title": "Lichess Practice",
+        "url": "https://lichess.org/practice",
+        "kind": "interactive"
+      }
+    ]
+  },
+  {
+    "id": "1800-opponent-prep",
+    "band": "1800-2000",
+    "title": "Opponent preparation: study their games",
+    "theme": "opponent_prep",
+    "objectives": [
+      "Look at the openings your opponent repeats",
+      "Note the moves they play when short of time"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: study opponent games",
+        "url": "https://www.youtube.com/results?search_query=chess+how+to+study+opponent+games",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "1800-defending-worse",
+    "band": "1800-2000",
+    "title": "Defence: hold a worse position",
+    "theme": "strategy",
+    "objectives": [
+      "Keep the pieces that defend your weak points",
+      "Look for counterplay instead of passive moves"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: defending worse positions",
+        "url": "https://www.youtube.com/results?search_query=chess+defending+a+worse+position",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "2000-zugzwang",
+    "band": "2000+",
+    "title": "Zugzwang: when every move loses",
+    "theme": "endgame",
+    "objectives": [
+      "Count spare moves for both kings and pieces",
+      "Use opposition to make your opponent move first"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess training: zugzwang",
+        "url": "https://lichess.org/training/zugzwang",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: zugzwang",
+        "url": "https://www.youtube.com/results?search_query=chess+zugzwang+explained",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "2000-strategic-planning",
+    "band": "2000+",
+    "title": "Strategic planning in closed positions",
+    "theme": "strategy",
+    "objectives": [
+      "Find the pawn break that changes the structure",
+      "Plan a long manoeuvre with a clear target"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: closed positions",
+        "url": "https://www.youtube.com/results?search_query=chess+strategic+planning+closed+positions",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "2000-endgame-theory",
+    "band": "2000+",
+    "title": "Endgame theory: Lucena and Philidor",
+    "theme": "endgame",
+    "objectives": [
+      "Learn the Lucena bridge and the Philidor defence",
+      "Know when a rook ending is a draw"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Practice",
+        "url": "https://lichess.org/practice",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: Lucena and Philidor",
+        "url": "https://www.youtube.com/results?search_query=chess+Lucena+Philidor+position",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "2000-decisions-under-clock",
+    "band": "2000+",
+    "title": "Decision making under the clock",
+    "theme": "time_use",
+    "objectives": [
+      "Decide the plan early so you spend less time later",
+      "Keep a simple checklist for critical moves"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: decision making time pressure",
+        "url": "https://www.youtube.com/results?search_query=chess+decision+making+time+pressure",
+        "kind": "video-search"
+      }
+    ]
+  },
+  {
+    "id": "2000-opening-ideas",
+    "band": "2000+",
+    "title": "Opening theory: understand the ideas, not only lines",
+    "theme": "opening",
+    "objectives": [
+      "Know the pawn structure your opening leads to",
+      "Ask why each move in the line is played"
+    ],
+    "tutorials": [
+      {
+        "title": "Lichess Learn: the basics",
+        "url": "https://lichess.org/learn",
+        "kind": "interactive"
+      },
+      {
+        "title": "YouTube search: opening ideas",
+        "url": "https://www.youtube.com/results?search_query=chess+opening+ideas",
+        "kind": "video-search"
+      }
+    ]
+  }
+]

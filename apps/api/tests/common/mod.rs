@@ -14,6 +14,7 @@ use testcontainers_modules::postgres::Postgres;
 use tower::ServiceExt;
 
 pub mod chesscom;
+pub mod llm;
 
 /// A throwaway Postgres 16 container with migrations applied, plus the API router.
 /// The container is stopped when this value is dropped.
@@ -25,6 +26,11 @@ pub struct TestEnv {
 }
 
 pub async fn env(chesscom_base_url: &str) -> TestEnv {
+    env_with(chesscom_base_url, |_| {}).await
+}
+
+/// `env`, with a chance to change the config first (for example the LLM endpoints).
+pub async fn env_with(chesscom_base_url: &str, tweak: impl FnOnce(&mut Config)) -> TestEnv {
     let pg = Postgres::default()
         .with_tag("16-alpine")
         .start()
@@ -34,7 +40,7 @@ pub async fn env(chesscom_base_url: &str) -> TestEnv {
     let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres");
     let pool = db::connect(&url).await.expect("connect to test postgres");
     db::migrate(&pool).await.expect("apply migrations");
-    let cfg = Config {
+    let mut cfg = Config {
         app_env: "test".into(),
         bind_addr: "127.0.0.1:0".into(),
         database_url: url,
@@ -46,7 +52,16 @@ pub async fn env(chesscom_base_url: &str) -> TestEnv {
         background_depth: 6,
         auth_dev_bypass: false,
         sync_interval_hours: 6,
+        llm_base_url_groq: "http://127.0.0.1:9/v1".into(),
+        llm_base_url_openrouter: "http://127.0.0.1:9/v1".into(),
+        groq_api_key: String::new(),
+        openrouter_api_key: String::new(),
+        groq_models: Vec::new(),
+        openrouter_models: Vec::new(),
+        llm_daily_budget: 800,
+        coach_daily_limit: 30,
     };
+    tweak(&mut cfg);
     let state = AppState::new(pool.clone(), cfg);
     let app = routes::router(state.clone());
     TestEnv {

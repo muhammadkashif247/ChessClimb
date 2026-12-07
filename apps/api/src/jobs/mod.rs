@@ -21,6 +21,7 @@ pub struct Job {
     pub kind: String,
     pub user_id: Option<Uuid>,
     pub attempts: i32,
+    pub payload: serde_json::Value,
 }
 
 /// Queue priority per kind (lower runs first). Spec 01.
@@ -39,13 +40,19 @@ pub fn priority(kind: &str) -> i32 {
 /// Queues a job for `user_id`. Returns `false` when an identical job is already queued or running
 /// (the partial unique index `jobs_one_active` rejects it).
 pub async fn enqueue(db: &PgPool, kind: &str, user_id: Uuid) -> Result<bool> {
+    enqueue_with(db, kind, user_id, serde_json::json!({})).await
+}
+
+/// `enqueue` with a payload (for example `{"lesson_id": ...}`).
+pub async fn enqueue_with(db: &PgPool, kind: &str, user_id: Uuid, payload: serde_json::Value) -> Result<bool> {
     let row: Option<(i64,)> = sqlx::query_as(
-        "insert into jobs (kind, user_id, priority) values ($1, $2, $3) \
+        "insert into jobs (kind, user_id, priority, payload) values ($1, $2, $3, $4) \
          on conflict do nothing returning id",
     )
     .bind(kind)
     .bind(user_id)
     .bind(priority(kind))
+    .bind(payload)
     .fetch_optional(db)
     .await?;
     Ok(row.is_some())
@@ -57,7 +64,7 @@ pub async fn claim(db: &PgPool) -> Result<Option<Job>> {
         "update jobs set status = 'running', locked_at = now(), attempts = attempts + 1 \
          where id = (select id from jobs where status = 'queued' and run_after <= now() \
            order by priority, id for update skip locked limit 1) \
-         returning id, kind, user_id, attempts",
+         returning id, kind, user_id, attempts, payload",
     )
     .fetch_optional(db)
     .await?;

@@ -39,3 +39,23 @@ export function legalMoves(fen: string): string[] {
     .moves({ verbose: true })
     .map((m) => `${m.from}${m.to}${m.promotion ?? ''}`);
 }
+
+// True when the side to move is checkmated.
+export function isMateFen(fen: string): boolean {
+  return new Chess(fen).isCheckmate();
+}
+
+// Plays a SAN move (lesson or opening line). Returns the UCI and the new FEN, or null for an illegal move.
+export function applySan(fen: string, san: string): { uci: string; fen: string } | null {
+  try {
+    const chess = new Chess(fen);
+    const move = chess.move(san);
+    return { uci: `${move.from}${move.to}${move.promotion ?? ''}`, fen: chess.fen() };
+  } catch {
+    return null;
+  }
+}
+
+export function sideToMove(fen: string): 'white' | 'black' {
+  return new Chess(fen).turn() === 'w' ? 'white' : 'black';
+}

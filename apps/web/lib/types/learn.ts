@@ -14,12 +14,13 @@ export type LessonsResponse = {
   }[];
 };
 
+// Shapes from specs/03 (lesson schema); the API stores and returns them as generated.
 export type LessonDetail = {
   id: string;
   title: string;
   summary: string;
-  sections: { heading: string; body: string; fen?: string }[];
-  quiz: { prompt: string; options: string[]; answer_index: number; explanation: string; fen?: string }[];
+  sections: { heading: string; body_md: string; fen?: string }[];
+  quiz: { fen: string; prompt: string; solution_uci: string[]; explanation: string }[];
   tutorials: { title: string; url: string }[];
 };
 

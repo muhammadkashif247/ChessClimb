@@ -108,6 +108,7 @@ export function ReviewView({ game }: { game: GameDetail }) {
 
       <div className="flex flex-col gap-4">
         <EvalPanel
+          gameId={game.id}
           san={lastMoveIndex >= 0 ? game.moves_san[lastMoveIndex] : null}
           analysis={lastMoveIndex >= 0 ? byPly.get(lastMoveIndex) : undefined}
           analysed={game.analysis.length > 0}

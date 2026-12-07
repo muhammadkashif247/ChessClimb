@@ -26,6 +26,7 @@ describe('isAllowedPath', () => {
     ['GET', '/openings/repertoire'],
     ['GET', '/openings/drill'],
     ['POST', '/openings/drill/400-line'],
+    ['POST', '/openings/drill/400-1000:white:0'],
     ['GET', '/openings/deviations'],
     ['GET', '/lessons'],
     ['GET', '/lessons/400-piece-safety'],
@@ -52,6 +53,8 @@ describe('isAllowedPath', () => {
     ['POST', '/games/abc/explain/x'],
     ['PUT', '/me'],
     ['GET', '/puzzles/batch/extra'],
+    ['POST', '/openings/drill/a..b'],
+    ['POST', '/openings/drill/a/b'],
   ];
 
   it.each(rejected)('rejects %s %s', (method, path) => {

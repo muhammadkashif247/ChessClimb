@@ -49,7 +49,7 @@ Conventions:
 ## Puzzles and drill
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/puzzles/next?n=10&theme=` 🔒 | `{items: Puzzle[], puzzle_rating}` |
+| GET | `/puzzles/next?n=10&theme=` 🔒 (`theme` is a Lichess puzzle theme name, e.g. `fork`, `mateIn1`, `hangingPiece`) | `{items: Puzzle[], puzzle_rating}` |
 | GET | `/puzzles/batch?n=50` 🔒 | same, for offline |
 | POST | `/puzzles/{id}/attempt` 🔒 | `{solved, ms}` → `{puzzle_rating, delta}` |
 | POST | `/puzzles/attempts/bulk` 🔒 | `{items:[{puzzle_id, solved, ms, at}]}` → `{puzzle_rating}` |
@@ -69,7 +69,7 @@ Conventions:
 | Method | Path | Body → Response |
 |---|---|---|
 | GET | `/openings/repertoire` 🔒 | `{band, white: string[][], black_vs_e4, black_vs_d4, black_vs_other}` |
-| GET | `/openings/drill` 🔒 | `{line_id, side:'white'\|'black', moves_san: string[]}` |
+| GET | `/openings/drill` 🔒 | `{line_id, side:'white'\|'black', moves_san: string[]}` (`line_id` = `band:side:index`, e.g. `400-1000:white:3`) |
 | POST | `/openings/drill/{line_id}` 🔒 | `{passed}` → `{next_due_at}` |
 | GET | `/openings/deviations` 🔒 | `{items:[{game_id, end_time, color, ply, played_san, expected_san: string[]}]}` |
 
@@ -78,13 +78,21 @@ Conventions:
 |---|---|---|
 | GET | `/lessons` 🔒 | `{band, items:[{id, band, title, theme, recommended, completed, tutorials}]}` |
 | GET | `/lessons/{id}` 🔒 | 200 `{id, title, summary, sections, quiz, tutorials}` or 202 `{status:'generating'}` |
-| POST | `/lessons/{id}/complete` 🔒 | `{quiz_score}` → 204 |
+| POST | `/lessons/{id}/complete` 🔒 | `{quiz_score}` (number of quiz items answered correctly) → 204 |
+
+Lesson detail shapes:
+- `sections: [{heading, body_md, fen?}]`
+- `quiz: [{fen, prompt, solution_uci: string[], explanation}]`
+
+The user's first move must equal `solution_uci[0]`.
 
 ## Coach
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/coach/messages` 🔒 | `{items:[{role:'user'\|'assistant', content, created_at}], remaining_today}` |
+| GET | `/coach/messages` 🔒 | `{items:[{role:'user'\|'assistant', content, created_at}], remaining_today}` (oldest first, last 50) |
 | POST | `/coach/messages` 🔒 | `{content, fen?}` → `{reply, remaining_today}`; 429 `coach_limit`, 503 `coach_unavailable` |
+
+All `ply` values are 0-based indexes into `moves_uci`. All `*_cp` values are centipawns from the user's view.
 
 ## Health
 `GET /healthz` → `{ok:true, db:true, engine:true}` (no auth, used by Docker and Caddy).

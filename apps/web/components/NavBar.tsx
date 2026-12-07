@@ -9,8 +9,8 @@ type Item = { href: string; label: string; match: string[] };
 export const NAV_ITEMS: Item[] = [
   { href: '/today', label: 'Today', match: ['/today', '/ladder', '/insights', '/games', '/review'] },
   { href: '/puzzles', label: 'Puzzles', match: ['/puzzles'] },
-  { href: '/drill', label: 'Train', match: ['/drill', '/scenarios', '/openings'] },
-  { href: '/lessons', label: 'Learn', match: ['/lessons', '/coach'] },
+  { href: '/train', label: 'Train', match: ['/train', '/drill', '/scenarios', '/openings'] },
+  { href: '/learn', label: 'Learn', match: ['/learn', '/lessons', '/coach'] },
   { href: '/me', label: 'Me', match: ['/me', '/onboarding'] },
 ];
 

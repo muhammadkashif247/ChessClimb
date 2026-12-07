@@ -1,6 +1,7 @@
 // Paths the generic BFF proxy (app/api/[...path]) may forward, mirrored from specs/api-contract.md.
 // /auth/* and /healthz are excluded: they have dedicated route handlers that manage the cookie.
-// Ids are `[\w-]+` so a segment can never hold a slash or a dot-dot.
+// Ids are `[\w-]+` so a segment can never hold a slash or a dot-dot. Opening line ids are `band:side:index`,
+// so that route also allows colons (still no dots or slashes).
 const ID = '[\\w-]+';
 
 type Rule = { method: 'GET' | 'POST' | 'DELETE'; path: RegExp };
@@ -28,7 +29,7 @@ const RULES: Rule[] = [
   { method: 'POST', path: new RegExp(`^/scenario-runs/${ID}/move$`) },
   { method: 'GET', path: /^\/openings\/repertoire$/ },
   { method: 'GET', path: /^\/openings\/drill$/ },
-  { method: 'POST', path: new RegExp(`^/openings/drill/${ID}$`) },
+  { method: 'POST', path: /^\/openings\/drill\/[\w:-]+$/ },
   { method: 'GET', path: /^\/openings\/deviations$/ },
   { method: 'GET', path: /^\/lessons$/ },
   { method: 'GET', path: new RegExp(`^/lessons/${ID}$`) },

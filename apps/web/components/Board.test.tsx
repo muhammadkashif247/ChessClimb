@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PieceDropHandlerArgs } from 'react-chessboard';
 import { Board } from './Board';
@@ -59,5 +59,33 @@ describe('Board', () => {
     tap('g1');
     tap('f3');
     expect(onMove).toHaveBeenCalledWith('g1f3');
+  });
+
+  describe('promotion', () => {
+    const PROMO = 'k7/4P3/8/8/8/8/8/4K3 w - - 0 1';
+
+    it('does not move at once: it asks for a piece and passes the full UCI on pick', () => {
+      const onMove = vi.fn(() => true);
+      render(<Board fen={PROMO} onMove={onMove} />);
+      let accepted = true;
+      act(() => {
+        accepted = drop('e7', 'e8');
+      });
+      expect(accepted).toBe(false);
+      expect(onMove).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Promote to Knight' }));
+      expect(onMove).toHaveBeenCalledWith('e7e8n');
+    });
+
+    it('cancelling the picker sends nothing', () => {
+      const onMove = vi.fn(() => true);
+      render(<Board fen={PROMO} onMove={onMove} />);
+      act(() => {
+        drop('e7', 'e8');
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onMove).not.toHaveBeenCalled();
+      expect(screen.queryByRole('group')).toBeNull();
+    });
   });
 });

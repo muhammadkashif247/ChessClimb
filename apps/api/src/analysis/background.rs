@@ -16,6 +16,7 @@ pub async fn run(state: &AppState, job_id: i64, user_id: Uuid) -> Result<()> {
     for game_id in &ids {
         game::analyse_stored(state, *game_id, state.cfg.background_depth).await?;
     }
+    crate::puzzles::own::create_for_games(db, user_id, &ids).await?;
     if !pending::older_unanalysed(db, user_id, WINDOW, 1).await?.is_empty() {
         return requeue::replace(db, job_id, "analyze_background", user_id, json!({})).await;
     }

@@ -33,7 +33,9 @@ services:
 
   api:
     profiles: [app]
-    build: ./apps/api
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
     image: chessclimb-api:local
     env_file:
       - path: .env
@@ -91,7 +93,9 @@ services:
   # The only Rust build in the test profile. `seed` reuses this image (no build of its own).
   api-test:
     profiles: [test]
-    build: ./apps/api
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
     image: chessclimb-api:local
     environment:
       APP_ENV: test

@@ -6,7 +6,7 @@ use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::repertoire;
+use super::repertoire::{self, Band};
 use crate::analysis::san::{replay, san_of};
 
 const GAMES: i64 = 100;
@@ -61,11 +61,7 @@ pub async fn report(db: &PgPool, user_id: Uuid) -> Result<Vec<Deviation>> {
             .map(|(ply, uci)| san_of(&positions[ply], uci))
             .collect::<Result<_>>()?;
         let user_white = game.color == "white";
-        let key = match (user_white, sans.first()) {
-            (true, _) => "white",
-            (false, first) => black_tree(first.map_or("", String::as_str)),
-        };
-        let Some(lines) = repertoire::tree(band, key) else {
+        let Some(lines) = user_lines(band, user_white, &sans) else {
             continue;
         };
         if let Some(d) = first_departure(lines, &sans, user_white) {
@@ -80,6 +76,29 @@ pub async fn report(db: &PgPool, user_id: Uuid) -> Result<Vec<Deviation>> {
         }
     }
     Ok(out)
+}
+
+/// The lines of `band` for the user's side. Black's tree follows the white player's first move.
+pub fn user_lines<'a>(band: &'a Band, user_white: bool, sans: &[String]) -> Option<&'a [Vec<String>]> {
+    let key = if user_white {
+        "white"
+    } else {
+        black_tree(sans.first().map_or("", String::as_str))
+    };
+    repertoire::tree(band, key)
+}
+
+/// True when none of the user's moves in the first `plies` plies of `moves_uci` leave the tree for their
+/// colour. The walk is the deviation walk, so an opponent who leaves book first is not held against the user.
+pub fn stays_in_repertoire(band: &Band, user_white: bool, moves_uci: &[String], plies: usize) -> Result<bool> {
+    let window = &moves_uci[..plies.min(moves_uci.len())];
+    let positions = replay(window)?;
+    let sans: Vec<String> = window
+        .iter()
+        .enumerate()
+        .map(|(ply, uci)| san_of(&positions[ply], uci))
+        .collect::<Result<_>>()?;
+    Ok(user_lines(band, user_white, &sans).is_some_and(|lines| first_departure(lines, &sans, user_white).is_none()))
 }
 
 /// The black tree for the white player's first move.
@@ -170,6 +189,26 @@ mod tests {
         let lines = vec![line("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7")];
         let game = line("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7+");
         assert!(first_departure(&lines, &game, true).is_none());
+    }
+
+    fn uci(text: &str) -> Vec<String> {
+        text.split_whitespace().map(str::to_string).collect()
+    }
+
+    #[test]
+    fn repertoire_window_counts_only_the_first_plies() {
+        let band = Band { white: vec![line("e4 e5 Nf3 Nc6 Bc4")], ..Band::default() };
+        // Ply 4 is Bb5, which leaves the Bc4 line.
+        let game = uci("e2e4 e7e5 g1f3 b8c6 f1b5 a7a6");
+        assert!(!stays_in_repertoire(&band, true, &game, 6).unwrap());
+        assert!(stays_in_repertoire(&band, true, &game, 4).unwrap(), "the departure is past the window");
+    }
+
+    #[test]
+    fn black_repertoire_uses_the_black_plies_of_the_vs_e4_tree() {
+        let band = Band { black_vs_e4: vec![line("e4 e5 Nf3 Nc6 Bc4 Nf6")], ..Band::default() };
+        assert!(stays_in_repertoire(&band, false, &uci("e2e4 e7e5 g1f3 b8c6 f1c4 g8f6"), 6).unwrap());
+        assert!(!stays_in_repertoire(&band, false, &uci("e2e4 e7e5 g1f3 b8c6 f1c4 f8c5"), 6).unwrap());
     }
 
     #[test]

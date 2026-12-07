@@ -1,12 +1,8 @@
-use std::path::Path;
-
 use chrono::NaiveDate;
 use serde_json::{json, Value};
 
 use super::week::is_even_iso_week;
-
-/// Written by W3-A. Until it exists, the `repertoire_games` goal is never picked.
-const REPERTOIRE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/repertoire.json");
+use crate::openings::repertoire;
 
 /// A goal chosen for a week, ready to insert.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,8 +13,9 @@ pub struct NewGoal {
     pub target: i32,
 }
 
+/// The repertoire is compiled in (`include_str!`), so it is always there; no file is read at runtime.
 pub fn repertoire_ready() -> bool {
-    Path::new(REPERTOIRE_PATH).exists()
+    !repertoire::bands().is_empty()
 }
 
 /// Habit goal for a weakness key (spec 05). `transfer` maps to piece safety.

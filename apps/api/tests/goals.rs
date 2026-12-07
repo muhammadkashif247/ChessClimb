@@ -2,6 +2,7 @@ mod common;
 
 use api::auth::codes::{hash_token, session_token};
 use api::goals::{progress, refresh, week};
+use api::lessons::topics;
 use axum::http::StatusCode;
 use chrono::{Days, Utc};
 use common::{call, env};
@@ -253,15 +254,57 @@ async fn ladder_and_plan_match_the_contract() {
     assert_eq!(status, StatusCode::OK);
     let items = plan["items"].as_array().expect("items");
     let kinds: Vec<&str> = items.iter().filter_map(|i| i["kind"].as_str()).collect();
-    assert_eq!(kinds, ["puzzles", "review", "play"]);
+    assert_eq!(kinds, ["puzzles", "lesson", "scenario", "review", "play", "tutorial"]);
     assert_eq!(items[0], json!({"kind": "puzzles", "title": "Solve 10 puzzles", "done": 3, "target": 10, "href": "/puzzles"}));
-    assert_eq!(items[1]["game_id"], g3.to_string());
-    assert_eq!(items[1]["done"], 0);
-    assert_eq!(items[1]["href"], format!("/review/{g3}"));
-    assert_eq!(items[1]["title"], "Review your loss vs bob");
-    assert_eq!(items[2]["done"], 4, "four games ended today, the last-week game does not count");
-    assert_eq!(items[2]["target"], 2);
-    assert_eq!(items[2]["href"], "https://www.chess.com/play/online");
+    // The first uncompleted topic of the 400-600 band, recommended first: L1 and L2 are not topics.
+    let lesson_id = items[1]["lesson_id"].as_str().expect("lesson id");
+    assert_eq!(items[1]["done"], 2, "two lessons completed today");
+    assert_eq!(items[1]["href"], format!("/lessons/{lesson_id}"));
+    assert_eq!(items[1]["title"], topics::find(lesson_id).expect("a topic").title);
+    assert_eq!(items[5]["kind"], "tutorial");
+    assert_eq!(items[5]["url"], topics::find(lesson_id).expect("a topic").tutorials[0].url);
+    assert_eq!(items[5]["done"], 0);
+    // Scenario 5 is the only one not passed (the run failed); the other two were passed today.
+    assert_eq!(items[2]["title"], "Don't resign this: game vs bob, move 3");
+    assert_eq!(items[2]["done"], 2);
+    assert_eq!(items[2]["href"], format!("/scenarios/run/{}", items[2]["scenario_id"].as_str().unwrap()));
+    assert_eq!(items[3]["game_id"], g3.to_string());
+    assert_eq!(items[3]["done"], 0);
+    assert_eq!(items[3]["href"], format!("/review/{g3}"));
+    assert_eq!(items[3]["title"], "Review your loss vs bob");
+    assert_eq!(items[4]["done"], 4, "four games ended today, the last-week game does not count");
+    assert_eq!(items[4]["target"], 2);
+    assert_eq!(items[4]["href"], "https://www.chess.com/play/online");
+}
+
+/// Replaces a game's recorded moves (UCI, space separated).
+async fn set_moves(pool: &PgPool, game: Uuid, uci: &str) {
+    let moves: Vec<String> = uci.split_whitespace().map(str::to_string).collect();
+    sqlx::query("update games set moves_uci = $2 where id = $1")
+        .bind(game)
+        .bind(moves)
+        .execute(pool)
+        .await
+        .expect("set moves");
+}
+
+#[tokio::test]
+async fn repertoire_games_count_only_games_that_stay_in_book_for_six_plies() {
+    let e = env(UNREACHABLE).await;
+    let a = user(&e.pool, 9, Some(488)).await;
+    let this_week = week::week_start(Utc::now().date_naive());
+    // The first white line of the 400-1000 band (the Italian). Six plies in book.
+    let book = game(&e.pool, a, "win", "win", vec![100.0], 6, true).await;
+    set_moves(&e.pool, book, "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6").await;
+    // Bb5 on ply 4 leaves every white line.
+    let left = game(&e.pool, a, "loss", "checkmated", vec![100.0], 6, true).await;
+    set_moves(&e.pool, left, "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6").await;
+    // No moves recorded: never counts.
+    game(&e.pool, a, "draw", "agreed", vec![100.0], 6, true).await;
+    let n = progress::measure(&e.pool, a, "rapid", "repertoire_games", &json!({"plies": 6}), week::bounds(this_week))
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
 }
 
 #[tokio::test]

@@ -22,7 +22,7 @@
 | `clock_use_games` | `{min_seconds_used: 240}` | games this week where the user used ≥ 240 s (10-min base; scale to 40% of base) | 5 | time_use |
 | `no_early_resign` | `{min_move:40}` | games this week not resigned before move 40 | 5 | resigning |
 | `low_blunder_games` | `{max_blunders:1}` | analysed games this week with ≤ 1 blunder | 4 | tactics_vision |
-| `repertoire_games` | `{plies:6}` | games whose first 6 user plies stay in the repertoire | 5 | opening |
+| `repertoire_games` | `{plies:6}` | games whose first 6 plies (both sides) stay in the repertoire; an opponent leaving the book first still counts | 5 | opening |
 | `convert_wins` | `{}` | wins this week among games that reached ≥ +3 | 2 | conversion |
 | `puzzles_solved` | `{themes?:[…]}` | puzzle attempts solved this week | 50 | — |
 | `review_losses` | `{}` | losses this week with `reviewed_at` set | 3 | — |

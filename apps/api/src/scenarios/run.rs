@@ -1,15 +1,19 @@
-//! Scenario runs (spec 05): start at a key moment, play up to 12 user moves against Stockfish, then score
-//! the final position. `finish` is the one place a run ends.
+//! Scenario runs (spec 05): start at a key moment, then play up to 12 user moves against Stockfish.
+//! `play` ends a run through `run_end::finish`, the one place a run ends.
 use axum::http::StatusCode;
 use serde::Serialize;
-use serde_json::Value;
-use shakmaty::{CastlingMode, Chess, Color, Position};
+use shakmaty::{CastlingMode, Color, Position};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::rules::{self, ENGINE_MOVETIME_MS, FINAL_DEPTH, MOVES_LIMIT};
+use super::{
+    rules::{self, ENGINE_MOVETIME_MS, MOVES_LIMIT},
+    run_end,
+    run_load::{self, user_color},
+};
 use crate::{
-    analysis::{evals, san::{fen_of, from_fen, parse_move, san_of}},
+    analysis::san::{fen_of, parse_move, san_of},
+    coach::debrief::Debrief,
     error::AppError,
     goals::ladder,
     state::AppState,
@@ -39,42 +43,7 @@ pub struct Turn {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub final_cp: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub debrief: Option<Value>,
-}
-
-/// What a finished run ended with.
-pub struct Verdict {
-    pub status: &'static str,
-    pub final_cp: i32,
-}
-
-#[derive(sqlx::FromRow)]
-struct RunRow {
-    fen: String,
-    moves_uci: Vec<String>,
-    status: String,
-    objective: String,
-    engine_skill: i32,
-}
-
-const RUN_SQL: &str = "select r.fen, r.moves_uci, r.status, s.objective, r.engine_skill from scenario_runs r \
-    join scenarios s on s.id = r.scenario_id where r.id = $1 and r.user_id = $2";
-
-fn not_found() -> AppError {
-    AppError::api(StatusCode::NOT_FOUND, "not_found", "Not found.")
-}
-
-fn illegal() -> AppError {
-    AppError::api(StatusCode::BAD_REQUEST, "illegal_move", "That move is not legal here.")
-}
-
-/// The user plays the side to move in the stored fen.
-fn user_color(fen: &str) -> Color {
-    if fen.split_whitespace().nth(1) == Some("b") {
-        Color::Black
-    } else {
-        Color::White
-    }
+    pub debrief: Option<Debrief>,
 }
 
 /// Starts a run of the user's scenario. The engine strength follows the ladder target.
@@ -86,7 +55,7 @@ pub async fn start(state: &AppState, user_id: Uuid, scenario_id: Uuid) -> Result
             .bind(user_id)
             .fetch_optional(db)
             .await?
-            .ok_or_else(not_found)?;
+            .ok_or_else(run_load::not_found)?;
     let engine_skill = rules::engine_skill(ladder_target(db, user_id).await?);
     let run_id: Uuid = sqlx::query_scalar(
         "insert into scenario_runs (scenario_id, user_id, fen, engine_skill) values ($1, $2, $3, $4) returning id",
@@ -124,32 +93,16 @@ async fn ladder_target(db: &PgPool, user_id: Uuid) -> Result<i32, AppError> {
     Ok(rating.map_or(500, ladder::target))
 }
 
-/// The run's position: the stored fen with the moves played so far.
-fn position(fen: &str, moves: &[String]) -> Result<Chess, AppError> {
-    let mut pos = from_fen(fen)?;
-    for uci in moves {
-        let mv = parse_move(&pos, uci)?;
-        pos.play_unchecked(mv);
-    }
-    Ok(pos)
-}
-
 /// Plays the user's move, then the engine's reply unless the game is over or the user has used up
 /// their moves. Ends the run when it is over.
 pub async fn play(state: &AppState, user_id: Uuid, run_id: Uuid, uci: &str) -> Result<Turn, AppError> {
     let db = &state.db;
-    let run: RunRow = sqlx::query_as(RUN_SQL)
-        .bind(run_id)
-        .bind(user_id)
-        .fetch_optional(db)
-        .await?
-        .ok_or_else(not_found)?;
+    let run = run_load::load(db, user_id, run_id).await?;
     if run.status != "active" {
         return Err(AppError::api(StatusCode::CONFLICT, "run_over", "This run has already ended."));
     }
-    let user = user_color(&run.fen);
-    let mut pos = position(&run.fen, &run.moves_uci)?;
-    let mv = parse_move(&pos, uci).map_err(|_| illegal())?;
+    let mut pos = run_load::position(&run.fen, &run.moves_uci)?;
+    let mv = parse_move(&pos, uci).map_err(|_| run_load::illegal())?;
     // The user is to move at every stored position, so the completed pairs give the user's count.
     let user_moves = run.moves_uci.len() as i32 / 2 + 1;
     let mut moves = run.moves_uci.clone();
@@ -174,7 +127,7 @@ pub async fn play(state: &AppState, user_id: Uuid, run_id: Uuid, uci: &str) -> R
 
     let ended = pos.is_game_over() || user_moves >= MOVES_LIMIT;
     let verdict = if ended {
-        Some(finish(state, run_id, &run.objective, &pos, user).await?)
+        Some(run_end::finish(state, &run, &moves, &pos).await?)
     } else {
         None
     };
@@ -184,34 +137,7 @@ pub async fn play(state: &AppState, user_id: Uuid, run_id: Uuid, uci: &str) -> R
         engine_san: reply.map(|(_, san)| san),
         moves_left: (MOVES_LIMIT - user_moves).max(0),
         status: verdict.as_ref().map_or("active", |v| v.status),
-        final_cp: verdict.map(|v| v.final_cp),
-        debrief: None,
-    })
-}
-
-/// Ends a run: scores the final position at `FINAL_DEPTH` from the user's view, applies the objective's
-/// pass rule, and stores the status and score.
-pub async fn finish(
-    state: &AppState,
-    run_id: Uuid,
-    objective: &str,
-    pos: &Chess,
-    user: Color,
-) -> Result<Verdict, AppError> {
-    let mut lease = state.engine_pool.lease().await?;
-    let evals = evals::evaluate(&state.db, &mut lease, std::slice::from_ref(pos), FINAL_DEPTH).await?;
-    let eval = &evals[0];
-    let score = rules::user_score(eval.cp, eval.mate, pos.turn() == user);
-    let drawn = pos.is_stalemate() || pos.is_insufficient_material();
-    let status = if rules::passes(objective, score, drawn) { "passed" } else { "failed" };
-    sqlx::query("update scenario_runs set status = $2, final_cp = $3 where id = $1")
-        .bind(run_id)
-        .bind(status)
-        .bind(score)
-        .execute(&state.db)
-        .await?;
-    Ok(Verdict {
-        status,
-        final_cp: score,
+        final_cp: verdict.as_ref().map(|v| v.final_cp),
+        debrief: verdict.map(|v| v.debrief),
     })
 }

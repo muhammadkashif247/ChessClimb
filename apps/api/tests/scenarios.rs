@@ -88,6 +88,16 @@ async fn a_mate_in_one_ends_the_run_as_passed() {
     assert_eq!(turn["status"], "passed");
     assert_eq!(turn["final_cp"], 10_000, "a mate for the user is scored as the mate stand-in");
     assert!(turn.get("engine_uci").is_none(), "no engine reply after mate");
+    // No LLM in tests, so the debrief is the template; the finishing move returns it and the row keeps it.
+    assert!(turn["debrief"]["verdict"].as_str().unwrap().starts_with("The run ended passed"), "{turn}");
+    assert!(turn["debrief"]["key_moment"].is_string() && turn["debrief"]["tip"].is_string(), "{turn}");
+    let run_id = Uuid::parse_str(started["run_id"].as_str().unwrap()).unwrap();
+    let stored: Option<Value> = sqlx::query_scalar("select debrief from scenario_runs where id = $1")
+        .bind(run_id)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, Some(turn["debrief"].clone()));
     let (status, body) = call(&t.app, "POST", &run, Some(&token), Some(json!({"uci": "d1d8"}))).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
 
@@ -124,10 +134,13 @@ async fn a_run_plays_to_the_end_against_the_engine() {
         if last["status"] != "active" {
             break;
         }
+        assert!(last.get("debrief").is_none(), "only the finishing move carries a debrief");
         assert!(last["engine_uci"].is_string(), "the engine replies while the run is active");
     }
     assert_ne!(last["status"], "active", "the run ends within 12 user moves");
     assert!(last["final_cp"].is_i64());
+    let verdict = last["debrief"]["verdict"].as_str().expect("the finishing move carries a debrief");
+    assert!(verdict.contains(last["status"].as_str().unwrap()), "{verdict}");
     assert!((0..12).contains(&last["moves_left"].as_i64().unwrap()));
     let stored: (String, Option<i32>) = sqlx::query_as(
         "select status, final_cp from scenario_runs where id = $1",

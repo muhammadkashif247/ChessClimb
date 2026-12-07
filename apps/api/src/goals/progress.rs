@@ -4,6 +4,8 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::openings::{deviation, repertoire};
+
 /// Progress for one goal in `[from, to)`, counted from this user's rows only. Game-based goals count
 /// only standard games of the ladder's time class.
 pub async fn measure(
@@ -64,8 +66,9 @@ pub async fn measure(
             .fetch_one(db)
             .await?
         }
-        // Needs data/repertoire.json (W3-A) to walk the first plies. Placeholder: always 0 for now.
-        "repertoire_games" => 0,
+        "repertoire_games" => {
+            repertoire_games(db, user_id, time_class, (from, to), int("plies", 6).max(0) as usize).await?
+        }
         "convert_wins" => {
             games(
                 "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
@@ -111,4 +114,35 @@ pub async fn measure(
         _ => 0,
     };
     Ok(i32::try_from(n).unwrap_or(i32::MAX))
+}
+
+/// Games in `[from, to)` whose first `plies` plies stay in the user's repertoire for their colour (spec 05).
+/// Games with no moves recorded never count.
+async fn repertoire_games(
+    db: &PgPool,
+    user_id: Uuid,
+    time_class: &str,
+    (from, to): (DateTime<Utc>, DateTime<Utc>),
+    plies: usize,
+) -> Result<i64> {
+    let Some(band) = repertoire::band(repertoire::band_of_user(db, user_id).await?) else {
+        return Ok(0);
+    };
+    let games: Vec<(bool, Vec<String>)> = sqlx::query_as(
+        "select color = 'white', moves_uci from games \
+         where user_id = $1 and end_time >= $2 and end_time < $3 and rules = 'chess' and time_class = $4",
+    )
+    .bind(user_id)
+    .bind(from)
+    .bind(to)
+    .bind(time_class)
+    .fetch_all(db)
+    .await?;
+    let stayed = games
+        .iter()
+        .filter(|(user_white, moves)| {
+            !moves.is_empty() && deviation::stays_in_repertoire(band, *user_white, moves, plies).unwrap_or(false)
+        })
+        .count();
+    Ok(stayed as i64)
 }

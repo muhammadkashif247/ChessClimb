@@ -1,0 +1,8 @@
+# Build context for the root-context services (apps/api/Dockerfile). Keeps the context small.
+# `**/` also matches nested copies, such as apps/api/target from a local cargo build.
+**/target
+**/node_modules
+**/.next
+.git
+e2e/node_modules
+.claude

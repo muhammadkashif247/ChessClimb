@@ -71,7 +71,7 @@ pub async fn send(state: &AppState, user_id: Uuid, content: &str, fen: Option<&s
     let prof = profile::load(&state.db, user_id).await?;
     let context = chat_context::text(&state.db, user_id, &prof).await?;
     let position = match fen {
-        Some(fen) => Some(chat_position::facts(state, fen).await?),
+        Some(fen) => chat_position::facts(state, fen).await?,
         None => None,
     };
     let system = format!(

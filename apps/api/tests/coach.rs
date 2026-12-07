@@ -4,7 +4,7 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{
-    call,
+    call, env_with,
     llm::{explanation_json, llm_env, on_chat, reply, seed_game, seed_user, sign_in},
 };
 use serde_json::json;
@@ -157,4 +157,33 @@ async fn a_fen_adds_engine_facts_and_a_bad_fen_is_rejected() {
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["error"]["code"], "invalid_fen");
+}
+
+#[tokio::test]
+async fn a_chat_fen_survives_a_failing_engine_without_facts() {
+    let server = MockServer::start().await;
+    any_chat(&server, 200, "Coach reply: no engine", 1).await;
+    let base = format!("{}/v1", server.uri());
+    let env = env_with("http://127.0.0.1:9", move |cfg| {
+        cfg.llm_base_url_groq = base;
+        cfg.groq_api_key = "test-key".into();
+        cfg.groq_models = vec!["m1".into()];
+        cfg.stockfish_path = "/nonexistent/stockfish".into();
+    })
+    .await;
+    let uid = seed_user(&env.pool, 9, Some(500)).await;
+    let token = sign_in(&env.pool, uid).await;
+
+    let (status, body) = call(
+        &env.app,
+        "POST",
+        "/v1/coach/messages",
+        Some(&token),
+        Some(json!({"content": "what now?", "fen": START})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["reply"], "Coach reply: no engine");
+    let sent = server.received_requests().await.unwrap();
+    assert!(!String::from_utf8_lossy(&sent[0].body).contains("Position facts"), "no facts without an engine");
 }

@@ -19,10 +19,13 @@ RUN set -eux; \
     mkdir -p /out; \
     cp stockfish /out/stockfish
 
-# Stage 2: Rust release binaries (api and import_puzzles).
+# Stage 2: Rust release binaries (api and import_puzzles). The build context is the repo root, and
+# include_str! reads ../../data from apps/api, so the layout is kept: /src/apps/api and /src/data.
 FROM rust:1-bookworm AS build
-WORKDIR /app
-COPY . .
+WORKDIR /src
+COPY apps/api apps/api
+COPY data data
+WORKDIR /src/apps/api
 RUN cargo build --release --bins
 
 # Stage 3: small runtime image.
@@ -30,10 +33,10 @@ FROM debian:bookworm-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=build /app/target/release/api /usr/local/bin/api
-COPY --from=build /app/target/release/import_puzzles /usr/local/bin/import_puzzles
+COPY --from=build /src/apps/api/target/release/api /usr/local/bin/api
+COPY --from=build /src/apps/api/target/release/import_puzzles /usr/local/bin/import_puzzles
 COPY --from=stockfish /out/stockfish /usr/local/bin/stockfish
-COPY --from=build /app/migrations /app/migrations
+COPY --from=build /src/apps/api/migrations /app/migrations
 ENV BIND_ADDR=0.0.0.0:8080 \
     STOCKFISH_PATH=/usr/local/bin/stockfish
 WORKDIR /app

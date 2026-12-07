@@ -1,25 +1,37 @@
+//! `GET /v1/plan/today` (spec 05): today's items, computed per request. The lesson, scenario and
+//! tutorial items live in `daily_items`.
 use anyhow::Result;
 use chrono::{DateTime, NaiveTime, Utc};
 use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use super::daily_items;
+
 const PUZZLE_TARGET: i64 = 10;
 const PLAY_TARGET: i64 = 2;
 
-/// One row of `GET /v1/plan/today`. Lesson, scenario and tutorial items arrive with W3.
-#[derive(Debug, Serialize, PartialEq)]
+/// One row of `GET /v1/plan/today`. `href` is an app route; `url` is an outside tutorial link.
+#[derive(Debug, Default, Serialize, PartialEq)]
 pub struct PlanItem {
     pub kind: &'static str,
     pub title: String,
     pub done: i64,
     pub target: i64,
-    pub href: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub game_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lesson_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scenario_id: Option<Uuid>,
 }
 
-/// Today's items (UTC day of `now`), computed per request.
+/// Today's items (UTC day of `now`), computed per request. Order: puzzles, lesson, scenario, review,
+/// play, tutorial. An item with nothing to show is left out.
 pub async fn today(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Vec<PlanItem>> {
     let start = now.date_naive().and_time(NaiveTime::MIN).and_utc();
     let solved: i64 = sqlx::query_scalar(
@@ -44,23 +56,28 @@ pub async fn today(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Vec
     .bind(user_id)
     .fetch_optional(db)
     .await?;
+    let (lesson, tutorial) = daily_items::lesson(db, user_id, start).await?;
+    let scenario = daily_items::scenario(db, user_id, start).await?;
 
     let mut items = vec![PlanItem {
         kind: "puzzles",
         title: format!("Solve {PUZZLE_TARGET} puzzles"),
         done: solved,
         target: PUZZLE_TARGET,
-        href: "/puzzles".into(),
-        game_id: None,
+        href: Some("/puzzles".into()),
+        ..Default::default()
     }];
+    items.extend(lesson);
+    items.extend(scenario);
     if let Some((game_id, opponent, reviewed)) = review {
         items.push(PlanItem {
             kind: "review",
             title: format!("Review your loss vs {opponent}"),
             done: i64::from(reviewed),
             target: 1,
-            href: format!("/review/{game_id}"),
+            href: Some(format!("/review/{game_id}")),
             game_id: Some(game_id),
+            ..Default::default()
         });
     }
     items.push(PlanItem {
@@ -68,8 +85,9 @@ pub async fn today(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Vec
         title: format!("Play {PLAY_TARGET} rapid games — use at least 4 minutes"),
         done: played,
         target: PLAY_TARGET,
-        href: "https://www.chess.com/play/online".into(),
-        game_id: None,
+        href: Some("https://www.chess.com/play/online".into()),
+        ..Default::default()
     });
+    items.extend(tutorial);
     Ok(items)
 }

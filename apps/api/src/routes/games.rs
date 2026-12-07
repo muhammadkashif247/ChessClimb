@@ -1,0 +1,51 @@
+use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+    Json,
+};
+use serde::Deserialize;
+use uuid::Uuid;
+
+use crate::{
+    analysis::{
+        detail::{self, GameDetail},
+        list::{self, Filter, GameSummary, Page},
+    },
+    auth::AuthUser,
+    error::AppError,
+    state::AppState,
+};
+
+#[derive(Debug, Deserialize)]
+pub struct ListQuery {
+    pub filter: Option<String>,
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
+}
+
+/// `GET /v1/games?filter=all|losses|analysed&page=&per_page=`
+pub async fn list(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Query(query): Query<ListQuery>,
+) -> Result<Json<Page<GameSummary>>, AppError> {
+    let filter = Filter::parse(query.filter.as_deref()).ok_or_else(|| {
+        AppError::api(StatusCode::BAD_REQUEST, "invalid_filter", "filter must be all, losses or analysed.")
+    })?;
+    let page = query.page.unwrap_or(1).max(1);
+    let per_page = query.per_page.unwrap_or(20).clamp(1, 100);
+    let result = list::page(&state.db, auth.id, filter, page, per_page).await?;
+    Ok(Json(result))
+}
+
+/// `GET /v1/games/{id}`: also marks the game reviewed. Another user's game is a 404.
+pub async fn detail(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(id): Path<String>,
+) -> Result<Json<GameDetail>, AppError> {
+    let not_found = || AppError::api(StatusCode::NOT_FOUND, "not_found", "Game not found.");
+    let game_id = Uuid::parse_str(&id).map_err(|_| not_found())?;
+    let game = detail::load(&state.db, auth.id, game_id).await?.ok_or_else(not_found)?;
+    Ok(Json(game))
+}

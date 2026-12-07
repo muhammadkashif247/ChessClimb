@@ -1,4 +1,6 @@
+pub mod analysis;
 pub mod auth;
+pub mod engine;
 pub mod chesscom;
 pub mod config;
 pub mod db;

@@ -10,6 +10,8 @@ pub struct Config {
     pub chesscom_user_agent: String,
     pub stockfish_path: String,
     pub engine_pool_size: usize,
+    pub analysis_depth: u32,
+    pub background_depth: u32,
     pub auth_dev_bypass: bool,
     pub sync_interval_hours: i64,
 }
@@ -33,6 +35,8 @@ impl Config {
             ),
             stockfish_path: or("STOCKFISH_PATH", "stockfish"),
             engine_pool_size: or("ENGINE_POOL_SIZE", "1").parse()?,
+            analysis_depth: or("ANALYSIS_DEPTH", "12").parse()?,
+            background_depth: or("BACKGROUND_DEPTH", "10").parse()?,
             auth_dev_bypass: or("AUTH_DEV_BYPASS", "0") == "1",
             sync_interval_hours: or("SYNC_INTERVAL_HOURS", "6").parse()?,
         };
@@ -66,6 +70,7 @@ mod tests {
         assert_eq!(cfg.chesscom_base_url, "https://api.chess.com");
         assert!(!cfg.auth_dev_bypass);
         assert_eq!(cfg.engine_pool_size, 1);
+        assert_eq!((cfg.analysis_depth, cfg.background_depth), (12, 10));
     }
 
     #[test]

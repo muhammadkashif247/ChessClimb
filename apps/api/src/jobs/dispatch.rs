@@ -1,11 +1,14 @@
 use anyhow::{anyhow, Result};
 
 use super::Job;
-use crate::{state::AppState, stats, sync};
+use crate::{analysis, state::AppState, stats, sync};
 
 /// Kinds implemented in W1. Other kinds are deferred, never failed.
 pub fn is_known_kind(kind: &str) -> bool {
-    matches!(kind, "sync_full" | "sync_incremental" | "compute_stats")
+    matches!(
+        kind,
+        "sync_full" | "sync_incremental" | "compute_stats" | "analyze_latest" | "analyze_background"
+    )
 }
 
 pub async fn run(state: &AppState, job: &Job) -> Result<()> {
@@ -14,6 +17,8 @@ pub async fn run(state: &AppState, job: &Job) -> Result<()> {
         "sync_full" => sync::sync_full(state, user_id).await,
         "sync_incremental" => sync::sync_incremental(state, user_id).await,
         "compute_stats" => stats::compute_and_store(&state.db, user_id).await,
+        "analyze_latest" => analysis::latest::run(state, job.id, user_id).await,
+        "analyze_background" => analysis::background::run(state, job.id, user_id).await,
         other => Err(anyhow!("no handler for job kind {other}")),
     }
 }

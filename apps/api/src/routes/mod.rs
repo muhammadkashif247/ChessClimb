@@ -1,4 +1,5 @@
 mod auth;
+mod games;
 mod health;
 mod insights;
 mod me;
@@ -44,7 +45,9 @@ pub fn router(state: AppState) -> Router {
         .route("/me", get(me::get).delete(me::delete))
         .route("/sync", post(sync::trigger))
         .route("/sync/status", get(sync::status))
-        .route("/insights", get(insights::get));
+        .route("/insights", get(insights::get))
+        .route("/games", get(games::list))
+        .route("/games/{id}", get(games::detail));
     Router::new()
         .route("/healthz", get(health::healthz))
         .nest("/v1", v1)

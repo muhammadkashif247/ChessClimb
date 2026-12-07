@@ -42,6 +42,8 @@ pub async fn env(chesscom_base_url: &str) -> TestEnv {
         chesscom_user_agent: "ChessClimb-tests".into(),
         stockfish_path: "stockfish".into(),
         engine_pool_size: 1,
+        analysis_depth: 6,
+        background_depth: 6,
         auth_dev_bypass: false,
         sync_interval_hours: 6,
     };

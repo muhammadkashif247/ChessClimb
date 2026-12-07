@@ -156,7 +156,8 @@ async fn sign_in_then_full_and_incremental_sync() {
     assert_eq!(insights["all_games"]["by_time_class"]["rapid"]["win"], 3);
     assert_eq!(insights["all_games"]["by_color"]["white"]["win"], 3);
     assert_eq!(insights["all_games"]["openings"][0]["name"], "Italian Game Giuoco Piano");
-    assert!(insights["weakness"].is_null());
+    // W2: the analysed games now build the weakness profile.
+    assert_eq!(insights["weakness"]["games"], 3);
 
     // Auth: sessions are required, and logout revokes the token.
     let (status, _) = call(app, "GET", "/v1/me", None, None).await;

@@ -1,0 +1,380 @@
+{
+  "400-600": {
+    "hung_pieces_per_game": {
+      "good": 0.3,
+      "bad": 1.2
+    },
+    "early_loss_pct": {
+      "good": 0.15,
+      "bad": 0.45
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.15,
+      "bad": 0.5
+    },
+    "avg_seconds_per_move": {
+      "good": 25.0,
+      "bad": 8.0
+    },
+    "fast_blunder_share": {
+      "good": 0.2,
+      "bad": 0.5
+    },
+    "early_resign_count": {
+      "good": 3.0,
+      "bad": 15.0
+    },
+    "conversion_rate": {
+      "good": 0.7,
+      "bad": 0.4
+    },
+    "opening_errors_per_game": {
+      "good": 0.3,
+      "bad": 1.0
+    },
+    "missed_tactics_per_game": {
+      "good": 0.4,
+      "bad": 1.2
+    },
+    "puzzle_gap": {
+      "good": 150.0,
+      "bad": 500.0
+    }
+  },
+  "600-800": {
+    "hung_pieces_per_game": {
+      "good": 0.27,
+      "bad": 1.08
+    },
+    "early_loss_pct": {
+      "good": 0.14,
+      "bad": 0.41
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.14,
+      "bad": 0.46
+    },
+    "avg_seconds_per_move": {
+      "good": 27.0,
+      "bad": 9.0
+    },
+    "fast_blunder_share": {
+      "good": 0.18,
+      "bad": 0.46
+    },
+    "early_resign_count": {
+      "good": 2.75,
+      "bad": 13.8
+    },
+    "conversion_rate": {
+      "good": 0.72,
+      "bad": 0.43
+    },
+    "opening_errors_per_game": {
+      "good": 0.28,
+      "bad": 0.92
+    },
+    "missed_tactics_per_game": {
+      "good": 0.37,
+      "bad": 1.1
+    },
+    "puzzle_gap": {
+      "good": 138.0,
+      "bad": 450.0
+    }
+  },
+  "800-1000": {
+    "hung_pieces_per_game": {
+      "good": 0.24,
+      "bad": 0.96
+    },
+    "early_loss_pct": {
+      "good": 0.13,
+      "bad": 0.37
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.13,
+      "bad": 0.42
+    },
+    "avg_seconds_per_move": {
+      "good": 29.0,
+      "bad": 10.0
+    },
+    "fast_blunder_share": {
+      "good": 0.17,
+      "bad": 0.42
+    },
+    "early_resign_count": {
+      "good": 2.5,
+      "bad": 12.6
+    },
+    "conversion_rate": {
+      "good": 0.75,
+      "bad": 0.46
+    },
+    "opening_errors_per_game": {
+      "good": 0.26,
+      "bad": 0.84
+    },
+    "missed_tactics_per_game": {
+      "good": 0.34,
+      "bad": 1.0
+    },
+    "puzzle_gap": {
+      "good": 126.0,
+      "bad": 400.0
+    }
+  },
+  "1000-1200": {
+    "hung_pieces_per_game": {
+      "good": 0.21,
+      "bad": 0.84
+    },
+    "early_loss_pct": {
+      "good": 0.12,
+      "bad": 0.33
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.12,
+      "bad": 0.38
+    },
+    "avg_seconds_per_move": {
+      "good": 31.0,
+      "bad": 11.0
+    },
+    "fast_blunder_share": {
+      "good": 0.15,
+      "bad": 0.38
+    },
+    "early_resign_count": {
+      "good": 2.25,
+      "bad": 11.4
+    },
+    "conversion_rate": {
+      "good": 0.78,
+      "bad": 0.49
+    },
+    "opening_errors_per_game": {
+      "good": 0.24,
+      "bad": 0.76
+    },
+    "missed_tactics_per_game": {
+      "good": 0.31,
+      "bad": 0.9
+    },
+    "puzzle_gap": {
+      "good": 114.0,
+      "bad": 350.0
+    }
+  },
+  "1200-1400": {
+    "hung_pieces_per_game": {
+      "good": 0.18,
+      "bad": 0.72
+    },
+    "early_loss_pct": {
+      "good": 0.11,
+      "bad": 0.29
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.11,
+      "bad": 0.34
+    },
+    "avg_seconds_per_move": {
+      "good": 33.0,
+      "bad": 12.0
+    },
+    "fast_blunder_share": {
+      "good": 0.14,
+      "bad": 0.34
+    },
+    "early_resign_count": {
+      "good": 2.0,
+      "bad": 10.2
+    },
+    "conversion_rate": {
+      "good": 0.8,
+      "bad": 0.52
+    },
+    "opening_errors_per_game": {
+      "good": 0.22,
+      "bad": 0.68
+    },
+    "missed_tactics_per_game": {
+      "good": 0.28,
+      "bad": 0.8
+    },
+    "puzzle_gap": {
+      "good": 102.0,
+      "bad": 300.0
+    }
+  },
+  "1400-1600": {
+    "hung_pieces_per_game": {
+      "good": 0.15,
+      "bad": 0.6
+    },
+    "early_loss_pct": {
+      "good": 0.1,
+      "bad": 0.25
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.1,
+      "bad": 0.3
+    },
+    "avg_seconds_per_move": {
+      "good": 35.0,
+      "bad": 13.0
+    },
+    "fast_blunder_share": {
+      "good": 0.12,
+      "bad": 0.3
+    },
+    "early_resign_count": {
+      "good": 1.75,
+      "bad": 9.0
+    },
+    "conversion_rate": {
+      "good": 0.82,
+      "bad": 0.55
+    },
+    "opening_errors_per_game": {
+      "good": 0.2,
+      "bad": 0.6
+    },
+    "missed_tactics_per_game": {
+      "good": 0.25,
+      "bad": 0.7
+    },
+    "puzzle_gap": {
+      "good": 90.0,
+      "bad": 250.0
+    }
+  },
+  "1600-1800": {
+    "hung_pieces_per_game": {
+      "good": 0.12,
+      "bad": 0.48
+    },
+    "early_loss_pct": {
+      "good": 0.09,
+      "bad": 0.21
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.09,
+      "bad": 0.26
+    },
+    "avg_seconds_per_move": {
+      "good": 37.0,
+      "bad": 14.0
+    },
+    "fast_blunder_share": {
+      "good": 0.11,
+      "bad": 0.26
+    },
+    "early_resign_count": {
+      "good": 1.5,
+      "bad": 7.8
+    },
+    "conversion_rate": {
+      "good": 0.85,
+      "bad": 0.58
+    },
+    "opening_errors_per_game": {
+      "good": 0.18,
+      "bad": 0.52
+    },
+    "missed_tactics_per_game": {
+      "good": 0.22,
+      "bad": 0.6
+    },
+    "puzzle_gap": {
+      "good": 78.0,
+      "bad": 200.0
+    }
+  },
+  "1800-2000": {
+    "hung_pieces_per_game": {
+      "good": 0.09,
+      "bad": 0.36
+    },
+    "early_loss_pct": {
+      "good": 0.08,
+      "bad": 0.17
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.08,
+      "bad": 0.22
+    },
+    "avg_seconds_per_move": {
+      "good": 39.0,
+      "bad": 15.0
+    },
+    "fast_blunder_share": {
+      "good": 0.1,
+      "bad": 0.22
+    },
+    "early_resign_count": {
+      "good": 1.25,
+      "bad": 6.6
+    },
+    "conversion_rate": {
+      "good": 0.88,
+      "bad": 0.61
+    },
+    "opening_errors_per_game": {
+      "good": 0.16,
+      "bad": 0.44
+    },
+    "missed_tactics_per_game": {
+      "good": 0.19,
+      "bad": 0.5
+    },
+    "puzzle_gap": {
+      "good": 66.0,
+      "bad": 150.0
+    }
+  },
+  "2000+": {
+    "hung_pieces_per_game": {
+      "good": 0.06,
+      "bad": 0.24
+    },
+    "early_loss_pct": {
+      "good": 0.07,
+      "bad": 0.13
+    },
+    "unused_clock_loss_pct": {
+      "good": 0.07,
+      "bad": 0.18
+    },
+    "avg_seconds_per_move": {
+      "good": 41.0,
+      "bad": 16.0
+    },
+    "fast_blunder_share": {
+      "good": 0.08,
+      "bad": 0.18
+    },
+    "early_resign_count": {
+      "good": 1.0,
+      "bad": 5.4
+    },
+    "conversion_rate": {
+      "good": 0.9,
+      "bad": 0.64
+    },
+    "opening_errors_per_game": {
+      "good": 0.14,
+      "bad": 0.36
+    },
+    "missed_tactics_per_game": {
+      "good": 0.16,
+      "bad": 0.4
+    },
+    "puzzle_gap": {
+      "good": 54.0,
+      "bad": 100.0
+    }
+  }
+}

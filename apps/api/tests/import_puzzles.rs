@@ -1,9 +1,10 @@
 // Runs the real import_puzzles binary against a Postgres container, using the E2E fixture CSV.
 use std::{fs::File, path::PathBuf, process::Command};
 
-use sqlx::{postgres::PgPoolOptions, PgPool, Row};
-use testcontainers::runners::AsyncRunner;
-use testcontainers_modules::postgres::Postgres;
+use sqlx::{PgPool, Row};
+
+mod common;
+use common::start_postgres;
 
 fn fixture_csv() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/puzzles.csv")
@@ -31,10 +32,7 @@ async fn lichess_count(pool: &PgPool) -> i64 {
 
 #[tokio::test]
 async fn imports_fixture_csv_and_rerun_adds_nothing() {
-    let node = Postgres::default().start().await.expect("start postgres container");
-    let port = node.get_host_port_ipv4(5432).await.expect("mapped postgres port");
-    let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres");
-    let pool = PgPoolOptions::new().max_connections(2).connect(&url).await.expect("connect");
+    let (_pg, url, pool) = start_postgres().await;
     sqlx::migrate!("./migrations").run(&pool).await.expect("run migrations");
 
     let stderr = run_import(&url, "0");

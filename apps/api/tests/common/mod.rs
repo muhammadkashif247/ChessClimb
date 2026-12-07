@@ -9,6 +9,7 @@ use axum::{
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::PgPool;
+use std::time::{Duration, Instant};
 use testcontainers::{runners::AsyncRunner, ContainerAsync, ImageExt};
 use testcontainers_modules::postgres::Postgres;
 use tower::ServiceExt;
@@ -25,20 +26,60 @@ pub struct TestEnv {
     _pg: ContainerAsync<Postgres>,
 }
 
+/// Starts a Postgres 16 container and returns it with its URL and a connected pool.
+/// Retries the whole start, port lookup and connect sequence up to 3 times, 2 s apart,
+/// so flaky container startup under parallel load does not fail the test.
+/// A failed container is dropped before the next attempt.
+pub async fn start_postgres() -> (ContainerAsync<Postgres>, String, PgPool) {
+    let mut last_err = String::new();
+    for attempt in 1..=3 {
+        match try_start_postgres().await {
+            Ok(started) => return started,
+            Err(e) => {
+                eprintln!("postgres test container attempt {attempt}/3 failed: {e}");
+                last_err = e;
+                tokio::time::sleep(Duration::from_secs(2)).await;
+            }
+        }
+    }
+    panic!("start postgres container after 3 attempts (is Docker running?): {last_err}");
+}
+
+async fn try_start_postgres() -> Result<(ContainerAsync<Postgres>, String, PgPool), String> {
+    let pg = Postgres::default()
+        .with_tag("16-alpine")
+        .start()
+        .await
+        .map_err(|e| format!("start container: {e}"))?;
+    let port = pg
+        .get_host_port_ipv4(5432)
+        .await
+        .map_err(|e| format!("mapped port: {e}"))?;
+    let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres");
+    // `pg` is dropped on the early return below, so a half-started container never leaks.
+    let pool = connect_when_ready(&url).await.map_err(|e| format!("connect: {e}"))?;
+    Ok((pg, url, pool))
+}
+
+/// Retries `db::connect` for up to 15 s until Postgres accepts connections.
+async fn connect_when_ready(url: &str) -> anyhow::Result<PgPool> {
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        match db::connect(url).await {
+            Ok(pool) => return Ok(pool),
+            Err(e) if Instant::now() >= deadline => return Err(e),
+            Err(_) => tokio::time::sleep(Duration::from_millis(500)).await,
+        }
+    }
+}
+
 pub async fn env(chesscom_base_url: &str) -> TestEnv {
     env_with(chesscom_base_url, |_| {}).await
 }
 
 /// `env`, with a chance to change the config first (for example the LLM endpoints).
 pub async fn env_with(chesscom_base_url: &str, tweak: impl FnOnce(&mut Config)) -> TestEnv {
-    let pg = Postgres::default()
-        .with_tag("16-alpine")
-        .start()
-        .await
-        .expect("start postgres container (is Docker running?)");
-    let port = pg.get_host_port_ipv4(5432).await.expect("mapped postgres port");
-    let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres");
-    let pool = db::connect(&url).await.expect("connect to test postgres");
+    let (pg, url, pool) = start_postgres().await;
     db::migrate(&pool).await.expect("apply migrations");
     let mut cfg = Config {
         app_env: "test".into(),

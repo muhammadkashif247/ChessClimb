@@ -6,6 +6,7 @@ pub mod config;
 pub mod db;
 pub mod engine_check;
 pub mod error;
+pub mod goals;
 pub mod jobs;
 pub mod routes;
 pub mod state;

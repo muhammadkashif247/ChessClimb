@@ -1,8 +1,11 @@
 mod auth;
 mod games;
+mod goals;
 mod health;
 mod insights;
+mod ladder;
 mod me;
+mod plan;
 mod sync;
 
 use axum::{
@@ -47,7 +50,10 @@ pub fn router(state: AppState) -> Router {
         .route("/sync/status", get(sync::status))
         .route("/insights", get(insights::get))
         .route("/games", get(games::list))
-        .route("/games/{id}", get(games::detail));
+        .route("/games/{id}", get(games::detail))
+        .route("/ladder", get(ladder::get))
+        .route("/goals", get(goals::get))
+        .route("/plan/today", get(plan::today));
     Router::new()
         .route("/healthz", get(health::healthz))
         .nest("/v1", v1)

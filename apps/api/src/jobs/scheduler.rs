@@ -3,7 +3,7 @@ use std::time::Duration;
 use anyhow::Result;
 
 use super::priority;
-use crate::state::AppState;
+use crate::{goals, state::AppState};
 
 const TICK: Duration = Duration::from_secs(600);
 
@@ -34,5 +34,6 @@ pub async fn tick_once(state: &AppState) -> Result<u64> {
     .bind(state.cfg.sync_interval_hours as i32)
     .execute(&state.db)
     .await?;
+    goals::refresh::enqueue_missing(&state.db).await?;
     Ok(res.rows_affected())
 }

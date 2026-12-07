@@ -1,0 +1,104 @@
+use anyhow::Result;
+use chrono::{DateTime, Utc};
+use serde_json::Value;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+/// Progress for one goal in `[from, to)`, counted from this user's rows only.
+pub async fn measure(
+    db: &PgPool,
+    user_id: Uuid,
+    kind: &str,
+    params: &Value,
+    (from, to): (DateTime<Utc>, DateTime<Utc>),
+) -> Result<i32> {
+    let int = |key: &str, default: i64| params[key].as_i64().unwrap_or(default);
+    let count = |sql: &'static str| sqlx::query_scalar::<_, i64>(sql).bind(user_id).bind(from).bind(to);
+    let n: i64 = match kind {
+        "no_hung_piece_games" => {
+            // fullmove <= N is ply < 2N (plies are 0-based).
+            count(
+                "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
+                 and g.analysis_status = 'done' and not exists (select 1 from game_tags t \
+                   where t.game_id = g.id and t.tag = 'hung_piece' and t.ply < $4)",
+            )
+            .bind(int("before_move", 15) * 2)
+            .fetch_one(db)
+            .await?
+        }
+        "clock_use_games" => {
+            count(
+                "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
+                 and coalesce((select sum(x)::float8 from unnest(g.my_times) as x), 0) >= $4",
+            )
+            .bind(int("min_seconds_used", 240) as f64)
+            .fetch_one(db)
+            .await?
+        }
+        "no_early_resign" => {
+            // Resigned before move N means fewer than 2N - 1 plies.
+            count(
+                "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
+                 and not (g.my_result_code = 'resigned' and g.ply_count < $4)",
+            )
+            .bind(int("min_move", 40) * 2 - 1)
+            .fetch_one(db)
+            .await?
+        }
+        "low_blunder_games" => {
+            count(
+                "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
+                 and g.analysis_status = 'done' and (select count(*) from move_analysis m \
+                   where m.game_id = g.id and m.label = 'blunder') <= $4",
+            )
+            .bind(int("max_blunders", 1))
+            .fetch_one(db)
+            .await?
+        }
+        // Needs data/repertoire.json (W3-A) to walk the first plies. Placeholder: always 0 for now.
+        "repertoire_games" => 0,
+        "convert_wins" => {
+            count(
+                "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
+                 and g.result = 'win' and exists (select 1 from move_analysis m where m.game_id = g.id \
+                   and (m.cp_before >= 300 or m.mate_before > 0))",
+            )
+            .fetch_one(db)
+            .await?
+        }
+        "puzzles_solved" => {
+            count(
+                "select count(*) from puzzle_attempts where user_id = $1 and solved \
+                 and created_at >= $2 and created_at < $3",
+            )
+            .fetch_one(db)
+            .await?
+        }
+        "review_losses" => {
+            count(
+                "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
+                 and g.result = 'loss' and g.reviewed_at is not null",
+            )
+            .fetch_one(db)
+            .await?
+        }
+        "scenarios_passed" => {
+            count(
+                "select count(*) from scenario_runs where user_id = $1 and status = 'passed' \
+                 and created_at >= $2 and created_at < $3",
+            )
+            .fetch_one(db)
+            .await?
+        }
+        "lessons_completed" => {
+            count(
+                "select count(*) from lesson_progress where user_id = $1 \
+                 and completed_at >= $2 and completed_at < $3",
+            )
+            .fetch_one(db)
+            .await?
+        }
+        _ => 0,
+    };
+    Ok(i32::try_from(n).unwrap_or(i32::MAX))
+}

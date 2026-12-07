@@ -51,9 +51,9 @@ Services: `db`, `api` (APP_ENV=test, ANALYSIS_DEPTH=6, BACKGROUND_DEPTH=4), `web
 2. `sync.spec`: onboarding shows month progress, then analysis progress, then the continue button
    leads to `/today`. Total games = the fixture count.
 3. `today.spec`:
-   - the rating and the "500" target are visible;
-   - the plan has 6 items;
-   - the top weakness card mentions piece safety.
+   - the rating and the target `(floor(rating/100)+1)*100` are visible;
+   - the plan items are shown;
+   - the top weakness card matches `weakness.top[0]`.
 4. `insights.spec`: rating history renders points; the openings table has rows; loss methods sum to
    the loss count.
 5. `review.spec`: open a loss → labelled moves exist → click a blunder → Explain → the explanation
@@ -68,7 +68,7 @@ Services: `db`, `api` (APP_ENV=test, ANALYSIS_DEPTH=6, BACKGROUND_DEPTH=4), `web
 10. `lessons.spec`: the list shows recommended topics first; open one → it is generating, then shows
     sections → complete the quiz.
 11. `coach.spec`: send a message → reply shown → the remaining count goes down.
-12. `goals.spec`: the ladder shows rungs to 2000 and this week's 4–5 goals with progress.
+12. `goals.spec`: the ladder shows rungs including 2000 (passed + current + next 15) and this week's 4–5 goals with progress.
 13. `offline.spec`: load puzzles → `context.setOffline(true)` → solve a puzzle → go back online → the
     queued attempt is synced.
 14. `isolation.spec`: `e2e_other` cannot open `e2e_player`'s game id (404).

@@ -1,0 +1,75 @@
+import { Chess } from '../../apps/web/node_modules/chess.js/dist/esm/chess.js';
+import { expect, legalUci, PLAYER_STATE, playUci, RUST, sessionToken, test } from './player';
+
+test.use({ storageState: PLAYER_STATE });
+
+type Puzzle = { id: string; fen: string; moves: string[]; has_setup: boolean };
+type Batch = { items: Puzzle[]; puzzle_rating: number };
+
+const ratingText = (page: import('@playwright/test').Page) =>
+  page.getByText(/^Puzzle rating: /);
+const ratingOf = async (page: import('@playwright/test').Page) =>
+  Number(/Puzzle rating: (\d+)/.exec((await ratingText(page).textContent()) ?? '')?.[1]);
+
+// Lichess puzzles: moves[0] is the setup the app plays itself, the user then plays moves[1], moves[3], ...
+// Own-blunder puzzles: the user plays moves[0], moves[2], ...
+async function solve(page: import('@playwright/test').Page, p: Puzzle) {
+  for (let i = p.has_setup ? 1 : 0; i < p.moves.length; i += 2) {
+    await expect(page.getByText('Your move.')).toBeVisible();
+    await playUci(page, p.moves[i]);
+  }
+  await expect(page.getByText('Solved!')).toBeVisible();
+}
+
+// A legal first user move that is not the solution (and does not mate).
+function wrongMove(p: Puzzle): string {
+  const chess = new Chess(p.fen);
+  const first = p.has_setup ? 1 : 0;
+  if (p.has_setup) chess.move({ from: p.moves[0].slice(0, 2), to: p.moves[0].slice(2, 4), promotion: p.moves[0][4] });
+  const fen = chess.fen();
+  const bad = legalUci(fen).find((m) => m !== p.moves[first] && !new Chess(fen).move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }).san.includes('#'));
+  expect(bad).toBeTruthy();
+  return bad!;
+}
+
+test('puzzles: solve one (rating changes), fail one, and it is due again after time travel', async ({ page }) => {
+  // The page loads its own set; capture it so the solutions are known.
+  let batch: Batch | undefined;
+  await page.route('**/api/puzzles/next*', async (route) => {
+    const res = await route.fetch();
+    batch = (await res.json()) as Batch;
+    await route.fulfill({ response: res, json: batch });
+  });
+  await page.goto('/puzzles');
+  await expect(page.getByText(/^(Your move\.|Opponent is moving)/)).toBeVisible();
+  expect(batch && batch.items.length).toBeGreaterThanOrEqual(2);
+  const [first, second] = batch!.items;
+
+  const ratingBefore = await ratingOf(page);
+  await solve(page, first);
+  await expect(page.getByText(/Puzzle rating change: \+/)).toBeVisible();
+  await expect.poll(() => ratingOf(page)).toBeGreaterThan(ratingBefore);
+
+  await page.getByRole('button', { name: 'Next puzzle' }).click();
+  await expect(page.getByText(/^(Your move\.|Opponent is moving)/)).toBeVisible();
+  await expect(page.getByText('Your move.')).toBeVisible();
+  await playUci(page, wrongMove(second));
+  await expect(page.getByText('Not this time. The solution is below.')).toBeVisible();
+  await expect(page.getByText(/Puzzle rating change: -/)).toBeVisible();
+
+  // The failed puzzle is an SRS item due in 1 day; move the clock past that through the Rust test route
+  // (the BFF allowlist does not expose /__test/*, so call the API with the session token directly).
+  const token = await sessionToken(page.context());
+  const travel = await page.request.post(`${RUST}/v1/__test/time-travel`, {
+    headers: { authorization: `Bearer ${token}` },
+    data: { days: 2 },
+  });
+  expect(travel.status()).toBe(204);
+  const next = await (await page.request.get('/api/puzzles/next?n=10')).json();
+  expect(next.items.map((p: Puzzle) => p.id)).toContain(second.id);
+
+  // And it is served in the UI too.
+  const again = page.waitForResponse((r) => r.url().includes('/api/puzzles/next') && r.ok());
+  await page.reload();
+  expect((await (await again).json()).items.map((p: Puzzle) => p.id)).toContain(second.id);
+});

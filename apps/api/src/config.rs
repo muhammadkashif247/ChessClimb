@@ -14,6 +14,14 @@ pub struct Config {
     pub background_depth: u32,
     pub auth_dev_bypass: bool,
     pub sync_interval_hours: i64,
+    pub llm_base_url_groq: String,
+    pub llm_base_url_openrouter: String,
+    pub groq_api_key: String,
+    pub openrouter_api_key: String,
+    pub groq_models: Vec<String>,
+    pub openrouter_models: Vec<String>,
+    pub llm_daily_budget: i64,
+    pub coach_daily_limit: i64,
 }
 
 impl Config {
@@ -39,6 +47,14 @@ impl Config {
             background_depth: or("BACKGROUND_DEPTH", "10").parse()?,
             auth_dev_bypass: or("AUTH_DEV_BYPASS", "0") == "1",
             sync_interval_hours: or("SYNC_INTERVAL_HOURS", "6").parse()?,
+            llm_base_url_groq: or("LLM_BASE_URL_GROQ", "https://api.groq.com/openai/v1"),
+            llm_base_url_openrouter: or("LLM_BASE_URL_OPENROUTER", "https://openrouter.ai/api/v1"),
+            groq_api_key: or("GROQ_API_KEY", ""),
+            openrouter_api_key: or("OPENROUTER_API_KEY", ""),
+            groq_models: list(&or("GROQ_MODELS", "openai/gpt-oss-20b,openai/gpt-oss-120b")),
+            openrouter_models: list(&or("OPENROUTER_MODELS", "")),
+            llm_daily_budget: or("LLM_DAILY_BUDGET", "800").parse()?,
+            coach_daily_limit: or("COACH_DAILY_LIMIT", "30").parse()?,
         };
         cfg.validate()?;
         Ok(cfg)
@@ -53,6 +69,11 @@ impl Config {
         }
         Ok(())
     }
+}
+
+/// A comma-separated env list: trimmed, empty items dropped.
+fn list(raw: &str) -> Vec<String> {
+    raw.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
 }
 
 #[cfg(test)]
@@ -77,6 +98,15 @@ mod tests {
     fn prod_refuses_dev_bypass() {
         let env = [("DATABASE_URL", "postgres://x"), ("APP_ENV", "prod"), ("AUTH_DEV_BYPASS", "1")];
         assert!(Config::from_lookup(lookup(&env)).is_err());
+    }
+
+    #[test]
+    fn model_lists_split_on_commas() {
+        let env = [("DATABASE_URL", "postgres://x"), ("OPENROUTER_MODELS", " a:free, ,b:free ")];
+        let cfg = Config::from_lookup(lookup(&env)).unwrap();
+        assert_eq!(cfg.openrouter_models, vec!["a:free", "b:free"]);
+        assert_eq!(cfg.groq_models, vec!["openai/gpt-oss-20b", "openai/gpt-oss-120b"]);
+        assert_eq!((cfg.llm_daily_budget, cfg.coach_daily_limit), (800, 30));
     }
 
     #[test]

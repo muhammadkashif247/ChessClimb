@@ -1,5 +1,6 @@
 pub mod analysis;
 pub mod auth;
+pub mod coach;
 pub mod engine;
 pub mod chesscom;
 pub mod config;
@@ -8,6 +9,8 @@ pub mod engine_check;
 pub mod error;
 pub mod goals;
 pub mod jobs;
+pub mod lessons;
+pub mod llm;
 pub mod openings;
 pub mod puzzles;
 pub mod scenarios;

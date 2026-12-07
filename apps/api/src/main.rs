@@ -19,6 +19,9 @@ async fn main() -> Result<()> {
     let bind_addr = cfg.bind_addr.clone();
     let workers = cfg.engine_pool_size + 1;
     let state = AppState::new(pool, cfg);
+    if std::env::args().nth(1).as_deref() == Some("generate-lessons") {
+        return api::lessons::generate::generate_missing(&state).await;
+    }
     jobs::spawn_workers(state.clone(), workers);
     jobs::scheduler::spawn(state.clone());
 

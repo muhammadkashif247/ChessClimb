@@ -1,10 +1,13 @@
 mod auth;
+mod coach;
 mod drill;
+mod explain;
 mod games;
 mod goals;
 mod health;
 mod insights;
 mod ladder;
+mod lessons;
 mod me;
 mod openings;
 mod plan;
@@ -60,6 +63,11 @@ pub fn router(state: AppState) -> Router {
         .route("/ladder", get(ladder::get))
         .route("/goals", get(goals::get))
         .route("/plan/today", get(plan::today))
+        .route("/games/{id}/explain/{ply}", post(explain::explain))
+        .route("/lessons", get(lessons::list))
+        .route("/lessons/{id}", get(lessons::get))
+        .route("/lessons/{id}/complete", post(lessons::complete))
+        .route("/coach/messages", get(coach::messages).post(coach::send))
         .route("/puzzles/next", get(puzzles::next))
         .route("/puzzles/batch", get(puzzles::batch))
         .route("/puzzles/attempts/bulk", post(puzzles::bulk))

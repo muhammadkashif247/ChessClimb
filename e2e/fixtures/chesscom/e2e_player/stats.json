@@ -1,0 +1,25 @@
+{
+  "chess_rapid": {
+    "last": {
+      "rating": 583,
+      "date": 1745597458,
+      "rd": 60
+    },
+    "best": {
+      "rating": 622,
+      "date": 1741253286,
+      "game": "https://www.chess.com/game/live/123598916222"
+    },
+    "record": {
+      "win": 61,
+      "loss": 45,
+      "draw": 7
+    }
+  },
+  "tactics": {
+    "highest": {
+      "rating": 1316,
+      "date": 1745597458
+    }
+  }
+}

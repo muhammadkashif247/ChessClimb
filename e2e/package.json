@@ -1,0 +1,16 @@
+{
+  "name": "chessclimb-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Playwright E2E journeys and Node mocks for ChessClimb",
+  "scripts": {
+    "test": "node --test",
+    "playwright": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

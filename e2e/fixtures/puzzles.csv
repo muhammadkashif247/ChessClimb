@@ -1,0 +1,201 @@
+PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
+00008,r6k/pp2r2p/4Rp1Q/3p4/8/1N1P2R1/PqP2bPP/7K b - - 0 24,f2g3 e6e7 b2b1 b3c1 b1c1 h6c1,1866,76,95,10675,crushing hangingPiece long middlegame,https://lichess.org/game/787zsVup/black#48,
+000Zo,4r3/1k6/pp3r2/1b2P2p/3R1p2/P1R2P2/1P4PP/6K1 w - - 0 35,e5f6 e8e1 g1f2 e1f1,1350,76,86,667,endgame mate mateIn2 operaMate short,https://lichess.org/game/n8Ff742v#69,
+000lC,3r3r/pQNk1ppp/1qnb1n2/1B6/8/8/PPP3PP/3R1R1K w - - 5 19,d1d6 d7d6 b7b6 a7b6,1304,76,94,4777,advantage hangingPiece middlegame short,https://lichess.org/game/vaqz2bx6#37,
+001kG,rnbq3r/1p2bkpp/p4n2/8/2pNP3/2N5/PPP3PP/R1BQ1RK1 b - - 1 11,e7c5 d1h5 f7g8 h5c5,1952,76,93,1289,advantage opening pin short,https://lichess.org/game/xXAEaVto/black#22,Sicilian_Defense Sicilian_Defense_Najdorf_Variation
+002Ua,r4rk1/pp3ppp/3p1q2/P1P1p3/2B5/2B2n2/2P2P1P/R2Q1RK1 w - - 0 16,g1h1 f6f4 d1f3 f4f3,1605,76,94,8537,crushing kingsideAttack middlegame short,https://lichess.org/game/06i3eMVp#31,Sicilian_Defense Sicilian_Defense_Lowenthal_Variation
+002p5,r1bqr1k1/pp1nbpp1/2p2n2/6P1/2BP4/P7/1PQNNPP1/R3K2R b KQ - 0 13,f6d5 c2h7 g8f8 h7h8,908,79,84,182,kingsideAttack mate mateIn2 middlegame short,https://lichess.org/game/meSoQkhU/black#26,French_Defense French_Defense_Exchange_Variation
+002vV,8/6k1/2R4p/5p1P/5P1K/6P1/8/r7 w - - 2 58,c6b6 a1h1,548,88,100,642,endgame master mate mateIn1 oneMove rookEndgame,https://lichess.org/game/KB7FAntf#115,
+003Tx,2r5/pR5p/5p1k/4p3/4r3/B4nPP/PP3P2/1K2R3 w - - 0 27,e1e4 f3d2 b1a1 c8c1,1510,88,83,775,backRankMate endgame fork mate mateIn2 short,https://lichess.org/game/A7j9VEC0#53,
+003jb,r3kb1r/p4ppp/b1p1p3/3q4/3Q4/4BN2/PPP2PPP/R3K2R b KQkq - 0 11,c6c5 d4a4 a6b5 a4b5,1067,76,95,2739,crushing fork master middlegame short,https://lichess.org/game/960EzUS0/black#22,French_Defense French_Defense_Classical_Variation
+003o0,r1bqk2r/pp1nbppp/3p4/1B1p4/3P1B2/8/PPP2PPP/R2QK1NR w KQkq - 2 9,g1f3 d8a5 d1d2 a5b5,1026,82,90,693,advantage fork master opening short,https://lichess.org/game/Ae0t9V1Z#17,Czech_Defense Czech_Defense_Other_variations
+003wQ,2r2rk1/6pp/3Q1q2/8/3N1B2/6P1/PP1K3P/R4b2 w - - 0 24,a1f1 f6d6 f4d6 f8f1,1895,79,92,2062,advantage discoveredAttack middlegame pin short,https://lichess.org/game/W3wvnzlo#47,
+004d8,8/4kr2/R2p4/1p1Pp1p1/5p2/3K1P2/PPP5/8 b - - 0 39,g5g4 a6a7 e7f6 a7f7 f6f7 f3g4,1608,78,87,104,crushing endgame long rookEndgame,https://lichess.org/game/FrR3BHbW/black#78,
+005Bm,4rk2/p1q5/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 b - - 0 43,c7f7 h4g6 f8g8 f6h8,1284,76,96,7160,endgame mate mateIn2 pin short,https://lichess.org/game/KKslCMev/black#86,
+006di,5rk1/p7/1p4p1/3pB1Nq/3P1Pn1/4n1P1/PP2Q2P/4R1K1 w - - 2 36,e2f3 h5h2,934,98,100,37,kingsideAttack mate mateIn1 middlegame oneMove,https://lichess.org/game/h4v56mpw#71,
+006pe,r4r2/2q1NN2/4bQpk/2n4p/pp5P/8/1PP2PP1/2KR3R b - - 0 28,e6f7 e7f5 h6h7 f6g7,1612,75,96,6015,master mate mateIn2 middlegame pin short,https://lichess.org/game/gkSEAS27/black#56,
+007AH,3r1n2/1bp1bkpp/p1q2n2/1p6/3P4/P1N3B1/1PP2PPP/R2QR1K1 w - - 5 18,d1e2 c6g2,625,79,100,195,kingsideAttack master mate mateIn1 middlegame oneMove,https://lichess.org/game/MCM1Gmz4#35,Scandinavian_Defense Scandinavian_Defense_Valencian_Variation
+007AS,r3kb1r/3nnpp1/4p1bp/1NppP3/3P4/6N1/P2BBPPP/R3K2R b KQkq - 0 17,a8b8 b5d6 e8d8 d2a5,1582,79,88,47,crushing master middlegame short,https://lichess.org/game/Nfuw1Dug/black#34,Caro-Kann_Defense Caro-Kann_Defense_Advance_Variation
+007HB,rn2q1k1/pp3ppp/2pb4/3p1B2/2Pn4/1Q3N2/PP3PPP/R1B4K w - - 0 15,f3d4 e8e1,538,92,86,186,mate mateIn1 middlegame oneMove,https://lichess.org/game/prYQo0BK#29,Petrovs_Defense Petrovs_Defense_Classical_Attack
+007fJ,8/1P3ppp/8/8/8/2pk3P/3p2P1/3K4 w - - 0 52,b7b8q c3c2,572,101,89,705,advancedPawn endgame mate mateIn1 oneMove queenEndgame,https://lichess.org/game/34ezZi7R#103,
+007jz,2r3k1/3R1r2/4p1Q1/7p/ppq4P/2b1P1P1/P4P2/3R2K1 b - - 0 29,f7g7 d7d8 c8d8 d1d8,1606,93,82,38,mate mateIn2 middlegame short,https://lichess.org/game/IhAQanWT/black#58,
+008lc,7k/pb1qn2n/1p2R2Q/2p2p2/2Pp4/3B4/PP3PrP/4RK2 b - - 1 27,g2g7 h6g7 h8g7 e6e7 d7e7 e1e7,1912,78,93,2268,attraction crushing exposedKing fork long middlegame,https://lichess.org/game/UdZXrVA5/black#54,
+0092z,2r3k1/2qR1ppp/p7/2p2Q2/P7/7P/5PP1/6K1 b - - 3 26,c7c6 f5f7 g8h8 f7g7,991,91,94,443,endgame mate mateIn2 short,https://lichess.org/game/fjaha7q0/black#52,
+009lk,1R6/6pk/2p4p/3bP2r/5B1P/2P2qP1/P4P1Q/4R1K1 w - - 2 40,e1e3 f3d1 e3e1 d1e1,914,94,96,909,mate mateIn2 middlegame short,https://lichess.org/game/gLNPef4f#79,
+009oc,5Q2/pbp3np/1p1pB1pk/1P6/P3q2P/6K1/8/8 b - - 1 32,e4e6 f8f4 g6g5 f4g5,1167,77,89,774,endgame mate mateIn2 short,https://lichess.org/game/426eHXom/black#64,
+009uB,3br2r/5k1p/4p1pQ/P5P1/1B5P/P6q/5R2/6K1 b - - 1 35,f7g8 f2f8 e8f8 h6f8,1157,85,95,326,mate mateIn2 middlegame short,https://lichess.org/game/1llcQdqK/black#70,
+009wR,1R2R3/p7/1p1k3p/1Pb5/P5p1/6P1/5rKP/8 w - - 6 41,g2h1 f2f1 h1g2 f1g1,1227,76,93,567,endgame mate mateIn2 operaMate short,https://lichess.org/game/tBBaKL5q#81,
+00A9Q,2rq1rk1/1p3p1p/p1pn2p1/P2p4/1P1PnP2/3NP3/5PBP/R1Q3RK w - - 2 22,d3c5 e4f2,627,81,100,610,kingsideAttack master mate mateIn1 middlegame oneMove smotheredMate,https://lichess.org/game/Eek8XUCN#43,
+00Aas,3r1rk1/1p2q1pp/5p2/8/1P1n4/6Q1/PPbB1PPP/R2B1RK1 w - - 9 20,d1c2 d4e2 g1h1 e2g3 f2g3 d8d2,1128,75,96,8579,crushing fork long middlegame,https://lichess.org/game/wYjuq3zz#39,
+00B8m,3b4/3P4/pp2Pk2/5r2/P6p/3Q4/8/7K w - - 1 43,d3f5 f6f5 e6e7 d8e7 d7d8q e7d8,1275,136,82,23,crushing endgame hangingPiece long,https://lichess.org/game/FpH6PRMC#85,
+00BJm,r2q1rk1/1Q2bppp/p1N1p3/1p6/2pP1n2/2P5/PP3PPP/R4RK1 b - - 1 18,d8d5 c6e7 g8h8 e7d5,1142,75,97,1283,advantage fork hangingPiece middlegame short,https://lichess.org/game/Umzi5RNZ/black#36,Queens_Pawn_Game Queens_Pawn_Game_Colle_System
+00BQD,4r3/3R1pkp/6p1/1P6/1b6/5B2/1P1p1PPP/3R2K1 w - - 0 36,d1d2 e8e1,737,99,97,348,backRankMate endgame mate mateIn1 oneMove,https://lichess.org/game/ckr8Ti7I#71,
+00Bm8,8/6kp/4b1q1/1p6/1PpPp2Q/2P1P3/r2N2P1/5RK1 w - - 7 34,d2e4 g6g2,1039,76,86,340,endgame master mate mateIn1 oneMove,https://lichess.org/game/ynNNLRgG#67,
+00C8e,8/5p1k/5Ppb/2p3P1/1p6/8/KB5Q/3q4 b - - 4 58,d1a4 a2b1 a4d1 b2c1,1559,112,100,72,endgame equality pin short,https://lichess.org/game/YqVcRoWF/black#116,
+00CYP,3rk2r/p1p2pp1/1p6/2pQ1b2/2Pn1P2/8/PP1P1KBq/R1B1R3 b - - 3 25,e8f8 d5d8,739,78,88,344,hangingPiece mate mateIn1 middlegame oneMove,https://lichess.org/game/LywFPEls/black#50,
+00Cqg,2rr2k1/pp4bp/4qpp1/3Pp3/8/4Q2P/4B1P1/2RR3K b - - 0 26,c8c1 d5e6 d8d1 e2d1 c1d1 h1h2,1633,78,92,855,advantage defensiveMove hangingPiece long middlegame,https://lichess.org/game/mXY3kzod/black#52,
+00EDN,rnbq1rk1/p4ppp/1p2p3/2p5/2QPn3/2P1PN2/P3BPPP/R1B2RK1 w - - 0 11,c1a3 c8a6 c4a6 b8a6,1565,80,85,81,advantage middlegame short,https://lichess.org/game/clViyZ2d#21,Nimzo-Indian_Defense Nimzo-Indian_Defense_Normal_Variation
+00EH9,3r2k1/p3R3/2p5/8/1BP5/1P4p1/P5P1/6K1 w - - 0 29,e7a7 d8d1 b4e1 d1e1,596,95,100,70,endgame mate mateIn2 short,https://lichess.org/game/qwjENgoe#57,
+00Ea3,3r4/p5k1/1p1qprnp/1Q1pN1p1/3P1pP1/1PP5/P5PP/4RRK1 b - - 3 29,g6e5 d4e5 d6c5 b5c5 b6c5 e5f6,1331,75,87,393,crushing fork long middlegame,https://lichess.org/game/6TJRc5H1/black#58,
+00Er4,r3k2r/p1bN2pp/2p1pp2/3p3b/3P1q2/2N4P/PPPQ1PP1/R3R1K1 w kq - 0 16,e1e6 e8d7 d2f4 c7f4,1187,77,88,191,crushing hangingPiece middlegame short,https://lichess.org/game/xukRQ21f#31,Caro-Kann_Defense Caro-Kann_Defense_Other_variations
+00Evs,5qk1/pQ3pp1/7p/b2N1b2/P3r3/5K2/7P/R4B2 b - - 1 24,g7g5 d5f6 g8h8 f6e4,1054,81,92,1030,advantage fork middlegame short,https://lichess.org/game/ZuufvD5S/black#48,
+00F5G,2rqrbk1/pp3ppp/4n3/3p1N2/3NnBQ1/2P4P/PP3PP1/R4RK1 b - - 14 22,e6f4 f5h6 g8h8 h6f7,1520,83,86,64,crushing deflection kingsideAttack middlegame pin short,https://lichess.org/game/HLNR4ZJ8/black#44,
+00GBX,r6k/pp2n1pp/2nN4/4p1Br/1PB5/2P4b/P3Nb1P/R2R3K b - - 1 22,h5g5 d6f7 h8g8 f7g5,862,77,97,922,advantage discoveredAttack discoveredCheck fork middlegame short,https://lichess.org/game/1YLxwOt0/black#44,
+00GVf,2b2k2/6q1/pn4p1/1rp2p2/8/8/1P2Q1P1/1K2R2R b - - 3 32,c8d7 h1h8 g7h8 e2e7 f8g8 e7d8,1458,76,94,8023,crushing exposedKing long middlegame sacrifice,https://lichess.org/game/sTFSNjA5/black#64,
+00GiQ,5r2/1p3p1k/6pp/p1qp1P2/7Q/5N2/6PP/5N1K b - - 4 31,b7b5 f3g5 h7g7 f5f6 g7f6 g5e4,1818,76,94,902,attraction crushing discoveredCheck doubleCheck endgame long pin,https://lichess.org/game/XLwP4TgT/black#62,
+00GyL,5r2/1p6/p2q3p/5Rk1/1PpNQ1n1/P1P5/6K1/8 b - - 0 40,f8f5 e4f5 g5h4 d4f3,1046,77,100,142,endgame mate mateIn2 short,https://lichess.org/game/y1Z0g5Vk/black#80,
+00HAM,R2q1r1k/1p3Qpp/1n6/3P2pP/2PP2P1/1P6/2K5/5R2 b - - 0 29,d8a8 f7f8 a8f8 f1f8,568,78,100,119,backRankMate endgame mate mateIn2 short,https://lichess.org/game/BgVpYpY8/black#58,
+00HEh,3R1rk1/pp3ppp/2p3b1/2n3P1/2B2q1P/5N2/PPP1QP2/4R1K1 b - - 0 23,f8d8 e2e8 d8e8 e1e8,769,84,90,476,kingsideAttack mate mateIn2 middlegame sacrifice short,https://lichess.org/game/ekEf00kl/black#46,
+00HEx,b7/5pk1/R3pn1p/8/3NP3/5P2/6PP/2rB2K1 w - - 1 31,a6a8 c1d1 g1f2 d1d4,906,92,93,1225,crushing endgame fork hangingPiece master short,https://lichess.org/game/Kl5pBLfs#61,
+00HIV,8/8/1p1k1n1p/4p3/1PP2pp1/3K4/3N1PPP/8 b - - 3 37,h6h5 d2e4 f6e4 d3e4,847,81,98,919,crushing endgame knightEndgame master short,https://lichess.org/game/1mef1VFJ/black#74,
+00HPz,6r1/7p/2pk1p2/P2p4/P2KbP2/4P3/4NR1P/8 w - - 1 35,e2c3 c6c5,810,118,94,746,endgame master mate mateIn1 oneMove,https://lichess.org/game/ElfQqRYp#69,
+00Hfa,6k1/5ppp/5Bq1/8/p3R3/P6P/2r2QB1/R5K1 b - - 0 29,c2f2 e4e8,644,79,100,175,endgame mate mateIn1 oneMove,https://lichess.org/game/FXBTZRsW/black#58,
+00HnR,q5kr/p4p2/3Bb1p1/4p2p/5n2/2P5/P1Q2PPP/3R1RK1 w - - 4 21,d6e5 a8g2,836,78,97,651,master mate mateIn1 middlegame oneMove,https://lichess.org/game/Iva57KFW#41,
+00Hpe,1rr3k1/4Qppp/qp2p3/P2pn3/3N4/4P2P/5PP1/RR4K1 b - - 3 29,b6a5 b1b8 c8b8 e7c7 b8c8 c7e5,1768,76,90,194,advantage fork long middlegame,https://lichess.org/game/7DmRgaqW/black#58,
+00HzH,2r2Qk1/p2q2p1/1p2p1Np/3p3P/3Pb1P1/2P5/PP3R2/6K1 b - - 4 33,c8f8 f2f8 g8h7 f8h8,762,102,91,419,endgame hookMate mate mateIn2 short,https://lichess.org/game/XB8lgZ9N/black#66,
+00IF1,1k6/p1p5/P2p4/3P4/1PK2N1p/4P3/5r2/4B3 b - - 12 57,f2f4 e3f4 h4h3 e1g3,1284,78,92,656,crushing defensiveMove endgame hangingPiece short,https://lichess.org/game/bX3dAdx9/black#114,
+00IaZ,4R3/1k2R3/3K2p1/1P6/1P6/2rp3r/8/8 b - - 3 45,b7b6 e8b8,923,86,83,431,endgame master mate mateIn1 oneMove rookEndgame,https://lichess.org/game/MA0bo8dV/black#90,
+00InW,8/2p5/pp1p4/3PnN2/PPP1Pp2/5P1p/5K1k/8 b - - 3 46,e5f3 f2f3 h2g1 f3f4 h3h2 f5g3,1455,77,93,1196,crushing defensiveMove endgame hangingPiece knightEndgame long,https://lichess.org/game/CZaimWSp/black#92,
+00JfN,r6r/1bpnk3/1p1pB3/pP1P3q/P3PQP1/2b2N1P/2P2P2/R3R1K1 b - - 0 24,h5h3 f4f7 e7d8 f7d7,937,78,92,311,mate mateIn2 middlegame short,https://lichess.org/game/Srytn3TD/black#48,
+00K0G,8/8/8/2Pk4/pK4p1/3N4/5P2/3b4 b - - 7 59,d1e2 d3f4 d5c6 f4e2,777,87,80,88,crushing endgame fork master short,https://lichess.org/game/xIDctz9w/black#118,
+00Keu,R7/1p3kp1/2pK3p/3p1PP1/1r1B2nP/8/1P6/8 b - - 2 39,b4d4 g5g6 f7f6 a8f8,882,94,94,1405,endgame mate mateIn2 short,https://lichess.org/game/hCWa2OUn/black#78,
+00KgR,5r1k/1pq3p1/2p2P1p/3pPQ2/1p1P4/7P/1rB4K/5R2 b - - 1 35,f8f6 f5h7,819,78,99,635,endgame mate mateIn1 oneMove,https://lichess.org/game/8f0kmTFT/black#70,
+00Kq4,r2qk3/5p1r/p1p1p3/1p1pP1p1/P1nP2Pn/2P2NB1/2P2P2/R1QR2K1 w q - 1 21,f3g5 d8g5 c1g5 h4f3 g1g2 f3g5,1417,77,83,563,advantage attraction fork long middlegame sacrifice,https://lichess.org/game/o4K7aQsT#41,
+00LI0,r2qk2r/pp1n1ppp/4pn2/3p2B1/1b1P4/2N1QN1P/PPb1BPP1/R4RK1 w kq - 0 12,c3d5 f6d5 g5d8 d5e3,1289,79,83,84,crushing hangingPiece middlegame short,https://lichess.org/game/sUoFIFQT#23,Caro-Kann_Defense Caro-Kann_Defense_Exchange_Variation
+00LOy,5k2/1p3pp1/p3pb2/r7/2P2B2/1P6/1PR1K1PP/8 b - - 0 33,f6e5 b3b4 a5a1 f4e5,1503,76,94,12533,crushing endgame short,https://lichess.org/game/dq3UiVvj/black#66,
+00Lh9,4r3/7P/1p4Q1/1b4B1/1k4n1/8/1P2n1PK/4R3 w - - 2 41,h2h1 e2g3 h1g1 e8e1,1316,185,85,24,discoveredAttack mate mateIn2 middlegame short,https://lichess.org/game/pOgHjjVE#81,
+00Lhb,2n4k/p3b2p/Pp6/1PpPp3/2B1PpP1/1P6/5BK1/8 b - - 0 33,c8d6 f2c5 b6c5 b5b6 a7b6 a6a7,1797,84,89,49,advancedPawn advantage endgame long master masterVsMaster sacrifice,https://lichess.org/game/PN1IyrE7/black#66,
+00M1q,2r3k1/2r1q1p1/p3p1Q1/1p1p4/nP1P4/2P4R/P4PPP/2R3K1 b - - 0 30,e7f6 g6h7 g8f7 h3f3 f6f3 g2f3,1493,76,91,3177,advantage long middlegame pin,https://lichess.org/game/nsAQV9mj/black#60,
+00MIY,6k1/3R3p/1p5q/3P4/3QP1pN/6P1/PPr3B1/5rK1 w - - 0 25,g1f1 h6c1 d4d1 c1d1,1496,83,83,53,endgame mate mateIn2 short,https://lichess.org/game/SHHHsXB9#49,
+00MTn,2rqk2r/3n4/1p2p3/p3N2p/Q1PP2p1/P2BP3/3K1Pb1/R6R w k - 0 22,h1h5 h8h5 d3g6 e8e7 a4d7 d8d7,1335,83,93,110,advantage hangingPiece long middlegame,https://lichess.org/game/VeIaO2t7#43,
+00MYL,1R6/3k1Q2/p2b1p2/2r1p3/3n4/P6P/5PP1/4qBK1 b - - 1 40,d7c6 f7b7,1103,83,94,633,mate mateIn1 middlegame oneMove,https://lichess.org/game/fwb6IEPk/black#80,
+00Mbv,2k2b1r/pp3ppp/1n6/BN2p1P1/2Q1Nn1P/8/PP3P2/2KR4 b - - 0 24,b6c4 d1d8,1463,78,94,5450,mate mateIn1 middlegame oneMove operaMate,https://lichess.org/game/h1QfViUk/black#48,
+00NR5,R5k1/3r2pp/3N4/1nP5/6P1/1P3P2/P2K2n1/8 b - - 1 30,d7d8 a8d8,486,93,100,286,endgame hangingPiece mate mateIn1 oneMove,https://lichess.org/game/nRo0kQGD/black#60,
+00NUc,6k1/6pp/1PP5/4b3/3p4/Br5P/4prP1/R5RK w - - 1 30,c6c7 b3h3 g2h3 f2h2,1514,98,82,60,endgame mate mateIn2 operaMate sacrifice short,https://lichess.org/game/8FRZVN6d#59,
+00Nf5,r1bq1rk1/pp2bppp/2pp1n2/8/5P2/5N2/PBPPB1PP/RN1Q1RK1 w - - 5 11,b1c3 d8b6 g1h1 b6b2 a1b1 b2a3,1581,73,95,15301,advantage fork long opening,https://lichess.org/game/JkE5qS7u#21,Polish_Opening Polish_Opening_Other_variations
+00NiV,rn2qrk1/ppp2N1p/3pPpB1/3n4/6b1/8/P1QN1PPP/R4RK1 b - - 0 18,h7g6 c2g6,802,84,98,555,kingsideAttack mate mateIn1 middlegame oneMove,https://lichess.org/game/NvBz7kYS/black#36,Italian_Game Italian_Game_Evans_Gambit
+00O8m,r3r1k1/ppp2ppp/2nn1q2/8/3P4/P1P1P1P1/2Q3BP/R1B1KR2 b Q - 4 16,f6e6 d4d5 e6e5 d5c6,1423,76,87,1470,crushing fork middlegame short,https://lichess.org/game/G3Q51olU/black#32,Englund_Gambit_Declined Englund_Gambit_Declined_Reversed_French
+00OOp,5rk1/1bR3q1/pQ6/8/6r1/4R2P/P7/6K1 w - - 0 28,h3g4 g7g4 e3g3 g4g3,1053,91,86,85,endgame mate mateIn2 short,https://lichess.org/game/N1WcEYJH#55,
+00P6j,r2n2k1/1bRq1rpp/1p6/3P4/p3Q3/B3P3/PP3PPP/3R2K1 b - - 0 20,d7c7 e4e8 f7f8 e8f8,1325,77,84,541,kingsideAttack mate mateIn2 middlegame short,https://lichess.org/game/vBpR18cI/black#40,
+00PGi,3r1q1k/pppb2pp/2np4/6N1/5B2/1Q4P1/PP4PP/4R2K b - - 11 24,b7b6 g5f7 f8f7 b3f7,1081,91,93,1100,crushing fork middlegame short,https://lichess.org/game/qzZ4hC7X/black#48,
+00QBx,rn1qk2r/pb3ppp/5n2/2b5/7N/2N1p1P1/PP1PPP1P/R1BQKB1R w KQkq - 0 9,h4g2 e3f2,1111,78,90,467,advancedPawn attackingF2F7 mate mateIn1 oneMove opening,https://lichess.org/game/85qqz7lO#17,English_Opening English_Opening_Kings_English_Variation
+00QCe,1k5r/n2r2pp/5p2/ppN5/5P2/8/2R3PP/1R4K1 b - - 3 28,d7c7 c5a6 b8b7 a6c7,1395,78,89,1331,crushing endgame fork short,https://lichess.org/game/fovXj5D1/black#56,
+00QOp,4r3/pp2rkp1/2p5/P2p2pP/R4bP1/2NQ4/1PP2P2/3Kq2R w - - 3 25,h1e1 e7e1,411,87,100,330,mate mateIn1 middlegame oneMove pillsburysMate,https://lichess.org/game/7puRAwZg#49,
+00QnO,1k1r1r2/pp4p1/6q1/2Qp4/5bP1/2P4p/PPN3NP/R4R1K w - - 0 30,g2f4 g6e4 h1g1 f8f4,1538,77,92,3230,crushing fork intermezzo middlegame short,https://lichess.org/game/9GENZopF#59,
+00Qqp,6k1/8/p3P1p1/8/8/2P3PP/1r5r/R3RK2 w - - 0 46,e6e7 h2h1,1673,76,99,3108,endgame mate mateIn1 oneMove rookEndgame,https://lichess.org/game/KZM4JRxc#91,
+00Rcs,3k4/ppp2p1r/4p2P/5n2/3Pp1N1/2P2K2/P1P3P1/7R w - - 0 30,f3e4 f5g3 e4f4 g3h1,869,82,95,2271,crushing endgame fork short,https://lichess.org/game/6z8dEdCK#59,
+00RtC,r4k2/ppp3p1/3p3r/2q5/2NnP3/2Q2PBp/PP3R1P/5RK1 w - - 4 25,b2b4 d4e2 g1h1 c5f2 c3g7 f8g7,1958,82,86,56,advantage deflection discoveredAttack long middlegame pin,https://lichess.org/game/cgruxBCC#49,
+00SLR,rnbqk1nr/ppppbppp/4p3/8/5P2/5N2/PPPPP1PP/RNBQKB1R w KQkq - 2 3,g2g4 e7h4 f3h4 d8h4,677,105,87,595,mate mateIn2 opening short,https://lichess.org/game/jqepvLa0#5,Bird_Opening Bird_Opening_Other_variations
+00SMl,r4rk1/ppp2pn1/2np4/q2N4/3PP3/5P2/PPP5/1K1R1B1R b - - 2 18,c6b4 d5f6,880,96,94,1029,mate mateIn1 middlegame oneMove,https://lichess.org/game/vYCG7ony/black#36,Kings_Gambit_Accepted Kings_Gambit_Accepted_Cunningham_Defense
+00SfT,r4rk1/pb2ppb1/1q6/6PQ/8/2NP1N2/PPnK1PP1/R6R b - - 1 16,c2a1 h5h7,1118,81,93,979,mate mateIn1 middlegame oneMove,https://lichess.org/game/5y0Ha2gI/black#32,Scandinavian_Defense Scandinavian_Defense_Modern_Variation
+00TOX,b7/p1k1pp2/1pn2qp1/8/4B3/1PNR4/P1P2PP1/5K2 b - - 1 26,a7a6 c3d5 c7b8 d5f6,802,76,86,216,crushing endgame fork short,https://lichess.org/game/bAOdaE0p/black#52,
+00TQf,4r1k1/p1R1n2p/4N3/5rK1/8/6PP/P3R3/8 w - - 3 46,g5g4 h7h5 g4h4 e7g6,1230,77,93,2025,endgame mate mateIn2 short,https://lichess.org/game/aPLWBAFg#91,
+00TTm,r4b1r/pppqpkpp/6B1/7Q/2PP4/2N1P2P/PP4P1/R5K1 b - - 0 15,f7g8 g6f7,902,78,100,529,mate mateIn1 middlegame oneMove,https://lichess.org/game/KVkwZhJj/black#30,Scandinavian_Defense Scandinavian_Defense_Modern_Variation
+00Upm,r5r1/1p5k/p2b1Pn1/2p1p1P1/P1PpP3/2P5/1P3KB1/R4R2 b - - 2 29,a8f8 f1h1 g6h4 h1h4,953,77,83,330,advantage middlegame short,https://lichess.org/game/6s5P4SQT/black#58,
+00VFK,8/6pk/7p/Q7/6P1/3q3K/1P5P/8 w - - 1 45,h3h4 g7g5 a5g5 h6g5,1058,98,93,998,crushing endgame master queenEndgame short,https://lichess.org/game/cuisbvqQ#89,
+00VGt,3K4/8/2P5/6pp/1n6/5PkP/R5P1/8 w - - 3 61,a2a5 b4c6 d8d7 c6a5,1061,109,93,477,crushing endgame fork short,https://lichess.org/game/kgtHwkuS#121,
+00WAp,r5k1/4p2p/p5p1/1p1b2Q1/2p5/P4qN1/1P3P2/R2R2Kr w - - 2 28,g3h1 f3h1,1052,76,100,656,mate mateIn1 middlegame oneMove,https://lichess.org/game/dTOmcRL9#55,
+00WG3,8/pk1r1Rp1/1p2p2p/4P1bP/3rN3/8/PP6/1K3R2 b - - 4 33,d4d1 f1d1 d7f7 e4d6 b7c7 d6f7,1043,79,89,228,crushing endgame fork long pin,https://lichess.org/game/Pwj0MKtJ/black#66,
+00WVK,k7/7R/p1P5/4K3/1P6/r6p/8/8 b - - 2 51,a3b3 h7h8 a8a7 c6c7,1934,75,88,379,advancedPawn crushing endgame master rookEndgame short,https://lichess.org/game/CMbwiChz/black#102,
+00WiB,3q1rk1/4pp1p/p4Pp1/4p1P1/b1PpP2Q/3n3P/Pr2N1B1/R4RK1 b - - 1 22,b2e2 h4h6 e7f6 g5f6 d8f6 f1f6,1391,78,93,1276,advantage long master middlegame,https://lichess.org/game/DU4WJjPm/black#44,
+00X1l,5r1k/Q6p/1pb3p1/4q3/4p3/1BP2p1P/PP4P1/5RK1 b - - 0 30,f3g2 f1f8,848,100,83,372,endgame hangingPiece mate mateIn1 oneMove,https://lichess.org/game/IPGWdtue/black#60,
+00XGg,2k4r/ppp2ppr/2n5/3b1N2/3p1bP1/5NP1/PPP1QP2/R3R1K1 w - - 1 20,g1g2 h7h2 g2f1 h2h1 f3g1 h1g1 f1g1 h8h1,1820,75,90,166,attraction mate mateIn4 middlegame operaMate pin sacrifice veryLong,https://lichess.org/game/HyzlukP8#39,
+00XL2,2kr3r/ppp3pp/6q1/3Pnp2/1PP1p3/7P/P2QNPP1/R4RK1 w - - 1 17,d2d4 e5f3 g1h1 f3d4,999,76,100,741,crushing middlegame pin short,https://lichess.org/game/WEWuNMx5#33,Scandinavian_Defense Scandinavian_Defense_Modern_Variation
+00XXM,3r1br1/Qpqk1p2/p1p1p2p/3nP3/8/2P1NP1N/PP6/1K1R3R b - - 3 25,f8e7 c3c4 b7b6 a7c7 d7c7 c4d5,1713,72,95,15035,advantage long middlegame pin,https://lichess.org/game/Pd55n9kL/black#50,
+00XZR,8/2p5/p1n5/1pP1p2k/1P1p4/P2P3P/5P2/R4KRq b - - 9 34,h1h3 f1e2 e5e4 g1h1 e4d3 e2d2,1663,77,93,1208,crushing defensiveMove endgame long pin,https://lichess.org/game/cvl7Zq2b/black#68,
+00Xr8,6k1/pp1n3p/2p1bppb/2q1p3/2P1P3/1PQN1PPP/PB4BK/8 b - - 5 25,c5e3 b2c1 e3d4 c3d4 e5d4 c1h6,1499,76,93,599,crushing long middlegame,https://lichess.org/game/mvexWrte/black#50,
+00Y5Q,rnbq1rk1/pp2b2p/4p2p/3p1p1Q/2pP4/P1N5/1PP1PPPP/2KR1BNR w - - 0 11,h5h6 e7g5 h6g5 d8g5,883,109,94,1036,crushing fork opening short,https://lichess.org/game/56Atk60f#21,Richter-Veresov_Attack Richter-Veresov_Attack_Other_variations
+00YbZ,b6k/8/6p1/4q2p/1Q3r1P/P1N3R1/1PP3PK/8 w - - 3 35,b4b6 f4h4 h2g1 e5e1,1380,79,94,5394,endgame mate mateIn2 pin short,https://lichess.org/game/gzVgXweE#69,
+00ZAn,rnbqk1nr/ppp1b1pp/3p4/4p3/2B1P3/5N2/PPPP2PP/RNBQK2R w KQkq - 0 6,f3e5 d6e5 d1h5 g7g6 h5e5 g8f6,1794,75,88,156,advantage hangingPiece long opening,https://lichess.org/game/uS929Njx#11,Kings_Gambit Kings_Gambit_Other_variations
+00ZeT,1Q1k4/4r3/2q4p/2p1pp1P/2Bb4/1P6/P6K/4R3 b - - 4 43,d8d7 c4b5 c6b5 b8b5,1280,76,95,32725,crushing endgame pin short,https://lichess.org/game/c6iAy1Zc/black#86,
+00aOF,3r2k1/pp5p/5pbQ/q2p4/6PP/1Br2P2/P1P5/4RRK1 w - - 0 24,e1e7 a5c5 f1f2 c5e7,1245,84,93,123,advantage fork middlegame short,https://lichess.org/game/9tRSkE9Q#47,
+00afi,3r2k1/1p5p/pbbqpr2/3PR3/P5p1/2B2N1P/1PQ2P1P/3R3K b - - 0 26,f6f3 e5g5 g8f8 c2h7 d6h2 h1h2 f3h3 h7h3,1905,77,94,3679,crushing deflection middlegame veryLong,https://lichess.org/game/VcPyc8y8/black#52,
+00awK,r5k1/2p2Qpp/p7/4b3/8/8/1PP1KR2/2q5 b - - 0 24,g8h8 f7f8 a8f8 f2f8,605,81,100,451,backRankMate endgame mate mateIn2 sacrifice short,https://lichess.org/game/D9JaNyrl/black#48,
+00b7t,r2qr1k1/pb3pp1/1p4n1/3p4/1P2p2p/P1P1N1P1/2Q1PPBP/3R1RK1 w - - 0 20,g2e4 e8e4 c2e4 d5e4 d1d8 a8d8,1482,78,95,13014,advantage long middlegame,https://lichess.org/game/USUzRjja#39,
+00bFH,4r1k1/1q3ppp/3B1n2/p2P4/8/Pp3Q1P/5PPN/1R4K1 w - - 0 27,f3b3 e8e1 b1e1 b7b3,1886,81,100,117,deflection equality middlegame short,https://lichess.org/game/E8lzVecv#53,
+00bGp,1qrr2k1/5p2/p6p/6p1/4R3/1P3Q2/P5P1/4R2K b - - 0 30,b8b7 e4e8 d8e8 e1e8 c8e8 f3b7,1808,75,82,74,crushing endgame long,https://lichess.org/game/vua9OyDd/black#60,
+00blC,5r2/1Pk5/8/K7/8/1P3B2/8/8 w - - 1 47,f3d5 f8f5 b7b8b c7b8 a5b5 f5d5,1027,81,84,54,crushing endgame long pin,https://lichess.org/game/IdlWudUv#93,
+00byq,2r3k1/2r1bppp/3ppn2/qp6/3BP3/1Q4P1/PP3PBP/1RR3K1 w - - 5 21,d4e3 c7c1 b1c1 c8c1 e3c1 a5e1 g2f1 e1c1,1173,95,93,597,advantage fork middlegame pin veryLong,https://lichess.org/game/gofuvC2L#41,
+00cl7,r5k1/ppp1p1b1/4N1Q1/3pq1Bp/7P/8/PPPN1rP1/2KR4 w - - 1 17,d2f3 e5b2,864,77,100,707,mate mateIn1 middlegame oneMove queensideAttack,https://lichess.org/game/xfdgilVH#33,Pirc_Defense Pirc_Defense_Other_variations
+00coU,6k1/R7/5K2/1r6/5r2/p4N2/8/5R2 w - - 3 50,f6e7 f4f7 e7d6 f7a7,1459,76,100,1734,crushing endgame short skewer,https://lichess.org/game/msAMDBoS#99,
+00cud,8/5p2/6p1/1p1N1k2/1PbK4/2P3P1/8/8 b - - 0 48,c4f1 d5e3 f5e6 e3f1,989,78,97,2053,crushing endgame fork master short,https://lichess.org/game/XdT6vR6T/black#96,
+00cy1,2rknb2/3q1pp1/p1pP3r/1pQ1P2p/5P2/1P4P1/PB4K1/3R4 b - - 0 27,h5h4 c5b6 e8c7 d6c7,1216,76,96,1095,advancedPawn advantage master middlegame pin short,https://lichess.org/game/TsSnBR0S/black#54,
+00dTd,3r4/ppp1Q3/1b2kP2/8/4qp2/P1Pr4/1P3P2/1K2N3 b - - 5 31,e6d5 e7d8 d5c6 e1d3,1970,85,90,1055,advantage endgame hangingPiece short,https://lichess.org/game/UVi7iEcB/black#62,
+00eCY,8/6p1/5p1p/R5kP/2b3P1/1r3PK1/8/8 b - - 4 61,c4d5 a5d5 f6f5 d5f5,695,84,88,513,endgame hangingPiece mate mateIn2 short,https://lichess.org/game/LXHmo9rD/black#122,
+00eiu,r5k1/1b1pn1p1/1p5p/pq1PN2B/4P3/P6Q/6PP/R4r1K w - - 0 26,a1f1 b5f1,419,93,100,202,kingsideAttack mate mateIn1 middlegame oneMove,https://lichess.org/game/FN8YasJv#51,
+00eix,2r1r1k1/pb2qpbp/1p1p1np1/4P3/3B1P2/1P3BP1/PQ1N3P/1R2R1K1 b - - 0 21,b7f3 e5f6 e7e1 b1e1 e8e1 g1f2,1471,79,85,1487,crushing fork long middlegame,https://lichess.org/game/g5Z6vAB2/black#42,
+00ems,2r1r1k1/1bpn1ppp/p4n2/1p6/1P4q1/P3PN2/1BB1QPPP/3R1RK1 w - - 6 18,f3d4 g4g2,985,78,96,1446,kingsideAttack mate mateIn1 middlegame oneMove,https://lichess.org/game/mQNb8OeH#35,Horwitz_Defense Horwitz_Defense_Other_variations
+00f0m,7k/5r2/3p2p1/3Nb1qp/4P3/1P3Q1P/r5P1/5R1K w - - 0 37,f3f7 g5g2,648,78,100,119,endgame mate mateIn1 oneMove,https://lichess.org/game/oc2S1Yze#73,
+00f1Y,1r6/p2n1pkp/4p1p1/2Np4/1r6/1P1K1P1P/P3R1P1/2R5 b - - 5 36,b8c8 c5e6 f7e6 c1c8,1179,76,100,814,advantage discoveredAttack endgame short,https://lichess.org/game/5k1h2DTZ/black#72,
+00f9k,1b1r2k1/4pp1p/p1N3p1/1p6/8/PP2BN1P/6P1/6K1 b - - 0 27,d8c8 c6e7 g8f8 e7c8,853,91,86,78,crushing endgame fork short,https://lichess.org/game/IGibUvcX/black#54,
+00g9R,8/p4k2/2p3PP/2P2K2/8/2b5/P7/8 b - - 0 42,f7g8 f5e6 c3d2 h6h7,1828,77,93,899,advancedPawn bishopEndgame crushing endgame master short,https://lichess.org/game/dGdDx4Ku/black#84,
+00glf,3r2k1/R4p1p/6p1/2p5/P2b1B2/7P/2r2PP1/5RK1 b - - 0 25,d4f2 f1f2 d8d1 f2f1 d1f1 g1f1,1181,77,100,443,advantage endgame long,https://lichess.org/game/A1ka0Yxc/black#50,
+00hbV,8/pk1r1bR1/1p6/8/2P2N2/1P6/1K6/8 b - - 21 60,f7e6 f4e6 d7g7 e6g7,1043,80,96,1806,crushing endgame hangingPiece master short,https://lichess.org/game/DL4VBFov/black#120,
+00i6P,1r2R2k/3P2p1/p4q1p/8/2P5/5P2/P4P1P/6K1 b - - 1 34,f6f8 e8f8 b8f8 c4c5 f8d8 c5c6,1327,81,94,2186,advantage endgame long quietMove,https://lichess.org/game/HxIkxV0Q/black#68,
+00i7t,4r2k/p4r1p/2pp1Q2/2p5/3b1P2/3P2R1/PqPB2PP/4RK2 b - - 0 21,d4f6 e1e8 f7f8 e8f8,927,90,84,147,hangingPiece kingsideAttack mate mateIn2 middlegame short,https://lichess.org/game/fBWee6U4/black#42,
+00jOm,1r6/3Pkppp/4p3/3p4/8/8/P4PPP/2R3K1 w - - 0 29,c1c8 b8b1 c8c1 b1c1,732,82,89,361,backRankMate endgame mate mateIn2 rookEndgame short,https://lichess.org/game/AptD0dS5#57,
+00k6k,r2q1rk1/p1p1bpp1/2p1bn1p/8/2Pp3B/1PNBPP2/P5PP/R2Q1RK1 w - - 0 14,e3d4 d8d4 h4f2 d4c3,1028,79,84,199,advantage fork opening short,https://lichess.org/game/JsKisVgT#27,English_Opening English_Opening_Kings_English_Variation
+00l3p,3q4/1p6/p4N2/5QPk/4Pn2/2P4r/1P3K2/8 b - - 4 40,h5h4 f5f4,975,76,95,302,endgame hangingPiece mate mateIn1 oneMove,https://lichess.org/game/Lttk18Li/black#80,
+00l68,3k2Q1/q7/3pB1p1/2pP1p2/2P2P2/rp2PK1P/8/8 b - - 2 37,d8c7 g8c8 c7b6 c8c6 b6a5 c6b5,1190,79,96,16331,endgame long mate mateIn3,https://lichess.org/game/jJLdwY9R/black#74,
+00m5H,8/1p5p/6p1/2P2k2/1P6/P3qp1Q/8/5K2 b - - 5 43,f5e4 h3e6 e4d4 e6e3 d4e3 b4b5 g6g5 c5c6,1679,76,97,4919,crushing endgame master queenEndgame quietMove veryLong,https://lichess.org/game/P8apABHK/black#86,
+00mLm,4Q1nk/p5bp/3P2p1/4p3/4Pq2/1B5P/6P1/7K b - - 2 35,g7h6 e8g8,690,80,100,164,endgame mate mateIn1 oneMove,https://lichess.org/game/dfm56Es7/black#70,
+00n3G,1k4r1/7p/1p4r1/pPp1qp2/P1Pp1R2/3Q2NP/2P4K/5R2 w - - 4 32,f1f3 g6g3 f3g3 e5f4,1151,77,93,1943,advantage deflection middlegame pin short,https://lichess.org/game/7me09or0#63,
+00nS6,r4rk1/5ppp/p1p2b2/3q1b2/8/5N1P/PP2QPP1/R1B1R1K1 b - - 1 19,f8e8 e2e8 a8e8 e1e8,427,111,87,627,backRankMate mate mateIn2 middlegame short,https://lichess.org/game/yDIcwjff/black#38,Four_Knights_Game Four_Knights_Game_Spanish_Variation
+00o3m,2r2r2/1b4pk/p4q1p/2p2p1Q/4pP2/2P1R2N/PP4PP/2R3K1 b - - 4 32,f6g6 h3g5 g6g5 f4g5,1518,78,88,60,crushing middlegame pin short,https://lichess.org/game/kWotu96y/black#64,
+00o5f,4r3/2R3pk/1n2p2p/p6N/6PP/8/P7/6K1 b - - 0 40,e8g8 h5f6 h7h8 f6g8,1252,77,80,315,advantage endgame pin short,https://lichess.org/game/dsUoBkKG/black#80,
+00oGl,4rbk1/ppq2rpp/2p2n2/8/8/1Q2B1N1/PPP2PPP/R3R1K1 w - - 5 18,e3a7 e8e1 a1e1 c7a5 e1e2 a5a7,1723,77,94,3271,advantage fork long master middlegame,https://lichess.org/game/mIp5Gez1#35,Caro-Kann_Defense Caro-Kann_Defense_Karpov_Variation
+00oXF,3r1rk1/1p3p1p/p1q1b1p1/4P2P/2p2P2/P5R1/2Q1B1P1/3R2K1 b - - 1 25,e6f5 c2f5 d8d1 e2d1,1597,75,92,1767,crushing middlegame pin short,https://lichess.org/game/UNhxKWVR/black#50,
+00ouE,2r5/2r3k1/1p2pp1p/p2pQ1p1/3P4/4P1P1/PPq2P1R/KR6 w - - 0 30,e5e6 c2b1 a1b1 c7c1,1403,75,97,7825,attraction endgame mate mateIn2 sacrifice short,https://lichess.org/game/ZjaFn424#59,
+00p5I,2r4r/1b4k1/2q1p1p1/2p5/1p1pR1QP/pP1P1PP1/P1P5/4R1K1 b - - 0 30,h8h6 e4e6 c6f3 e6e7 g7f8 e1f1 f3f1 g1f1 f8e7 g4g5 e7d7 g5h6,1995,77,94,13335,advantage fork master masterVsMaster middlegame pin veryLong,https://lichess.org/game/GErJ3bwZ/black#60,
+00pER,r2q1rk1/4N1bp/p2p2p1/2p3N1/Pp4P1/1Q5P/1P1n1P2/5RK1 b - - 0 21,g8h8 b3g8 f8g8 g5f7,1498,84,87,9084,kingsideAttack mate mateIn2 middlegame sacrifice short smotheredMate,https://lichess.org/game/cQjDrt9I/black#42,
+00piA,r3r1k1/pp3pp1/2p2q1p/3pP3/P3bP2/2P1N1P1/1P1Q1K1P/R3R3 b - - 0 23,e8e5 e3g4 f6f5 g4e5,1041,81,100,881,advantage fork middlegame short,https://lichess.org/game/1B30ZVJt/black#46,
+00qyT,2rq1rk1/pb2bppp/np2p3/3pP3/3Pn3/P1NQB3/1P1N1PPP/1BR2RK1 b - - 2 16,e4c3 d3h7,759,83,83,236,kingsideAttack mate mateIn1 oneMove opening,https://lichess.org/game/njE9tv9D/black#32,Sicilian_Defense Sicilian_Defense_Delayed_Alapin_Variation
+00rHa,2kr3r/pp2nppp/4p3/2PpP3/bn1N2Q1/q1N5/2PB1PPP/1K1R1B1R w - - 4 14,f1b5 a4c2 d4c2 a3b3 b1a1 b4c2,1917,76,80,163,deflection fork long mate mateIn3 middlegame sacrifice,https://lichess.org/game/e3RK92Rx#27,French_Defense French_Defense_Winawer_Variation
+00rKj,r1b2rk1/1p3ppp/2p2b2/pq6/3B4/1BP2Q2/PP3PPP/R3R1K1 b - - 3 17,f6d4 f3f7 f8f7 e1e8,1771,99,85,40,kingsideAttack mate mateIn2 middlegame pin sacrifice short,https://lichess.org/game/jdpdM0rI/black#34,Ruy_Lopez Ruy_Lopez_Berlin_Defense
+00rNc,1q5r/p3kpp1/2Q1p2p/3pP2P/2n3P1/2N2P2/PrP5/K3R1NR w - - 0 26,g1e2 b2a2 c3a2 b8b2,1463,76,96,29296,clearance mate mateIn2 middlegame sacrifice short,https://lichess.org/game/nyOQHpNP#51,
+00rqm,2r2r1k/3b3n/p6q/1p1nN3/7P/3P2Q1/PPP2P2/1K4RR b - - 0 30,d7f5 g3g8 f8g8 e5f7,1850,76,96,10241,cornerMate kingsideAttack mate mateIn2 middlegame sacrifice short,https://lichess.org/game/v9qNACJc/black#60,
+00s7Y,5rk1/5Rpp/1q1p4/2pB4/6Q1/2b4P/Pr4P1/6K1 b - - 0 29,f8f7 g4c8 b6d8 c8d8,940,79,100,549,endgame mate mateIn2 pin short,https://lichess.org/game/c3f9OVrO/black#58,
+00s8j,3r4/ppk5/2r5/5Q2/4p3/P7/5PPP/3R2K1 w - - 1 35,d1d8 c6c1 d8d1 c1d1,633,79,100,173,backRankMate endgame mate mateIn2 queenRookEndgame short,https://lichess.org/game/o149kmbP#69,
+00sw5,3r2k1/1p3pp1/pq1b3p/3P4/P7/3Q1N2/1r3PPP/R2R2K1 w - - 0 23,a1b1 b6f2 g1h1 f2g2,1168,78,94,1933,kingsideAttack master mate mateIn2 middlegame short,https://lichess.org/game/TMsj324P#45,
+00tB9,1k1r3r/1bq1b1p1/p2p4/2nBp1P1/4P3/4BP2/1PPQN3/2KR3R w - - 3 24,d5b7 c5b3 c1b1 b3d2,1277,75,97,5214,advantage middlegame pin queensideAttack short,https://lichess.org/game/I1QFfgyS#47,
+00tTz,8/p6p/3b2pk/5p1n/2B4q/1P3P2/P5QP/5R1K w - - 10 35,f1d1 h5g3 g2g3 d6g3,1265,78,83,312,crushing endgame master pin short,https://lichess.org/game/cDY5GbVr#69,
+00tbH,8/1q1r1k1p/p1p1p1p1/2p2pRn/Q1P2P1P/3PPP2/Pr1BK3/6R1 b - - 0 26,b2d2 e2d2 b7b2 a4c2,1264,115,83,16,advantage hangingPiece middlegame short,https://lichess.org/game/KnvUoTQB/black#52,
+00tsE,2rq1k2/5ppp/p7/1p6/5Q2/2P5/P1P2PPP/4RK2 b - - 7 22,c8c3 f4b4 f8g8 b4c3,1147,78,90,1277,crushing endgame fork short,https://lichess.org/game/I2FQvxn0/black#44,
+00u0R,3r4/1p2R1k1/7p/P4rpB/8/2n3P1/1q4PP/3R2K1 b - - 1 32,g7g8 d1d8 f5f8 h5f7 g8h8 d8f8,1436,77,84,106,advantage deflection exposedKing hangingPiece long middlegame,https://lichess.org/game/DiCdSvC5/black#64,
+00umX,2k3rr/ppp2p2/3b1p2/2pP1q1p/2P2B2/2N2B1b/PP1Q1PP1/R3R1K1 w - - 4 19,f4d6 f5f3 e1e8 c8d7,1800,75,94,6526,crushing middlegame pin short,https://lichess.org/game/k9gpWj7k#37,
+00vZg,5rk1/1b4pp/4B3/2Qp4/2r1p3/6P1/4qP1P/2B2RK1 b - - 3 30,g8h8 c5f8,639,79,100,221,hangingPiece master mate mateIn1 middlegame oneMove,https://lichess.org/game/r2vtT4Gi/black#60,
+00w1s,rn2Q1k1/pb1q1p1p/1p1p2pB/3P3n/8/2bB1N1P/PP3PP1/4R1K1 b - - 1 18,d7e8 e1e8,489,108,89,797,kingsideAttack mate mateIn1 middlegame oneMove pillsburysMate,https://lichess.org/game/BOlWIbHT/black#36,English_Defense English_Defense_Other_variations
+00xmm,r6r/ppk3pp/2pN4/4P3/1b6/6PQ/PP3PKP/R1Bq4 b - - 2 24,b4d6 e5d6 d1d6 c1f4 d6f4 g3f4,1025,79,93,465,advantage long middlegame pin,https://lichess.org/game/Pci9z8kp/black#48,
+00xnu,2R5/p2r4/knQ3p1/4B3/pq1Pb3/8/5PPP/R5K1 w - - 4 40,a1a4 b4a4 c6a4 b6a4,625,81,100,184,advantage middlegame short,https://lichess.org/game/Sqk5J29I#79,
+00xsd,r1bqkb1r/1p1npp1p/p2p1np1/6B1/3N4/3BP3/PPP2PPP/RN1QK2R w KQkq - 0 8,c2c4 d8a5 b1c3 a5g5,1080,84,93,1611,advantage fork opening short,https://lichess.org/game/bMxAVfzo#15,Zukertort_Opening Zukertort_Opening_Sicilian_Invitation
+00xyk,3r1rk1/1b1n1qn1/pp1Q2p1/2p3Pp/P1P1Pp1N/2P2B1P/5B1K/R4R2 b - - 1 25,d7e5 d6e5 d8e8 e5d6,1970,75,84,234,advantage hangingPiece middlegame short,https://lichess.org/game/tXpGxaU8/black#50,
+00ynd,6k1/4ppbp/1p1p1np1/pN1P4/7P/1P2B1P1/P6K/5B2 w - - 2 35,f1c4 f6g4 h2g2 g4e3,601,96,84,92,advantage endgame fork short,https://lichess.org/game/7uJ0SzTV#69,
+00yxD,3r2rk/1b3p1Q/p1q2Pp1/1p6/6P1/P2BR3/1PP2R1P/6K1 b - - 0 28,h8h7 e3h3,914,86,95,313,master mate mateIn1 middlegame oneMove,https://lichess.org/game/oxu2DM5K/black#56,
+00zdb,2rqr1k1/pb3p2/1p4pp/n2p4/P1pRnN2/2P2N1P/BPQ2PP1/3R2K1 b - - 2 20,c8c5 d4e4 d5e4 d1d8,1864,78,93,2926,advantage discoveredAttack master middlegame short,https://lichess.org/game/kUZZ0jiG/black#40,
+011ON,2k5/1n3ppp/p7/3P4/4n3/8/P4PPP/1R3K2 w - - 0 30,f1e2 e4c3 e2d3 c3b1,792,92,93,193,crushing endgame fork short,https://lichess.org/game/MB8FzkNO#59,
+011To,r2qkbnr/pp1np2p/2p2pp1/3p1N2/3P1B2/4P3/PPPN1PPP/R2QKB1R b KQkq - 0 7,g6f5 d1h5,690,101,93,185,mate mateIn1 oneMove opening,https://lichess.org/game/2g2LOz4f/black#14,Queens_Pawn_Game Queens_Pawn_Game_Other_variations
+0122y,r3r1k1/ppp2ppp/1b1p4/6q1/1PN1Pn2/P4P1b/1BP1BP1P/R2QR2K w - - 7 17,e1g1 h3g2 g1g2 g5g2,1079,76,84,385,kingsideAttack mate mateIn2 middlegame short,https://lichess.org/game/X05JZ3HQ#33,Center_Game Center_Game_Normal_Variation
+0128O,r4rk1/1q1p2pp/p1b1p3/2p1Q3/8/1B6/PPP2PPP/3RR1K1 b - - 0 21,c6g2 d1d7 b7d7 b3e6 g8h8 e6d7,1766,78,93,3606,advantage attraction fork long middlegame sacrifice,https://lichess.org/game/FF3AWxWW/black#42,
+012Fq,r5k1/1pn2p1p/p2p2p1/2pP3P/P1Pb2q1/3B2B1/1P1QrP2/R4RK1 w - - 0 21,d2e2 g4g3 g1h1 g3h3,1384,104,88,50,crushing kingsideAttack master middlegame pin short,https://lichess.org/game/4wKjjNM7#41,
+012tD,1Q6/5ppk/7p/2pr4/4p3/4P3/2p2PPP/R5K1 w - - 1 36,b8b2 d5d1 a1d1 c2d1q,774,90,97,451,advancedPawn backRankMate endgame mate mateIn2 promotion queenRookEndgame short,https://lichess.org/game/j9DjK4AK#71,
+013Kj,2r2rk1/pp2qp2/4p3/3p2P1/3P4/P1N4Q/1PP5/1R4K1 b - - 0 30,e7g5 g1h1 g5g6 b1g1 g8g7 g1g6,1839,74,94,10026,advantage clearance defensiveMove endgame long master pin,https://lichess.org/game/4AEbIHFo/black#60,
+013gO,2r5/p3b1k1/8/4pp1K/2Pp2p1/6P1/P1P1Rq1P/R2Q4 w - - 4 29,e2f2 c8h8,853,80,100,516,endgame mate mateIn1 oneMove pillsburysMate,https://lichess.org/game/tTkDD3Pb#57,
+0162G,2r1kb1r/1p3ppp/p7/3ppP2/8/1P1PBP2/P4RPP/R5K1 w k - 1 21,a1c1 c8c1 e3c1 f8c5,777,105,94,1419,crushing endgame pin short,https://lichess.org/game/cwvenor8#41,
+016yu,4r1k1/p5pp/1p3n2/5Q2/1q3B2/5P2/PP3P1P/2R3K1 w - - 5 24,f5d3 b4f4 d3c4 f4c4,1881,79,92,482,advantage endgame hangingPiece master short,https://lichess.org/game/VPxWNzzq#47,
+017Vq,5q1k/pr4pp/2p4B/8/3Q3P/2P5/P1PK4/4R3 w - - 5 30,d4e5 b7d7 d2e2 d7e7 e5e7 f8e7,1629,77,89,1368,advantage endgame long pin,https://lichess.org/game/bMC4eGik#59,
+017Wg,2r5/pp3pkp/5np1/1q6/2N5/1P5P/PQ3PP1/2R3K1 w - - 3 28,c1d1 c8c4 d1d6 c4f4,1922,77,89,230,advantage endgame short,https://lichess.org/game/gCZYiLpw#55,
+017xQ,2b5/7k/1P6/5N2/6p1/6Kp/8/8 b - - 0 53,h7g6 f5e7 g6g5 e7c8,747,76,100,187,crushing endgame fork short,https://lichess.org/game/2fZ7FynM/black#106,
+018KD,k6r/1b5p/6p1/1P6/3Q1P2/PP2R3/3K3P/6q1 b - - 4 31,g1h2 e3e2 h2e2 d2e2,774,78,100,196,crushing defensiveMove endgame short,https://lichess.org/game/nG74b9qI/black#62,
+0198M,6rk/p1N2R1p/1n1Q4/2p1p3/8/7P/PPP3P1/4q2K w - - 1 33,h1h2 e1g3 h2g1 g3g2,942,95,97,1428,endgame mate mateIn2 short,https://lichess.org/game/ldvaocEE#65,
+01AYq,r1b4r/p1B1ppbp/2p2np1/kp6/N2RP3/8/PPP2PPP/2K2B1R b - - 1 13,a5a6 a4c5,829,85,92,151,mate mateIn1 middlegame oneMove,https://lichess.org/game/aIGFaJ1u/black#26,Modern_Defense Modern_Defense_Modern_Pterodactyl
+01AcF,8/6k1/4pRP1/3pPp2/2r2K2/2P5/8/8 w - - 1 43,f4g3 c4g4 g3f3 g4g6,1757,76,100,1318,crushing endgame rookEndgame short,https://lichess.org/game/w0lYZRoX#85,
+01Amq,4r1k1/4Pp2/pQ3b1p/6pP/2p5/P4P2/5BPK/3q4 b - - 2 31,d1a4 b6f6 c4c3 f2d4 a4d4 f6d4,1720,76,96,6689,crushing endgame hangingPiece long,https://lichess.org/game/niewawqE/black#62,
+01Az7,r1bq1rk1/pp1p1ppp/2n1pn2/4P3/2B5/2B5/PPP2PPP/R2QK1NR b KQ - 0 9,c6e5 c3e5 d8a5 e5c3,1353,85,86,54,advantage hangingPiece opening short,https://lichess.org/game/nMfMTSlO/black#18,Sicilian_Defense Sicilian_Defense_Bowdler_Attack
+01B2X,4r1k1/3p1p1p/8/2pP1QpP/4n3/4N3/4NnP1/r5KR w - - 2 30,g1h2 a1h1,1045,75,100,360,master mate mateIn1 middlegame oneMove,https://lichess.org/game/cErYYOpu#59,
+01CQ7,1n3r1k/p5pp/8/7Q/4P3/2NP4/PPPB2qP/R2KRr2 w - - 3 21,d2e3 f1e1 d1e1 f8f1,1520,77,94,1627,attraction mate mateIn2 middlegame short,https://lichess.org/game/yu8CZvqe#41,
+01Dt6,3r2k1/1bqPn1pp/p3pp2/1pp3PQ/8/8/PPP4P/1K1R1R2 b - - 1 28,f6f5 h5e8 d8e8 d7e8q,1430,76,88,1946,advancedPawn kingsideAttack mate mateIn2 middlegame promotion short,https://lichess.org/game/rCyfbn1Z/black#56,
+01E8U,r3k2r/p2n1ppp/q1pBp3/3p2Q1/1PpPb3/5NP1/1P2PPBP/5RK1 b kq - 3 18,h8g8 g5e7,729,78,100,183,mate mateIn1 middlegame oneMove,https://lichess.org/game/G5FKTq2v/black#36,Kings_Indian_Attack Kings_Indian_Attack_Yugoslav_Variation
+01EEp,5r1k/2p3p1/7p/p4N2/Pb1B1n2/3B1b2/1PP4P/R5K1 b - - 0 23,f4d3 d4g7 h8h7 g7f8 b4f8 c2d3,1420,77,94,12574,crushing fork long middlegame,https://lichess.org/game/AKTT9Ch7/black#46,
+01F7L,r3kb1r/ppp2ppp/8/2p1Pb2/3Pn2q/3B1P2/PPP3PP/RNBQK2R w KQkq - 1 9,e1e2 h4f2,959,77,86,243,mate mateIn1 oneMove opening swallowstailMate,https://lichess.org/game/bHxdc27g#17,Russian_Game Russian_Game_Stafford_Gambit
+01GJo,b2r3k/6pp/6q1/2QN1p2/2B1rPn1/4PKP1/PP1B4/4R2R w - - 1 28,d2c3 e4c4 c5c4 a8d5 c4d5 d8d5,1879,75,100,514,crushing fork long middlegame,https://lichess.org/game/Y2B3GNXA#55,
+01GT7,2r5/p2q1k1p/1p2p1p1/3b4/4n3/Q3PN2/5PPP/3R2K1 b - - 7 27,e4c3 f3e5 f7e8 e5d7,1182,78,91,182,advantage fork middlegame short,https://lichess.org/game/YAS6FCof/black#54,

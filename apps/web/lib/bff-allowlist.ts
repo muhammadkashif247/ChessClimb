@@ -1,0 +1,43 @@
+// Paths the generic BFF proxy (app/api/[...path]) may forward, mirrored from specs/api-contract.md.
+// /auth/* and /healthz are excluded: they have dedicated route handlers that manage the cookie.
+// Ids are `[\w-]+` so a segment can never hold a slash or a dot-dot.
+const ID = '[\\w-]+';
+
+type Rule = { method: 'GET' | 'POST' | 'DELETE'; path: RegExp };
+
+const RULES: Rule[] = [
+  { method: 'GET', path: /^\/me$/ },
+  { method: 'DELETE', path: /^\/me$/ },
+  { method: 'POST', path: /^\/sync$/ },
+  { method: 'GET', path: /^\/sync\/status$/ },
+  { method: 'GET', path: /^\/insights$/ },
+  { method: 'GET', path: /^\/games$/ },
+  { method: 'GET', path: new RegExp(`^/games/${ID}$`) },
+  { method: 'POST', path: new RegExp(`^/games/${ID}/explain/\\d+$`) },
+  { method: 'GET', path: /^\/ladder$/ },
+  { method: 'GET', path: /^\/goals$/ },
+  { method: 'GET', path: /^\/plan\/today$/ },
+  { method: 'GET', path: /^\/puzzles\/next$/ },
+  { method: 'GET', path: /^\/puzzles\/batch$/ },
+  { method: 'POST', path: new RegExp(`^/puzzles/${ID}/attempt$`) },
+  { method: 'POST', path: /^\/puzzles\/attempts\/bulk$/ },
+  { method: 'GET', path: /^\/drill\/next$/ },
+  { method: 'POST', path: new RegExp(`^/drill/${ID}/answer$`) },
+  { method: 'GET', path: /^\/scenarios$/ },
+  { method: 'POST', path: new RegExp(`^/scenarios/${ID}/runs$`) },
+  { method: 'POST', path: new RegExp(`^/scenario-runs/${ID}/move$`) },
+  { method: 'GET', path: /^\/openings\/repertoire$/ },
+  { method: 'GET', path: /^\/openings\/drill$/ },
+  { method: 'POST', path: new RegExp(`^/openings/drill/${ID}$`) },
+  { method: 'GET', path: /^\/openings\/deviations$/ },
+  { method: 'GET', path: /^\/lessons$/ },
+  { method: 'GET', path: new RegExp(`^/lessons/${ID}$`) },
+  { method: 'POST', path: new RegExp(`^/lessons/${ID}/complete$`) },
+  { method: 'GET', path: /^\/coach\/messages$/ },
+  { method: 'POST', path: /^\/coach\/messages$/ },
+];
+
+export function isAllowedPath(method: string, pathname: string): boolean {
+  const m = method.toUpperCase();
+  return RULES.some((r) => r.method === m && r.path.test(pathname));
+}

@@ -1,0 +1,40 @@
+{
+  "title": "Piece safety: the 3-question check",
+  "summary": "Most lost games start with one piece that nobody was watching. Three quick questions catch it.",
+  "sections": [
+    {
+      "heading": "Ask what the last move attacks",
+      "body_md": "After every move from your opponent, look at the squares and pieces that move now attacks. If a piece of yours is on one of them, act now."
+    },
+    {
+      "heading": "Check the back rank",
+      "body_md": "When the enemy king is boxed in by its own pawns, a rook on the back rank can deliver checkmate. Look for that pattern before you move.",
+      "fen": "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1"
+    },
+    {
+      "heading": "Spot the fork",
+      "body_md": "A knight can attack two pieces at once. When a knight can reach a square that hits both a king and a rook, the fork wins material.",
+      "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1"
+    }
+  ],
+  "quiz": [
+    {
+      "fen": "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1",
+      "prompt": "White to move. Find the checkmate.",
+      "solution_uci": ["d1d8"],
+      "explanation": "Rd8 checks along the back rank. The king cannot escape because its own pawns block the squares in front of it."
+    },
+    {
+      "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1",
+      "prompt": "White to move. Find the knight fork.",
+      "solution_uci": ["d5c7"],
+      "explanation": "Nc7 attacks the king on e8 and the rook on a8 at the same time, so Black cannot save both."
+    },
+    {
+      "fen": "4k3/8/8/8/3q4/8/8/3RK3 w - - 0 1",
+      "prompt": "White to move. The black queen is loose. Take it.",
+      "solution_uci": ["d1d4"],
+      "explanation": "The rook on d1 sees the undefended queen on d4 along the open file. Rxd4 wins the queen for nothing."
+    }
+  ]
+}

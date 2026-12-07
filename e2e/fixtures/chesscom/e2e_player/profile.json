@@ -1,0 +1,18 @@
+{
+  "avatar": null,
+  "player_id": 900001,
+  "@id": "https://api.chess.com/pub/player/e2e_player",
+  "url": "https://www.chess.com/member/e2e_player",
+  "name": null,
+  "username": "e2e_player",
+  "followers": 0,
+  "country": "https://api.chess.com/pub/country/XX",
+  "last_online": 1767225600,
+  "joined": 1672531200,
+  "status": "basic",
+  "is_streamer": false,
+  "verified": false,
+  "league": "Basic",
+  "streaming_platforms": [],
+  "location": ""
+}

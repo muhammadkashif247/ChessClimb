@@ -1,0 +1,6 @@
+{
+  "summary": "You played {{played_san}}, and the position got worse for you.",
+  "what_went_wrong": "The move {{played_san}} left a piece without enough cover.",
+  "better_idea": "{{best_san}} was the stronger choice here.",
+  "habit_tip": "Before you move, ask what your opponent's last move attacks."
+}

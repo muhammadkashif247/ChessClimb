@@ -1,0 +1,147 @@
+# ChessClimb local stacks.
+#   docker compose up -d db                          # dev database (cargo run / pnpm dev on the host)
+#   docker compose --profile app up -d --build       # full app in containers: api :8080, web :3000
+#   docker compose --profile test up -d --build      # E2E stack: mocks, test api/web, seeded puzzles
+#
+# Why api-test/web-test instead of an override file: `docker compose --profile test up` gives one
+# file a single command, so the test api/web are separate services (profile test) with the test env
+# written out in full. They use their own database (db-test) so E2E data never mixes with dev data.
+# Only the `app` and `test` profiles publish :8080 and :3000, so the two stacks never clash.
+# Reset the test stack with: docker compose --profile test down -v
+
+x-db: &db
+  image: postgres:16
+  environment:
+    POSTGRES_USER: chessclimb
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chessclimb-dev}
+    POSTGRES_DB: chessclimb
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U chessclimb -d chessclimb"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+x-api-db-url: &api-db-url postgres://chessclimb:${POSTGRES_PASSWORD:-chessclimb-dev}@db:5432/chessclimb
+
+services:
+  db:
+    <<: *db
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  api:
+    profiles: [app]
+    build: ./apps/api
+    image: chessclimb-api:local
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: *api-db-url
+      BIND_ADDR: 0.0.0.0:8080
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  web:
+    profiles: [app]
+    build: ./apps/web
+    environment:
+      RUST_API_URL: http://api:8080
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+  db-test:
+    <<: *db
+    profiles: [test]
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-test-data:/var/lib/postgresql/data
+
+  # Serves e2e/mock-chesscom (fixtures are mounted read-only from the host).
+  mock-chesscom:
+    profiles: [test]
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "mock-chesscom/server.mjs"]
+    volumes:
+      - ./e2e/mock-chesscom:/app/mock-chesscom:ro
+      - ./e2e/fixtures:/app/fixtures:ro
+    ports:
+      - "8090:8090"
+
+  # Serves e2e/mock-llm (OpenAI-compatible; responses come from e2e/mock-llm/responses).
+  mock-llm:
+    profiles: [test]
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "mock-llm/server.mjs"]
+    volumes:
+      - ./e2e/mock-llm:/app/mock-llm:ro
+    ports:
+      - "8091:8091"
+
+  # The only Rust build in the test profile. `seed` reuses this image (no build of its own).
+  api-test:
+    profiles: [test]
+    build: ./apps/api
+    image: chessclimb-api:local
+    environment:
+      APP_ENV: test
+      BIND_ADDR: 0.0.0.0:8080
+      DATABASE_URL: postgres://chessclimb:${POSTGRES_PASSWORD:-chessclimb-dev}@db-test:5432/chessclimb
+      ANALYSIS_DEPTH: "6"
+      BACKGROUND_DEPTH: "4"
+      CHESSCOM_BASE_URL: http://mock-chesscom:8090
+      LLM_BASE_URL_GROQ: http://mock-llm:8091/v1
+      GROQ_API_KEY: test
+      LLM_BASE_URL_OPENROUTER: http://mock-llm:8091/v1
+    depends_on:
+      db-test:
+        condition: service_healthy
+      mock-chesscom:
+        condition: service_started
+      mock-llm:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/healthz >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  # Loads e2e/fixtures/puzzles.csv once the API has run its migrations, then exits.
+  # Uses the image built by api-test (same tag) so there is no second cargo build.
+  seed:
+    profiles: [test]
+    image: chessclimb-api:local
+    command: ["sh", "-c", "import_puzzles < /fixtures/puzzles.csv"]
+    environment:
+      DATABASE_URL: postgres://chessclimb:${POSTGRES_PASSWORD:-chessclimb-dev}@db-test:5432/chessclimb
+      IMPORT_MIN_PLAYS: "0"
+    volumes:
+      - ./e2e/fixtures:/fixtures:ro
+    depends_on:
+      api-test:
+        condition: service_healthy
+    restart: "no"
+
+  web-test:
+    profiles: [test]
+    build: ./apps/web
+    environment:
+      RUST_API_URL: http://api-test:8080
+    depends_on:
+      - api-test
+    ports:
+      - "3000:3000"
+
+volumes:
+  db-data: {}
+  db-test-data: {}

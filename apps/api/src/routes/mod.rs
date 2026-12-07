@@ -1,12 +1,17 @@
 mod auth;
+mod drill;
 mod games;
 mod goals;
 mod health;
 mod insights;
 mod ladder;
 mod me;
+mod openings;
 mod plan;
+mod puzzles;
+mod scenarios;
 mod sync;
+mod test_time;
 
 use axum::{
     http::StatusCode,
@@ -43,7 +48,8 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/verify", post(auth::verify))
         .route("/auth/logout", post(auth::logout))
         .layer(rate_limit);
-    let v1 = Router::new()
+    let test_only = state.cfg.app_env == "test";
+    let mut v1 = Router::new()
         .merge(auth_routes)
         .route("/me", get(me::get).delete(me::delete))
         .route("/sync", post(sync::trigger))
@@ -53,7 +59,23 @@ pub fn router(state: AppState) -> Router {
         .route("/games/{id}", get(games::detail))
         .route("/ladder", get(ladder::get))
         .route("/goals", get(goals::get))
-        .route("/plan/today", get(plan::today));
+        .route("/plan/today", get(plan::today))
+        .route("/puzzles/next", get(puzzles::next))
+        .route("/puzzles/batch", get(puzzles::batch))
+        .route("/puzzles/attempts/bulk", post(puzzles::bulk))
+        .route("/puzzles/{id}/attempt", post(puzzles::attempt))
+        .route("/drill/next", get(drill::next))
+        .route("/drill/{id}/answer", post(drill::answer))
+        .route("/scenarios", get(scenarios::groups))
+        .route("/scenarios/{id}/runs", post(scenarios::start))
+        .route("/scenario-runs/{id}/move", post(scenarios::play))
+        .route("/openings/repertoire", get(openings::repertoire))
+        .route("/openings/drill", get(openings::drill_next))
+        .route("/openings/drill/{id}", post(openings::drill_answer))
+        .route("/openings/deviations", get(openings::deviations));
+    if test_only {
+        v1 = v1.route("/__test/time-travel", post(test_time::travel));
+    }
     Router::new()
         .route("/healthz", get(health::healthz))
         .nest("/v1", v1)

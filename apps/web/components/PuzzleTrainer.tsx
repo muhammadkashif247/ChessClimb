@@ -5,7 +5,15 @@ import { Board } from './Board';
 import { PuzzleStatus, type AttemptView } from './PuzzleStatus';
 import { ThemePicker } from './ThemePicker';
 import { clientApi } from '@/lib/client-api';
-import { flushQueue, queueAttempt, readBatch, saveBatch, takeCached } from '@/lib/offline';
+import {
+  flushQueue,
+  queueAttempt,
+  readBatch,
+  readUserId,
+  saveBatch,
+  saveUserId,
+  takeCached,
+} from '@/lib/offline';
 import {
   isUserTurn,
   playAutoMove,
@@ -20,6 +28,7 @@ import type {
   PuzzleAttemptResponse,
   PuzzleBatchResponse,
   PuzzleBulkResponse,
+  User,
 } from '@/lib/types';
 
 const BATCH_N = 10;
@@ -39,6 +48,8 @@ export function PuzzleTrainer() {
   const [streak, setStreak] = useState(0);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
+  // Owner of the offline queue: the signed-in user, or the last one confirmed on this device.
+  const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const show = useCallback((p: Puzzle) => {
@@ -89,8 +100,19 @@ export function PuzzleTrainer() {
   }, [refill]);
 
   useEffect(() => {
+    clientApi<User>('/me')
+      .then((me) => {
+        saveUserId(me.id);
+        setUserId(me.id);
+      })
+      .catch(() => setUserId(readUserId()));
+  }, []);
+
+  // Sends this user's queued attempts on load and whenever the device comes back online.
+  useEffect(() => {
+    if (!userId) return;
     const sync = () =>
-      void flushQueue((items) =>
+      void flushQueue(userId, (items) =>
         clientApi<PuzzleBulkResponse>('/puzzles/attempts/bulk', { method: 'POST', body: { items } }),
       ).then((res) => {
         if (res) setRating(res.puzzle_rating);
@@ -98,7 +120,7 @@ export function PuzzleTrainer() {
     sync();
     window.addEventListener('online', sync);
     return () => window.removeEventListener('online', sync);
-  }, []);
+  }, [userId]);
 
   // Posts the attempt, or queues it when the server cannot be reached.
   const record = useCallback(async (p: Puzzle, solved: boolean, ms: number) => {
@@ -111,10 +133,15 @@ export function PuzzleTrainer() {
       setRating(res.puzzle_rating);
       setResult({ solved, state: 'saved', delta: res.delta });
     } catch {
-      queueAttempt({ puzzle_id: p.id, solved, ms, at: new Date().toISOString() });
-      setResult({ solved, state: 'queued', delta: null });
+      if (userId) {
+        queueAttempt(userId, { puzzle_id: p.id, solved, ms, at: new Date().toISOString() });
+        setResult({ solved, state: 'queued', delta: null });
+      } else {
+        // No user is known yet, so the attempt cannot be owned by anyone. Say so instead of queueing it.
+        setResult({ solved, state: 'failed', delta: null });
+      }
     }
-  }, []);
+  }, [userId]);
 
   // Applies a solver step. When the puzzle ends, record it once.
   const commit = useCallback(

@@ -130,7 +130,8 @@ pub async fn answer(
     let (game_id, ply) = parse_id(drill_id).ok_or_else(not_found)?;
     let spot: (String, String) = sqlx::query_as(
         "select m.fen_before, g.color from move_analysis m join games g on g.id = m.game_id \
-         where g.user_id = $1 and m.game_id = $2 and m.ply = $3",
+         where g.user_id = $1 and m.game_id = $2 and m.ply = $3 and exists (select 1 from game_tags t \
+           where t.game_id = m.game_id and t.ply = m.ply and t.tag in ('hung_piece', 'opening_error'))",
     )
     .bind(user_id)
     .bind(game_id)

@@ -1,4 +1,5 @@
 import { readApiError } from './http';
+import { clearLocalData } from './local-data';
 
 // Client-side call to the BFF (/api/*). Errors carry the contract code and HTTP status.
 export class ClientApiError extends Error {
@@ -23,6 +24,8 @@ export async function clientApi<T>(path: string, options: Options = {}): Promise
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 401) {
+    // Session expired: drop this user's local data (queue, cache) before sending them to sign in again.
+    await clearLocalData();
     window.location.assign('/login');
     throw new ClientApiError(401, 'unauthorized', 'Sign in again.');
   }

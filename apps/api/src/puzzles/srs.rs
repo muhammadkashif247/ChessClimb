@@ -8,6 +8,8 @@ pub const DEFAULT_EASE: f64 = 2.5;
 const MIN_EASE: f64 = 1.3;
 /// A pass that schedules further out than this removes the item (learned).
 const LEARNED_AFTER_DAYS: f64 = 60.0;
+/// 2100-01-01 UTC.
+const LEARNED_DUE_UNIX: i64 = 4_102_444_800;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Item {
@@ -50,7 +52,8 @@ pub fn review(prev: Item, pass: bool) -> Option<Item> {
     })
 }
 
-/// Records one review of `item_id` and returns when it is next due (`None` when learned).
+/// Records one review of `item_id` and returns when it is next due (`None` when learned). A learned item
+/// stays in the table with a far-future due date, so it is never due and never counts as fresh.
 pub async fn record(
     conn: &mut PgConnection,
     user_id: Uuid,
@@ -68,16 +71,10 @@ pub async fn record(
     .fetch_optional(&mut *conn)
     .await?
     .map_or_else(Item::default, |(ease, interval, reps)| Item { ease, interval, reps });
-    let Some(next) = review(prev, pass) else {
-        sqlx::query("delete from srs_items where user_id = $1 and kind = $2 and item_id = $3")
-            .bind(user_id)
-            .bind(kind)
-            .bind(item_id)
-            .execute(&mut *conn)
-            .await?;
-        return Ok(None);
+    let (item, due) = match review(prev, pass) {
+        Some(next) => (next, Some(Utc::now() + Duration::seconds((next.interval * 86_400.0).round() as i64))),
+        None => (Item { reps: prev.reps + 1, ..prev }, None),
     };
-    let due = Utc::now() + Duration::seconds((next.interval * 86_400.0).round() as i64);
     sqlx::query(
         "insert into srs_items (user_id, kind, item_id, ease, interval_days, reps, due_at) \
          values ($1, $2, $3, $4::float4, $5::float4, $6, $7) \
@@ -87,13 +84,18 @@ pub async fn record(
     .bind(user_id)
     .bind(kind)
     .bind(item_id)
-    .bind(next.ease as f32)
-    .bind(next.interval as f32)
-    .bind(next.reps)
-    .bind(due)
+    .bind(item.ease as f32)
+    .bind(item.interval as f32)
+    .bind(item.reps)
+    .bind(due.unwrap_or_else(learned_due))
     .execute(&mut *conn)
     .await?;
-    Ok(Some(due))
+    Ok(due)
+}
+
+/// The due date of a learned item: far enough ahead that it never comes due.
+fn learned_due() -> DateTime<Utc> {
+    DateTime::from_timestamp(LEARNED_DUE_UNIX, 0).expect("constant timestamp is valid")
 }
 
 #[cfg(test)]
@@ -136,5 +138,10 @@ mod tests {
         assert_eq!(review(item, true), None);
         // A failure never learns, whatever the interval was.
         assert!(review(item, false).is_some());
+    }
+
+    #[test]
+    fn a_learned_item_is_due_far_in_the_future() {
+        assert!(learned_due() > Utc::now() + Duration::days(365 * 50));
     }
 }

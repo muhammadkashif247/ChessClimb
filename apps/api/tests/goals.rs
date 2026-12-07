@@ -258,7 +258,7 @@ async fn ladder_and_plan_match_the_contract() {
     assert_eq!(items[0], json!({"kind": "puzzles", "title": "Solve 10 puzzles", "done": 3, "target": 10, "href": "/puzzles"}));
     // The first uncompleted topic of the 400-600 band, recommended first: L1 and L2 are not topics.
     let lesson_id = items[1]["lesson_id"].as_str().expect("lesson id");
-    assert_eq!(items[1]["done"], 2, "two lessons completed today");
+    assert_eq!(items[1]["done"], 1, "two lessons completed today, capped at the target of 1");
     assert_eq!(items[1]["href"], format!("/lessons/{lesson_id}"));
     assert_eq!(items[1]["title"], topics::find(lesson_id).expect("a topic").title);
     assert_eq!(items[5]["kind"], "tutorial");
@@ -266,13 +266,13 @@ async fn ladder_and_plan_match_the_contract() {
     assert_eq!(items[5]["done"], 0);
     // Scenario 5 is the only one not passed (the run failed); the other two were passed today.
     assert_eq!(items[2]["title"], "Don't resign this: game vs bob, move 3");
-    assert_eq!(items[2]["done"], 2);
+    assert_eq!(items[2]["done"], 1, "two runs passed today, capped at the target of 1");
     assert_eq!(items[2]["href"], format!("/scenarios/run/{}", items[2]["scenario_id"].as_str().unwrap()));
     assert_eq!(items[3]["game_id"], g3.to_string());
     assert_eq!(items[3]["done"], 0);
     assert_eq!(items[3]["href"], format!("/review/{g3}"));
     assert_eq!(items[3]["title"], "Review your loss vs bob");
-    assert_eq!(items[4]["done"], 4, "four games ended today, the last-week game does not count");
+    assert_eq!(items[4]["done"], 2, "four games ended today, capped at the target of 2");
     assert_eq!(items[4]["target"], 2);
     assert_eq!(items[4]["href"], "https://www.chess.com/play/online");
 }

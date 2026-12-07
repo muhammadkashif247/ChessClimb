@@ -1,11 +1,15 @@
 import type { Puzzle, PuzzleBatchResponse, PuzzleBulkRequest } from './types';
 
-// Client-only (spec 04, offline puzzles). Keys start with `cc:` so sign-out (MeActions) clears them.
+// Client-only (spec 04, offline puzzles). Keys start with `cc:` so sign-out (lib/local-data) clears them.
 export const BATCH_KEY = 'cc:puzzles:batch';
 export const QUEUE_KEY = 'cc:puzzles:queue';
+export const USER_KEY = 'cc:user:id';
 export const BATCH_SIZE = 50;
 
 export type QueuedAttempt = PuzzleBulkRequest['items'][number];
+
+// The queue belongs to one user. A queue stored for anyone else is dropped, never sent.
+type StoredQueue = { user_id: string; items: QueuedAttempt[] };
 
 // Storage is best effort: a full or blocked localStorage just means no offline cache.
 function read<T>(key: string, fallback: T): T {
@@ -23,6 +27,14 @@ function write(key: string, value: unknown): void {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Quota exceeded or storage blocked: the app still works online.
+  }
+}
+
+function remove(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Storage blocked: nothing was written, so nothing to remove.
   }
 }
 
@@ -44,27 +56,57 @@ export function takeCached(n: number): Puzzle[] {
   return batch.items.slice(0, n);
 }
 
-export function readQueue(): QueuedAttempt[] {
-  const queue = read<QueuedAttempt[]>(QUEUE_KEY, []);
-  return Array.isArray(queue) ? queue : [];
+// Last user id the server confirmed on this device, used when offline.
+export function saveUserId(userId: string): void {
+  write(USER_KEY, userId);
 }
 
-export function queueAttempt(item: QueuedAttempt): void {
-  write(QUEUE_KEY, [...readQueue(), item]);
+export function readUserId(): string | null {
+  const id = read<unknown>(USER_KEY, null);
+  return typeof id === 'string' ? id : null;
 }
 
-// Sends every queued attempt in one call. Items leave the queue only after the send succeeds.
-// Returns the send result, or null when there was nothing to send or the send failed.
-export async function flushQueue<T>(send: (items: QueuedAttempt[]) => Promise<T>): Promise<T | null> {
-  const items = readQueue();
+// The queued attempts for this user. A queue that belongs to another user (or has no owner) is removed.
+export function readQueue(userId: string): QueuedAttempt[] {
+  const stored = read<StoredQueue | null>(QUEUE_KEY, null);
+  if (stored === null) return [];
+  if (typeof stored !== 'object' || stored.user_id !== userId || !Array.isArray(stored.items)) {
+    remove(QUEUE_KEY);
+    return [];
+  }
+  return stored.items;
+}
+
+function writeQueue(userId: string, items: QueuedAttempt[]): void {
+  if (items.length === 0) remove(QUEUE_KEY);
+  else write(QUEUE_KEY, { user_id: userId, items } satisfies StoredQueue);
+}
+
+export function queueAttempt(userId: string, item: QueuedAttempt): void {
+  writeQueue(userId, [...readQueue(userId), item]);
+}
+
+// Only one flush at a time. Mount and the `online` event can both ask, and the same attempts must not go twice.
+let flushing = false;
+
+// Sends every queued attempt for this user in one call. Items leave the queue only after the send succeeds.
+// Returns the send result, or null when nothing was sent (empty queue, a flush already running, or a failed send).
+export async function flushQueue<T>(
+  userId: string,
+  send: (items: QueuedAttempt[]) => Promise<T>,
+): Promise<T | null> {
+  if (flushing) return null;
+  const items = readQueue(userId);
   if (items.length === 0) return null;
-  let result: T;
+  flushing = true;
   try {
-    result = await send(items);
+    const result = await send(items);
+    // The server accepted exactly the sent items. Attempts queued while the send was in flight stay.
+    writeQueue(userId, readQueue(userId).slice(items.length));
+    return result;
   } catch {
     return null;
+  } finally {
+    flushing = false;
   }
-  // New attempts can only be appended while the send was in flight, so the first n are the ones sent.
-  write(QUEUE_KEY, readQueue().slice(items.length));
-  return result;
 }

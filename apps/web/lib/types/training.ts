@@ -62,7 +62,8 @@ export type DrillNextResponse = {
   id: string;
   fen: string;
   orientation: 'white' | 'black';
-  last_move_uci: string;
+  // null when the drill position has no previous move (e.g. the start of the game).
+  last_move_uci: string | null;
   question: string;
   options: { id: string; text: string }[];
 };
@@ -127,7 +128,8 @@ export type OpeningDrillResponse = {
 };
 
 export type OpeningDrillResultRequest = { passed: boolean };
-export type OpeningDrillResultResponse = { next_due_at: string };
+// null means the line is learned and will not come back.
+export type OpeningDrillResultResponse = { next_due_at: string | null };
 
 export type DeviationsResponse = {
   items: {

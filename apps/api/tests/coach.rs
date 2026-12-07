@@ -187,3 +187,30 @@ async fn a_chat_fen_survives_a_failing_engine_without_facts() {
     let sent = server.received_requests().await.unwrap();
     assert!(!String::from_utf8_lossy(&sent[0].body).contains("Position facts"), "no facts without an engine");
 }
+
+#[tokio::test]
+async fn a_reserved_chat_slot_is_taken_once_and_can_be_given_back() {
+    use api::llm::usage;
+    let server = MockServer::start().await;
+    let env = llm_env(&server, &[], 100, 1).await;
+    let uid = seed_user(&env.pool, 25, Some(500)).await;
+    let limit = 1;
+    // Five concurrent reservations for the last slot: exactly one gets it.
+    let mut tasks = Vec::new();
+    for _ in 0..5 {
+        let pool = env.pool.clone();
+        tasks.push(tokio::spawn(async move {
+            usage::reserve(&pool, uid, usage::CHAT_KIND, limit).await.unwrap().is_some()
+        }));
+    }
+    let mut taken = 0;
+    for task in tasks {
+        if task.await.unwrap() {
+            taken += 1;
+        }
+    }
+    assert_eq!(taken, 1);
+    assert_eq!(usage::reserve(&env.pool, uid, usage::CHAT_KIND, limit).await.unwrap(), None);
+    usage::release(&env.pool, uid, usage::CHAT_KIND).await.unwrap();
+    assert_eq!(usage::reserve(&env.pool, uid, usage::CHAT_KIND, limit).await.unwrap(), Some(1));
+}

@@ -79,7 +79,7 @@ pub async fn attempt(
     Path(id): Path<String>,
     Json(body): Json<AttemptBody>,
 ) -> Result<Json<attempt::Attempt>, AppError> {
-    let result = attempt::submit(&state.db, auth.id, &id, body.solved, body.ms, None)
+    let result = attempt::submit(&state.db, auth.id, &id, body.solved, body.ms)
         .await?
         .ok_or_else(|| AppError::api(StatusCode::NOT_FOUND, "not_found", "Puzzle not found."))?;
     Ok(Json(result))

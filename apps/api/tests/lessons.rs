@@ -123,11 +123,47 @@ async fn completing_a_lesson_marks_it_in_the_list() {
     let (status, _) = call(&env.app, "POST", "/v1/lessons/400-piece-safety/complete", Some(&token), Some(json!({"quiz_score": 3}))).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (status, _) = call(&env.app, "POST", "/v1/lessons/400-piece-safety/complete", Some(&token), Some(json!({"quiz_score": -1}))).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(status, StatusCode::NO_CONTENT);
 
     let (_, body) = call(&env.app, "GET", "/v1/lessons", Some(&token), None).await;
     let first = &body["items"][0];
     assert_eq!(first["id"], "400-piece-safety");
     assert_eq!(first["completed"], true);
     assert_eq!(body["items"][1]["completed"], false);
+}
+
+#[tokio::test]
+async fn a_quiz_score_is_clamped_to_the_stored_quiz_length() {
+    let server = MockServer::start().await;
+    let env = llm_env(&server, &[], 100, 30).await;
+    let uid = seed_user(&env.pool, 24, Some(500)).await;
+    let token = sign_in(&env.pool, uid).await;
+    let item = QuizItem {
+        fen: "8/8/8/8/8/8/8/K6k w - - 0 1".into(),
+        prompt: "Move".into(),
+        solution_uci: vec!["a1a2".into()],
+        explanation: String::new(),
+    };
+    let draft = LessonDraft {
+        title: "t".into(),
+        summary: "s".into(),
+        sections: Vec::new(),
+        quiz: vec![item.clone(), item],
+    };
+    sqlx::query("insert into lessons (id, band, topic, content, model) values ('400-piece-safety', '400-600', 't', $1, 'test')")
+        .bind(serde_json::to_value(&draft).unwrap())
+        .execute(&env.pool)
+        .await
+        .expect("insert lesson");
+
+    for (sent, stored) in [(9, 2), (-4, 0)] {
+        let (status, _) = call(&env.app, "POST", "/v1/lessons/400-piece-safety/complete", Some(&token), Some(json!({"quiz_score": sent}))).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        let score: i32 = sqlx::query_scalar("select quiz_score from lesson_progress where user_id = $1")
+            .bind(uid)
+            .fetch_one(&env.pool)
+            .await
+            .unwrap();
+        assert_eq!(score, stored, "sent {sent}");
+    }
 }

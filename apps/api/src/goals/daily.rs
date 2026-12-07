@@ -89,5 +89,30 @@ pub async fn today(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Vec
         ..Default::default()
     });
     items.extend(tutorial);
+    cap_done(&mut items);
     Ok(items)
+}
+
+/// `done` never shows past `target`.
+fn cap_done(items: &mut [PlanItem]) {
+    for item in items {
+        item.done = item.done.min(item.target);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn done_is_capped_at_target_for_every_item() {
+        let mut items = vec![
+            PlanItem { kind: "puzzles", title: String::new(), done: 14, target: 10, ..Default::default() },
+            PlanItem { kind: "lesson", title: String::new(), done: 3, target: 1, ..Default::default() },
+            PlanItem { kind: "play", title: String::new(), done: 1, target: 2, ..Default::default() },
+        ];
+        cap_done(&mut items);
+        let done: Vec<i64> = items.iter().map(|i| i.done).collect();
+        assert_eq!(done, vec![10, 1, 1]);
+    }
 }

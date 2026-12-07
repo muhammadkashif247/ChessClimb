@@ -4,7 +4,7 @@ import { isUserTurn } from '@/lib/puzzle-solve';
 
 export type AttemptView = {
   solved: boolean;
-  state: 'saving' | 'saved' | 'queued';
+  state: 'saving' | 'saved' | 'queued' | 'failed';
   delta: number | null;
 };
 
@@ -29,9 +29,11 @@ function turnMessage(puzzle: Puzzle, solve: Solve): string {
 function attemptText(result: AttemptView): string {
   if (result.state === 'saving') return 'Saving your attempt…';
   if (result.state === 'queued') return 'Saved on this device. It will sync when you are back online.';
+  if (result.state === 'failed') return 'This attempt could not be saved.';
   if (result.delta === null) return '';
-  const sign = result.delta >= 0 ? '+' : '';
-  return `Puzzle rating change: ${sign}${result.delta}`;
+  const delta = Math.round(result.delta);
+  const sign = delta >= 0 ? '+' : '';
+  return `Puzzle rating change: ${sign}${delta}`;
 }
 
 // Everything under the board: whose move it is, the result, rating, streak and Next.
@@ -62,7 +64,7 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
         </a>
       )}
       <p className="text-sm text-subtle tabular-nums">
-        Puzzle rating: {rating ?? '—'} · Streak: {streak}
+        Puzzle rating: {rating === null ? '—' : Math.round(rating)} · Streak: {streak}
         {offline && ' · Offline: using saved puzzles'}
       </p>
       <button type="button" className="btn btn-primary w-fit" onClick={onNext} disabled={!finished || loading}>

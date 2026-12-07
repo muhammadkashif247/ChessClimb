@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { Board } from './Board';
 import { clientApi } from '@/lib/client-api';
 import { applyUci, uciToSan } from '@/lib/chess';
 import { formatEval } from '@/lib/format';
+import { nextUnpassed } from '@/lib/next-scenario';
 import { objectiveLabel } from '@/lib/training-labels';
-import type { ScenarioMoveResponse, ScenarioRunResponse } from '@/lib/types';
+import type { ScenarioItem, ScenarioMoveResponse, ScenarioRunResponse, ScenariosResponse } from '@/lib/types';
 
 type Turn = { you: string; engine: string | null };
 type Phase = 'idle' | 'starting' | 'active' | 'busy' | 'ended' | 'error';
@@ -95,7 +97,7 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
       <section className="card flex flex-col gap-4" aria-live="polite">
         <p className="rounded-lg bg-canvas p-3 font-semibold">Objective: {objectiveLabel(run.objective)}</p>
         {phase === 'ended' && last ? (
-          <EndScreen last={last} onRetry={() => void start()} />
+          <EndScreen scenarioId={scenarioId} last={last} onRetry={() => void start()} />
         ) : (
           <>
             <p>
@@ -119,7 +121,24 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
   );
 }
 
-function EndScreen({ last, onRetry }: { last: ScenarioMoveResponse; onRetry: () => void }) {
+function EndScreen({
+  scenarioId,
+  last,
+  onRetry,
+}: {
+  scenarioId: string;
+  last: ScenarioMoveResponse;
+  onRetry: () => void;
+}) {
+  const [next, setNext] = useState<ScenarioItem | null>(null);
+
+  // The next unpassed scenario comes from the list, so the link goes to a real one or is left out.
+  useEffect(() => {
+    clientApi<ScenariosResponse>('/scenarios')
+      .then((data) => setNext(nextUnpassed(data, scenarioId)))
+      .catch(() => setNext(null));
+  }, [scenarioId]);
+
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xl font-bold">{last.status === 'passed' ? 'Passed' : 'Not passed'}</p>
@@ -141,9 +160,19 @@ function EndScreen({ last, onRetry }: { last: ScenarioMoveResponse; onRetry: () 
           </p>
         </div>
       )}
-      <button type="button" className="btn btn-primary w-fit" onClick={onRetry}>
-        Try again
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="btn btn-primary w-fit" onClick={onRetry}>
+          Try again
+        </button>
+        {next && (
+          <Link href={`/scenarios/run/${next.id}`} className="btn w-fit">
+            Next scenario
+          </Link>
+        )}
+        <Link href="/scenarios" className="btn w-fit">
+          All scenarios
+        </Link>
+      </div>
     </div>
   );
 }

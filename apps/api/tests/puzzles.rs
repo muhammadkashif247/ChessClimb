@@ -197,3 +197,104 @@ fn ids(body: &Value) -> Vec<String> {
         .map(|items| items.iter().filter_map(|i| i["id"].as_str().map(str::to_string)).collect())
         .unwrap_or_default()
 }
+
+#[tokio::test]
+async fn replayed_offline_attempts_move_the_rating_once() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 710_004, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, user, "replay-token").await;
+    seed::lichess_puzzles(&t.pool, 12, 1000).await;
+    let at = chrono::Utc::now() - chrono::Duration::hours(2);
+    let item = json!({"puzzle_id": "lp-11", "solved": true, "ms": 3000, "at": at.to_rfc3339()});
+
+    // The same item twice in one call, then again in a second call: one attempt, one rating change.
+    let (status, body) = call(&t.app, "POST", "/v1/puzzles/attempts/bulk", Some(&token), Some(json!({"items": [item, item]}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["puzzle_rating"].as_f64(), Some(1016.0));
+    let (status, body) = call(&t.app, "POST", "/v1/puzzles/attempts/bulk", Some(&token), Some(json!({"items": [item]}))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["puzzle_rating"].as_f64(), Some(1016.0));
+    let attempts: i64 = sqlx::query_scalar("select count(*) from puzzle_attempts where user_id = $1")
+        .bind(user)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert_eq!(attempts, 1);
+}
+
+#[tokio::test]
+async fn bulk_times_are_clamped_to_the_last_thirty_days_and_ms_to_zero() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 710_007, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, user, "clamp-token").await;
+    seed::lichess_puzzles(&t.pool, 12, 1000).await;
+    let old = chrono::Utc::now() - chrono::Duration::days(90);
+    let future = chrono::Utc::now() + chrono::Duration::days(3);
+    let (status, body) = call(
+        &t.app,
+        "POST",
+        "/v1/puzzles/attempts/bulk",
+        Some(&token),
+        Some(json!({"items": [
+            {"puzzle_id": "lp-1", "solved": false, "ms": -5, "at": old.to_rfc3339()},
+            {"puzzle_id": "lp-2", "solved": false, "ms": 100, "at": future.to_rfc3339()}
+        ]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let rows: Vec<(String, i32, chrono::DateTime<chrono::Utc>)> =
+        sqlx::query_as("select puzzle_id, ms, created_at from puzzle_attempts where user_id = $1 order by puzzle_id")
+            .bind(user)
+            .fetch_all(&t.pool)
+            .await
+            .unwrap();
+    let now = chrono::Utc::now();
+    assert_eq!(rows[0].0, "lp-1");
+    assert_eq!(rows[0].1, 0);
+    assert!(rows[0].2 >= now - chrono::Duration::days(30) - chrono::Duration::minutes(1) && rows[0].2 < now - chrono::Duration::days(29));
+    assert_eq!(rows[1].0, "lp-2");
+    assert!(rows[1].2 <= now);
+}
+
+#[tokio::test]
+async fn a_learned_puzzle_stays_queued_but_is_never_due() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 710_005, Some(1000)).await;
+    let mut conn = t.pool.acquire().await.unwrap();
+    // Six straight passes push the interval past 60 days: the item is learned on the sixth.
+    let mut last = None;
+    for _ in 0..6 {
+        last = api::puzzles::srs::record(&mut conn, user, "puzzle", "lp-x", true).await.unwrap();
+    }
+    assert_eq!(last, None);
+    let (due, due_now): (chrono::DateTime<chrono::Utc>, bool) =
+        sqlx::query_as("select due_at, due_at <= now() from srs_items where user_id = $1 and item_id = 'lp-x'")
+            .bind(user)
+            .fetch_one(&t.pool)
+            .await
+            .expect("the learned row is kept");
+    assert!(due > chrono::Utc::now() + chrono::Duration::days(365 * 50));
+    assert!(!due_now);
+}
+
+#[tokio::test]
+async fn drill_answers_only_for_the_owners_tagged_moves() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 710_006, Some(1000)).await;
+    let other = seed::user(&t.pool, 710_008, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, user, "drill-owner-token").await;
+    let other_token = seed::sign_in(&t.pool, other, "drill-other-token").await;
+    let game = seed::game(&t.pool, user, "white", "loss", "checkmated", &["e2e4", "e7e5"], 2).await;
+    let mate = seed::Ply { ply: 2, fen: MATE_FEN, best: "d1d8", pv: &["Rd8#"], label: "blunder", before: 60.0, after: 5.0 };
+    seed::analysis(&t.pool, game, mate).await;
+    let body = json!({"option_id": "x", "move_uci": "d1d8"});
+    let uri = format!("/v1/drill/{game}:2/answer");
+
+    // Analysed but not a drill candidate (no hung_piece or opening_error tag): not found.
+    let (status, _) = call(&t.app, "POST", &uri, Some(&token), Some(body.clone())).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    // A tagged position of another user is not found either.
+    seed::tag(&t.pool, game, "hung_piece", 2).await;
+    let (status, _) = call(&t.app, "POST", &uri, Some(&other_token), Some(body)).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

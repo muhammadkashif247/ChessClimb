@@ -77,6 +77,21 @@ pub async fn start(state: &AppState, user_id: Uuid, scenario_id: Uuid) -> Result
     })
 }
 
+/// Stores the moves after one turn, but only if the run is still active and holds `expected` moves.
+/// Returns false when another turn got there first. Only the winning turn may end the run.
+pub async fn claim(db: &PgPool, run_id: Uuid, expected: usize, moves: &[String]) -> Result<bool, AppError> {
+    let rows = sqlx::query(
+        "update scenario_runs set moves_uci = $2 where id = $1 and status = 'active' and cardinality(moves_uci) = $3",
+    )
+    .bind(run_id)
+    .bind(moves)
+    .bind(expected as i32)
+    .execute(db)
+    .await?
+    .rows_affected();
+    Ok(rows == 1)
+}
+
 /// The ladder's target rung, else the rung above the user's game rating, else 500.
 async fn ladder_target(db: &PgPool, user_id: Uuid) -> Result<i32, AppError> {
     let target: Option<i32> = sqlx::query_scalar("select target_rating from ladder where user_id = $1")
@@ -119,11 +134,9 @@ pub async fn play(state: &AppState, user_id: Uuid, run_id: Uuid, uci: &str) -> R
         moves.push(best.clone());
         reply = Some((best, engine_san));
     }
-    sqlx::query("update scenario_runs set moves_uci = $2 where id = $1")
-        .bind(run_id)
-        .bind(&moves)
-        .execute(db)
-        .await?;
+    if !claim(db, run_id, run.moves_uci.len(), &moves).await? {
+        return Err(AppError::api(StatusCode::CONFLICT, "stale_run", "The run changed. Reload and try again."));
+    }
 
     let ended = pos.is_game_over() || user_moves >= MOVES_LIMIT;
     let verdict = if ended {

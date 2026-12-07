@@ -152,3 +152,31 @@ async fn a_run_plays_to_the_end_against_the_engine() {
     assert_eq!(stored.0, last["status"].as_str().unwrap());
     assert_eq!(stored.1.map(i64::from), last["final_cp"].as_i64());
 }
+
+#[tokio::test]
+async fn only_one_of_two_concurrent_moves_claims_the_turn() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 720_001, Some(1000)).await;
+    let game = seed::game(&t.pool, user, "white", "loss", "checkmated", &["e2e4", "e7e5"], 2).await;
+    let scenario_id = scenario(&t, user, game, 2, MATE_FEN, "missed_win", "win").await;
+    let run_id: Uuid = sqlx::query_scalar(
+        "insert into scenario_runs (scenario_id, user_id, fen, engine_skill) values ($1, $2, $3, 5) returning id",
+    )
+    .bind(scenario_id)
+    .bind(user)
+    .bind(MATE_FEN)
+    .fetch_one(&t.pool)
+    .await
+    .unwrap();
+
+    let moves = vec!["d1d8".to_string()];
+    let (a, b) = tokio::join!(
+        api::scenarios::run::claim(&t.pool, run_id, 0, &moves),
+        api::scenarios::run::claim(&t.pool, run_id, 0, &moves),
+    );
+    let wins = [a.unwrap(), b.unwrap()].iter().filter(|won| **won).count();
+    assert_eq!(wins, 1, "exactly one turn may claim the run");
+    // Once the run has ended, no turn can claim it again.
+    sqlx::query("update scenario_runs set status = 'passed' where id = $1").bind(run_id).execute(&t.pool).await.unwrap();
+    assert!(!api::scenarios::run::claim(&t.pool, run_id, 1, &moves).await.unwrap());
+}

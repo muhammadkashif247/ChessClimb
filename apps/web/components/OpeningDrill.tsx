@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Board } from './Board';
 import { clientApi } from '@/lib/client-api';
 import { applySan, applyUci, uciToSan } from '@/lib/chess';
-import { formatDate } from '@/lib/format';
+import { reviewText } from '@/lib/drill-review';
 import type { OpeningDrillResponse, OpeningDrillResultResponse } from '@/lib/types';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -26,12 +26,13 @@ export function OpeningDrill() {
   const [lastMove, setLastMove] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [expected, setExpected] = useState<string | null>(null);
-  const [nextDue, setNextDue] = useState<string | null>(null);
+  // Null until the result is saved; the server then says when the line is due again (null = learned).
+  const [review, setReview] = useState<OpeningDrillResultResponse | null>(null);
 
   async function start() {
     setPhase('loading');
     setExpected(null);
-    setNextDue(null);
+    setReview(null);
     try {
       const res = await clientApi<OpeningDrillResponse>('/openings/drill');
       setLine(res);
@@ -52,9 +53,9 @@ export function OpeningDrill() {
         method: 'POST',
         body: { passed },
       });
-      setNextDue(res.next_due_at);
+      setReview(res);
     } catch {
-      setNextDue(null);
+      setReview(null);
     }
     setPhase(passed ? 'passed' : 'wrong');
   }, []);
@@ -130,11 +131,11 @@ export function OpeningDrill() {
             <p className="font-semibold">You play {side}.</p>
             {phase === 'playing' && <p>Play your move. Your opponent moves on their own.</p>}
             {phase === 'saving' && <p role="status">Saving…</p>}
-            {phase === 'passed' && <p>Line passed. {nextDue && `Next review: ${formatDate(nextDue)}.`}</p>}
+            {phase === 'passed' && <p>Line passed. {review && reviewText(review.next_due_at)}</p>}
             {phase === 'wrong' && (
               <p>
                 Not this time. The move was <span className="font-semibold">{expected}</span>.
-                {nextDue && ` Next review: ${formatDate(nextDue)}.`}
+                {review && ` ${reviewText(review.next_due_at)}`}
               </p>
             )}
             {(phase === 'passed' || phase === 'wrong') && (

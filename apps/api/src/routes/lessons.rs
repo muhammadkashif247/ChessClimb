@@ -46,9 +46,8 @@ pub async fn complete(
     if topics::find(&id).is_none() {
         return Err(not_found());
     }
-    if body.quiz_score < 0 {
-        return Err(AppError::api(StatusCode::BAD_REQUEST, "invalid_score", "quiz_score must be 0 or more."));
-    }
-    store::complete(&state.db, auth.id, &id, body.quiz_score).await?;
+    let quiz_len = store::content(&state.db, &id).await?.map_or(0, |draft| draft.quiz.len());
+    let score = body.quiz_score.clamp(0, i32::try_from(quiz_len).unwrap_or(i32::MAX));
+    store::complete(&state.db, auth.id, &id, score).await?;
     Ok(StatusCode::NO_CONTENT)
 }

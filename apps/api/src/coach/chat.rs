@@ -62,11 +62,7 @@ pub async fn send(state: &AppState, user_id: Uuid, content: &str, fen: Option<&s
     }
     let used = usage::read(&state.db, user_id, usage::CHAT_KIND).await?;
     if used >= state.cfg.coach_daily_limit {
-        return Err(AppError::api(
-            StatusCode::TOO_MANY_REQUESTS,
-            "coach_limit",
-            "You have used today's coach messages. Try again tomorrow.",
-        ));
+        return Err(limit_reached());
     }
     let prof = profile::load(&state.db, user_id).await?;
     let context = chat_context::text(&state.db, user_id, &prof).await?;
@@ -88,15 +84,21 @@ pub async fn send(state: &AppState, user_id: Uuid, content: &str, fen: Option<&s
     };
     msgs.push(Message::new("user", question));
 
+    let Some(used) = usage::reserve(&state.db, user_id, usage::CHAT_KIND, state.cfg.coach_daily_limit).await? else {
+        return Err(limit_reached());
+    };
     let reply = match state.llm.text(&msgs, REPLY_TOKENS).await {
         Ok(reply) => reply,
-        Err(LlmError::Db(err)) => return Err(err.into()),
-        Err(_) => {
-            return Err(AppError::api(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "coach_unavailable",
-                "The coach is resting. Try again in a few minutes.",
-            ))
+        Err(err) => {
+            usage::release(&state.db, user_id, usage::CHAT_KIND).await?;
+            return Err(match err {
+                LlmError::Db(err) => err.into(),
+                _ => AppError::api(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "coach_unavailable",
+                    "The coach is resting. Try again in a few minutes.",
+                ),
+            });
         }
     };
     sqlx::query(
@@ -107,11 +109,18 @@ pub async fn send(state: &AppState, user_id: Uuid, content: &str, fen: Option<&s
     .bind(&reply)
     .execute(&state.db)
     .await?;
-    let used = usage::bump(&state.db, user_id, usage::CHAT_KIND).await?;
     Ok(Reply {
         reply,
         remaining_today: remaining(state, used),
     })
+}
+
+fn limit_reached() -> AppError {
+    AppError::api(
+        StatusCode::TOO_MANY_REQUESTS,
+        "coach_limit",
+        "You have used today's coach messages. Try again tomorrow.",
+    )
 }
 
 fn remaining(state: &AppState, used: i64) -> i64 {

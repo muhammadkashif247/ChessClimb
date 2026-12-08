@@ -1,5 +1,7 @@
 import { WEAKNESS_LABELS } from '@/lib/labels';
 import type { Weakness, WeaknessKey, WeaknessMetrics } from '@/lib/types';
+import type { Progress } from '@/lib/types/progress';
+import { TREND_METRIC, trendFor, type Direction, type Trend } from '@/lib/weakness-trend';
 
 type Item = Weakness['top'][number];
 type Row = { metric: keyof WeaknessMetrics; label: string; format: (value: number) => string };
@@ -28,17 +30,49 @@ const ROWS: Record<WeaknessKey, Row[]> = {
   transfer: [{ metric: 'puzzle_gap', label: 'Puzzle rating above game rating', format: points }],
 };
 
-type CardProps = { item: Item; metrics: WeaknessMetrics; lead?: boolean };
+// Trend metrics that have no row above (early_resign_rate) are rates, so they use percent.
+function formatterFor(key: WeaknessKey): (value: number) => string {
+  const metric = TREND_METRIC[key];
+  const row = ROWS[key].find((r) => r.metric === metric);
+  return row ? row.format : percent;
+}
 
-export function WeaknessCard({ item, metrics, lead = false }: CardProps) {
-  const title = WEAKNESS_LABELS[item.key];
+const PILL: Record<Direction, { text: string; icon: string; className: string }> = {
+  improving: { text: 'Improving', icon: '▲', className: 'bg-accent-soft text-accent' },
+  holding: { text: 'Holding', icon: '–', className: 'bg-surface-2 text-subtle' },
+  worse: { text: 'Worse', icon: '▼', className: 'bg-danger-soft text-danger-edge' },
+};
+
+function TrendLine({ trend, format }: { trend: Trend; format: (v: number) => string }) {
+  const pill = PILL[trend.direction];
   return (
-    <article className="card flex flex-col gap-4">
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold ${pill.className}`}>
+        <span aria-hidden="true">{pill.icon}</span>
+        {pill.text}
+      </span>
+      {trend.previous !== null && (
+        <span className="text-subtle tabular-nums">
+          was {format(trend.previous)} → now {format(trend.recent)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+type CardProps = { item: Item; metrics: WeaknessMetrics; lead?: boolean; progress?: Progress | null };
+
+export function WeaknessCard({ item, metrics, lead = false, progress = null }: CardProps) {
+  const title = WEAKNESS_LABELS[item.key];
+  const trend = progress ? trendFor(item.key, progress) : null;
+  return (
+    <article className="card flex flex-col gap-4 rounded-2xl">
       <header className="flex flex-col gap-1">
-        {lead && <p className="text-overline text-gold uppercase">Biggest leak</p>}
+        {lead && <p className="text-overline text-gold-ink uppercase">Biggest leak</p>}
         <h3 className="text-lg font-semibold">{title}</h3>
         <p className="text-subtle">{capitalise(item.evidence)}</p>
       </header>
+      {trend && <TrendLine trend={trend} format={formatterFor(item.key)} />}
       <dl className="grid grid-cols-2 gap-3 text-sm">
         {(ROWS[item.key] ?? []).map((row) => (
           <div key={row.metric} className="flex flex-col">

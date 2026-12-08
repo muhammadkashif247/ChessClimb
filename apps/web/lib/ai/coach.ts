@@ -3,6 +3,7 @@
 import type { CoachContext } from '@/lib/types';
 import { chat } from './client';
 import { appendChat, loadChat } from './chat-history';
+import { actionsInstruction } from './actions';
 import { coachSystem } from './prompts';
 
 const HISTORY_SENT = 6;
@@ -38,7 +39,7 @@ export async function sendCoachMessage(ctx: CoachContext, text: string, engine?:
   const reply = (
     await chat({
       messages: [
-        { role: 'system', content: coachSystem(ctx.band, contextText(ctx)) },
+        { role: 'system', content: `${coachSystem(ctx.band, contextText(ctx))}\n\n${actionsInstruction()}` },
         ...history,
         { role: 'user', content: question },
       ],

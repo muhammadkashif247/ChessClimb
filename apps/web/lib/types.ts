@@ -6,3 +6,4 @@ export * from './types/insights';
 export * from './types/training';
 export * from './types/scenarios';
 export * from './types/learn';
+export * from './types/progress';

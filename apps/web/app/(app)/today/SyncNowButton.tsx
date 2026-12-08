@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { runSync, useSyncProgress } from '@/lib/runner/sync';
 
-export function SyncNowButton() {
+// Primary by default. The ghost variant is the small secondary button under the Today hero.
+export function SyncNowButton({ variant = 'primary' }: { variant?: 'primary' | 'ghost' }) {
   const router = useRouter();
   const { running, state, error } = useSyncProgress();
   const [finished, setFinished] = useState(false);
@@ -38,7 +39,12 @@ export function SyncNowButton() {
 
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" className="btn btn-primary w-fit" disabled={running} onClick={syncNow}>
+      <button
+        type="button"
+        className={`btn w-fit ${variant === 'primary' ? 'btn-primary' : 'btn-ghost'}`}
+        disabled={running}
+        onClick={syncNow}
+      >
         {running ? 'Syncing…' : 'Sync now'}
       </button>
       <p role="status" aria-live="polite" className="text-subtle">

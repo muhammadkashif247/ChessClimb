@@ -317,7 +317,7 @@ async fn random_window_selection_returns_distinct_puzzles_and_skips_recent_attem
 
     // The random pivot sometimes runs out above it and wraps round, so repeat to cover both paths.
     for _ in 0..30 {
-        let (puzzles, _) = select::pick(&t.pool, user, 10, None).await.unwrap();
+        let (puzzles, _) = select::pick(&t.pool, user, 10, None, false).await.unwrap();
         let mut ids: Vec<&str> = puzzles.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids.len(), 10, "{ids:?}");
         ids.sort_unstable();

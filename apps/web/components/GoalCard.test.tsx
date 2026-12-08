@@ -28,4 +28,9 @@ describe('GoalCard', () => {
     expect(screen.getByText('5 of 5')).toBeInTheDocument();
     expect(screen.getByText('Done')).toBeInTheDocument();
   });
+
+  it('never shows more than the target, even when progress is over it', () => {
+    render(<GoalCard goal={{ ...base, progress: 99, target: 10, status: 'active' }} />);
+    expect(screen.getByText('10 of 10')).toBeInTheDocument();
+  });
 });

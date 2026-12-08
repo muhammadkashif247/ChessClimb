@@ -51,11 +51,12 @@ Conventions:
 | GET | `/ladder` 🔒 | `{time_class, rating, target, start_rating, started_at, rungs:[{rating, state:'passed'\|'current'\|'next'}]}` (passed + current + the next 15) |
 | GET | `/goals` 🔒 | `{week_start, goals:[{id, kind, title, progress, target, status}]}` |
 | GET | `/plan/today` 🔒 | `{items: PlanItem[]}` (spec 05) |
+| GET | `/progress` 🔒 | `{analysed_games, trends, streak, xp, since_start, mistakes_due, last_active_at}` (spec 11). Goal `progress` in `/goals` is clamped to `target`. |
 
 ## Puzzles and drill
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/puzzles/next?n=10&theme=` 🔒 (`theme` is a Lichess puzzle theme name, e.g. `fork`, `mateIn1`, `hangingPiece`) | `{items: Puzzle[], puzzle_rating}` |
+| GET | `/puzzles/next?n=10&theme=&source=` 🔒 (`theme` is a Lichess puzzle theme name, e.g. `fork`, `mateIn1`, `hangingPiece`; `source=own` returns only own puzzles, due first; spec 11) | `{items: Puzzle[], puzzle_rating}` |
 | GET | `/puzzles/batch?n=50` 🔒 | same, for offline |
 | POST | `/puzzles/{id}/attempt` 🔒 | `{solved, ms}` → `{puzzle_rating, delta}` |
 | POST | `/puzzles/attempts/bulk` 🔒 | `{items:[{puzzle_id, solved, ms, at}]}` → `{puzzle_rating}` |

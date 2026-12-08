@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AiError, chat, testKey } from './client';
+import { AiError, chat, listModels, testKey } from './client';
 import { saveSettings } from './settings';
 
 const KEY = 'gsk_secret_test_key_123';
@@ -163,5 +163,73 @@ describe('fetch privacy options', () => {
     const calls = mockFetch(reply(200, '{"data":[]}'));
     await testKey();
     expect(calls[0].init).toMatchObject(privacy);
+  });
+});
+
+describe('listModels', () => {
+  const OPENROUTER = 'https://openrouter.ai/api/v1';
+
+  it('returns sorted chat model ids and drops speech, guard, embed and TTS models', async () => {
+    mockFetch(
+      reply(
+        200,
+        JSON.stringify({
+          data: [
+            { id: 'llama-3.3-70b' },
+            { id: 'whisper-large-v3' },
+            { id: 'llama-guard-4' },
+            { id: 'text-embedding-3' },
+            { id: 'playai-tts' },
+            { id: 'canopylabs/orpheus-v1' },
+            { id: 'distil-whisper-large-v3-en' },
+            { id: 'gpt-oss-20b' },
+          ],
+        }),
+      ),
+    );
+    await expect(listModels()).resolves.toEqual(['gpt-oss-20b', 'llama-3.3-70b']);
+  });
+
+  it('keeps only :free ids for OpenRouter', async () => {
+    window.localStorage.clear();
+    saveSettings({ provider: 'openrouter', key: KEY, model: '' });
+    const calls = mockFetch(
+      reply(200, JSON.stringify({ data: [{ id: 'z/paid' }, { id: 'openai/gpt-oss-20b:free' }, { id: 'a/free:free' }] })),
+    );
+    await expect(listModels()).resolves.toEqual(['a/free:free', 'openai/gpt-oss-20b:free']);
+    expect(calls[0].url).toBe(`${OPENROUTER}/models`);
+  });
+
+  it('returns an empty list when the body is not the expected shape', async () => {
+    mockFetch(reply(200, '{"object":"list"}'));
+    await expect(listModels()).resolves.toEqual([]);
+  });
+
+  it('sends the key only in the Authorization header, with the privacy options', async () => {
+    const calls = mockFetch(reply(200, '{"data":[{"id":"m1"}]}'));
+    await listModels();
+    expect(calls[0].url).not.toContain(KEY);
+    expect(calls[0].init.body).toBeUndefined();
+    expect(calls[0].init.headers).toEqual({ Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' });
+    expect(calls[0].init).toMatchObject({
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+      cache: 'no-store',
+    });
+  });
+
+  it('throws no_key without a request when no settings are saved', async () => {
+    window.localStorage.clear();
+    const calls = mockFetch();
+    await expect(listModels()).rejects.toMatchObject({ code: 'no_key' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('throws http with the status when the provider answers an error', async () => {
+    mockFetch(reply(403, `forbidden ${KEY}`));
+    const err = await listModels().catch((e: unknown) => e);
+    expect(err).toMatchObject({ code: 'http', status: 403 });
+    expect(String((err as Error).message)).not.toContain(KEY);
   });
 });

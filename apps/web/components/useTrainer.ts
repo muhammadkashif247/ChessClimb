@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { clientApi } from '@/lib/client-api';
+import { queueAttempt, readBatch, saveBatch, takeCached } from '@/lib/offline';
+import {
+  isUserTurn,
+  playAutoMove,
+  playUserMove,
+  solutionSan,
+  startSolve,
+  type Solve,
+} from '@/lib/puzzle-solve';
+import type { Puzzle, PuzzleAttemptResponse, PuzzleBatchResponse } from '@/lib/types';
+import type { AttemptView } from './PuzzleStatus';
+import { useAttemptSync } from './useAttemptSync';
+
+export const BATCH_N = 10;
+// Pause before the lichess setup move and the opponent's reply, so the user can see the last move.
+const REPLY_DELAY_MS = 600;
+
+// "Fix your mistakes": own puzzles only, a fixed set, then onFinish instead of refilling.
+export type TrainerSession = {
+  source: 'own';
+  size: number;
+  emptyText: string;
+  onPuzzleEnd: (puzzle: Puzzle, solved: boolean) => void;
+  onFinish: () => void;
+  renderAfter: (puzzle: Puzzle, solved: boolean) => ReactNode;
+};
+
+// All puzzle-trainer state and effects. The component only renders what this returns.
+export function useTrainer(session?: TrainerSession) {
+  const size = session?.size ?? BATCH_N;
+  const source = session?.source;
+  const emptyText = session?.emptyText ?? 'No puzzles yet. Sync and analyse more games.';
+  const [theme, setTheme] = useState('');
+  const [queue, setQueue] = useState<Puzzle[]>([]);
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
+  const [solve, setSolve] = useState<Solve>({ fen: '', next: 0, status: 'failed' });
+  const [startedAt, setStartedAt] = useState(0);
+  const [solution, setSolution] = useState<string[]>([]);
+  const [result, setResult] = useState<AttemptView | null>(null);
+  const [rating, setRating] = useState<number | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const show = useCallback((p: Puzzle) => {
+    setPuzzle(p);
+    setSolve(startSolve(p));
+    setStartedAt(Date.now());
+    setSolution([]);
+    setResult(null);
+  }, []);
+
+  // Online: the server picks the set. Offline (or the server is down): the saved batch. Sessions never use it.
+  const refill = useCallback(
+    async (pickedTheme: string) => {
+      setLoading(true);
+      setError(null);
+      const params = new URLSearchParams({ n: String(size) });
+      if (source) params.set('source', source);
+      if (pickedTheme) params.set('theme', pickedTheme);
+      let items: Puzzle[];
+      try {
+        const res = await clientApi<PuzzleBatchResponse>(`/puzzles/next?${params}`);
+        setRating(res.puzzle_rating);
+        setOffline(false);
+        items = res.items;
+      } catch (err) {
+        items = source ? [] : takeCached(BATCH_N);
+        if (items.length === 0) {
+          setError(err instanceof Error ? err.message : 'Puzzles could not load.');
+          setLoading(false);
+          return;
+        }
+        setRating(readBatch()?.puzzle_rating ?? null);
+        setOffline(true);
+      }
+      const [first, ...rest] = items;
+      setQueue(rest);
+      if (first) show(first);
+      else setError(emptyText);
+      setLoading(false);
+    },
+    [show, size, source, emptyText],
+  );
+
+  useEffect(() => {
+    void refill('');
+    // Keep the offline cache fresh while online. Failure just leaves the old cache in place.
+    clientApi<PuzzleBatchResponse>('/puzzles/batch?n=50')
+      .then(saveBatch)
+      .catch(() => undefined);
+  }, [refill]);
+
+  const userId = useAttemptSync(setRating);
+
+  // Posts the attempt, or queues it when the server cannot be reached.
+  const record = useCallback(
+    async (p: Puzzle, solved: boolean, ms: number) => {
+      setResult({ solved, state: 'saving', delta: null });
+      try {
+        const res = await clientApi<PuzzleAttemptResponse>(`/puzzles/${encodeURIComponent(p.id)}/attempt`, {
+          method: 'POST',
+          body: { solved, ms },
+        });
+        setRating(res.puzzle_rating);
+        setResult({ solved, state: 'saved', delta: res.delta });
+      } catch {
+        if (userId) {
+          queueAttempt(userId, { puzzle_id: p.id, solved, ms, at: new Date().toISOString() });
+          setResult({ solved, state: 'queued', delta: null });
+        } else {
+          // No user is known yet, so the attempt cannot be owned by anyone. Say so instead of queueing it.
+          setResult({ solved, state: 'failed', delta: null });
+        }
+      }
+    },
+    [userId],
+  );
+
+  // Applies a solver step. When the puzzle ends, record it once.
+  const commit = useCallback(
+    (next: Solve) => {
+      setSolve(next);
+      if (!puzzle || next.status === 'playing') return;
+      const solved = next.status === 'solved';
+      setStreak((s) => (solved ? s + 1 : 0));
+      setSolution(solved ? [] : solutionSan(puzzle));
+      session?.onPuzzleEnd(puzzle, solved);
+      void record(puzzle, solved, Date.now() - startedAt);
+    },
+    [puzzle, startedAt, record, session],
+  );
+
+  // The lichess setup move and the opponent's replies play themselves after a short pause.
+  useEffect(() => {
+    if (!puzzle || solve.status !== 'playing' || isUserTurn(puzzle, solve)) return;
+    const timer = window.setTimeout(() => commit(playAutoMove(puzzle, solve)), REPLY_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [puzzle, solve, commit]);
+
+  function onUserMove(uci: string): boolean {
+    if (!puzzle || solve.status !== 'playing' || !isUserTurn(puzzle, solve)) return false;
+    const next = playUserMove(puzzle, solve, uci);
+    commit(next);
+    return next.status !== 'failed';
+  }
+
+  function onNext() {
+    const [first, ...rest] = queue;
+    if (first) {
+      setQueue(rest);
+      show(first);
+    } else if (session) {
+      session.onFinish();
+    } else {
+      void refill(theme);
+    }
+  }
+
+  function onTheme(value: string) {
+    setTheme(value);
+    setPuzzle(null);
+    void refill(value);
+  }
+
+  return {
+    theme,
+    puzzle,
+    solve,
+    solution,
+    result,
+    rating,
+    streak,
+    loading,
+    offline,
+    error,
+    nextLabel: session && queue.length === 0 ? 'See results' : undefined,
+    retry: () => void refill(theme),
+    onUserMove,
+    onNext,
+    onTheme,
+  };
+}

@@ -12,6 +12,7 @@ mod lessons;
 mod me;
 mod openings;
 mod plan;
+mod progress;
 mod puzzles;
 mod scenarios;
 mod sync;
@@ -63,6 +64,7 @@ pub fn router(state: AppState) -> Router {
         .route("/ladder", get(ladder::get))
         .route("/goals", get(goals::get))
         .route("/plan/today", get(plan::today))
+        .route("/progress", get(progress::get))
         .route("/lessons", get(lessons::list))
         .route(
             "/lessons/{id}",

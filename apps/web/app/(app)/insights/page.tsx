@@ -5,6 +5,7 @@ import { WeaknessCard } from '@/components/WeaknessCard';
 import { api } from '@/lib/api';
 import { loadOrNull } from '@/lib/load';
 import type { InsightsResponse } from '@/lib/types';
+import type { Progress } from '@/lib/types/progress';
 import { ClockHabits } from './ClockHabits';
 import { LossMethods } from './LossMethods';
 import { OpeningsTable } from './OpeningsTable';
@@ -21,7 +22,10 @@ function Panel({ id, title, children }: { id: string; title: string; children: R
 }
 
 export default async function InsightsPage() {
-  const insights = await loadOrNull(api<InsightsResponse>('/insights'));
+  const [insights, progress] = await Promise.all([
+    loadOrNull(api<InsightsResponse>('/insights')),
+    loadOrNull(api<Progress>('/progress')),
+  ]);
 
   if (!insights) {
     return (
@@ -65,7 +69,13 @@ export default async function InsightsPage() {
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
                 {weakness.top.map((item, index) => (
-                  <WeaknessCard key={item.key} item={item} metrics={weakness.metrics} lead={index === 0} />
+                  <WeaknessCard
+                    key={item.key}
+                    item={item}
+                    metrics={weakness.metrics}
+                    lead={index === 0}
+                    progress={progress}
+                  />
                 ))}
               </div>
             )}

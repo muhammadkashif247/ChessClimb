@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AiError, testKey } from '@/lib/ai/client';
+import { AiError, listModels } from '@/lib/ai/client';
 import { PROVIDERS, getSettings, removeSettings, saveSettings, type AiSettings, type Provider } from '@/lib/ai/settings';
 
 function describe(err: unknown, label: string): string {
@@ -19,6 +19,8 @@ export default function AiSettingsPage() {
   const [hasKey, setHasKey] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Tagged with its provider so a late reply for a previous provider is never shown.
+  const [models, setModels] = useState<{ provider: Provider; ids: string[] } | null>(null);
 
   useEffect(() => {
     const saved = getSettings();
@@ -27,6 +29,14 @@ export default function AiSettingsPage() {
     setKey(saved.key);
     setModel(saved.model);
     setHasKey(true);
+    listModels(saved)
+      .then((ids) => {
+        setModels({ provider: saved.provider, ids });
+        setMessage(`Key works. ${ids.length} models available.`);
+      })
+      .catch(() => {
+        // Listing is optional: the Model text input stays.
+      });
   }, []);
 
   const label = PROVIDERS[provider].label;
@@ -35,6 +45,10 @@ export default function AiSettingsPage() {
     key: key.trim(),
     model: model.trim() || PROVIDERS[provider].defaultModel,
   });
+  const selectedModel = model.trim() || PROVIDERS[provider].defaultModel;
+  const list = models?.provider === provider ? models.ids : null;
+  // A saved model the provider does not list still shows, as the first option.
+  const options = list && !list.includes(selectedModel) ? [selectedModel, ...list] : list;
 
   function save() {
     if (!key.trim()) {
@@ -54,8 +68,9 @@ export default function AiSettingsPage() {
     setBusy(true);
     setMessage(null);
     try {
-      await testKey(current());
-      setMessage('Key works.');
+      const ids = await listModels(current());
+      setModels({ provider, ids });
+      setMessage(`Key works. ${ids.length} models available.`);
     } catch (err) {
       setMessage(describe(err, label));
     } finally {
@@ -67,6 +82,7 @@ export default function AiSettingsPage() {
     removeSettings();
     setKey('');
     setModel('');
+    setModels(null);
     setHasKey(false);
     setMessage('Key removed from this device.');
   }
@@ -97,6 +113,7 @@ export default function AiSettingsPage() {
               setProvider(next);
               setKey('');
               setModel(PROVIDERS[next].defaultModel);
+              setModels(null);
               setMessage(null);
             }}
             className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
@@ -125,17 +142,32 @@ export default function AiSettingsPage() {
 
         <label className="flex flex-col gap-1 font-semibold">
           Model
-          <input
-            name="ai-model"
-            type="text"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder={PROVIDERS[provider].defaultModel}
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
-          />
+          {options ? (
+            <select
+              name="ai-model"
+              value={selectedModel}
+              onChange={(e) => setModel(e.target.value)}
+              className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+            >
+              {options.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name="ai-model"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={PROVIDERS[provider].defaultModel}
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+            />
+          )}
         </label>
 
         <div className="flex flex-wrap gap-3">

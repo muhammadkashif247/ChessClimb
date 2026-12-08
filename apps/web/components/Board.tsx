@@ -18,11 +18,11 @@ type Props = {
 
 type Pending = { from: string; to: string; pieces: PromotionPiece[] };
 
-const LIGHT = '#eedfc4';
-const DARK = '#b08862';
-const LAST_MOVE = { backgroundColor: 'rgba(246, 230, 110, 0.55)' };
+const LIGHT = '#f3e7d3';
+const DARK = '#7fa88a';
+const LAST_MOVE = { backgroundColor: 'rgb(255 194 51 / 0.45)' };
 const TARGET = { background: 'radial-gradient(circle, rgba(0,0,0,0.28) 22%, transparent 24%)' };
-const SELECTED = { backgroundColor: 'rgba(20, 85, 30, 0.45)' };
+const SELECTED = { backgroundColor: 'rgb(34 197 94 / 0.35)' };
 
 export function Board({ fen, orientation = 'white', onMove, lastMove, arrows }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export function Board({ fen, orientation = 'white', onMove, lastMove, arrows }: 
   const boardArrows: Arrow[] = (arrows ?? []).map((a) => ({
     startSquare: a.from,
     endSquare: a.to,
-    color: a.color ?? 'rgba(240, 180, 60, 0.9)',
+    color: a.color ?? 'rgb(255 194 51 / 0.9)',
   }));
 
   return (
@@ -85,6 +85,7 @@ export function Board({ fen, orientation = 'white', onMove, lastMove, arrows }: 
       <Chessboard
         options={{
           id: 'chessclimb-board',
+          animationDurationInMs: 180,
           position: placement,
           boardOrientation: orientation,
           lightSquareStyle: { backgroundColor: LIGHT },

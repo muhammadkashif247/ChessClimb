@@ -2,6 +2,8 @@ import type { Puzzle } from '@/lib/types';
 import type { Solve } from '@/lib/puzzle-solve';
 import { isChessComUrl } from '@/lib/chesscom-url';
 import { isUserTurn } from '@/lib/puzzle-solve';
+import { CountUp } from './CountUp';
+import { SanChips } from './mistakes/SanChips';
 
 export type AttemptView = {
   solved: boolean;
@@ -18,11 +20,13 @@ type Props = {
   solution: string[];
   offline: boolean;
   loading: boolean;
+  nextLabel?: string;
   onNext: () => void;
 };
 
+// Only the wrong-move sentence lives here; "Solved!" is the banner, so the text is never duplicated.
 function turnMessage(puzzle: Puzzle, solve: Solve): string {
-  if (solve.status === 'solved') return 'Solved!';
+  if (solve.status === 'solved') return '';
   if (solve.status === 'failed') return 'Not this time. The solution is below.';
   return isUserTurn(puzzle, solve) ? 'Your move.' : 'Opponent is moving…';
 }
@@ -37,23 +41,51 @@ function attemptText(result: AttemptView): string {
   return `Puzzle rating change: ${sign}${delta}`;
 }
 
+function Icon({ d }: { d: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+
+const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+const CROSS = 'M6 6l12 12M18 6L6 18';
+
 // Everything under the board: whose move it is, the result, rating, streak and Next.
-export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, offline, loading, onNext }: Props) {
+export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, offline, loading, nextLabel, onNext }: Props) {
   const finished = solve.status !== 'playing';
+  const delta = result?.state === 'saved' ? result.delta : null;
+  const message = turnMessage(puzzle, solve);
   return (
     <section aria-labelledby="puzzle-status-title" className="card flex flex-col gap-3">
       <h2 id="puzzle-status-title" className="sr-only">
         Puzzle status
       </h2>
-      <p className="text-lg font-semibold" aria-live="polite">
-        {turnMessage(puzzle, solve)}
-      </p>
-      {result && <p className="text-subtle">{attemptText(result)}</p>}
-      {solve.status === 'failed' && solution.length > 0 && (
-        <p>
-          <span className="font-semibold">Solution:</span> {solution.join(' ')}
+      {solve.status === 'solved' && (
+        <div role="status" className="animate-rise flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-4 py-3 text-accent">
+          <Icon d={CHECK} />
+          <span className="text-lg font-bold">Solved!</span>
+          {delta !== null && delta > 0 && (
+            <span className="animate-pop inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold tabular-nums text-accent-ink">
+              ▲ +<CountUp to={Math.round(delta)} />
+            </span>
+          )}
+        </div>
+      )}
+      {solve.status === 'failed' && (
+        <div role="status" className="animate-rise flex items-center gap-3 rounded-xl bg-danger-soft px-4 py-3 text-danger-edge">
+          <Icon d={CROSS} />
+          <span className="text-lg font-bold">Missed it</span>
+        </div>
+      )}
+      {message && (
+        <p className="text-lg font-semibold" aria-live="polite">
+          {message}
         </p>
       )}
+      {result && <p className="text-subtle">{attemptText(result)}</p>}
+      {solve.status === 'failed' && solution.length > 0 && <SanChips moves={solution} />}
       {puzzle.source === 'own' && puzzle.game_url && !isChessComUrl(puzzle.game_url) && (
         <p className="text-subtle">From your game</p>
       )}
@@ -68,11 +100,16 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
         </a>
       )}
       <p className="text-sm text-subtle tabular-nums">
-        Puzzle rating: {rating === null ? '—' : Math.round(rating)} · Streak: {streak}
+        Puzzle rating: {rating === null ? '—' : Math.round(rating)}
+        {streak > 0 && (
+          <span className="ml-2 inline-flex rounded-full bg-surface-3 px-2 py-0.5 font-semibold text-ink">
+            {streak} in a row
+          </span>
+        )}
         {offline && ' · Offline: using saved puzzles'}
       </p>
-      <button type="button" className="btn btn-primary w-fit" onClick={onNext} disabled={!finished || loading}>
-        Next puzzle
+      <button type="button" className="btn btn-primary w-full sm:w-fit" onClick={onNext} disabled={!finished || loading}>
+        {nextLabel ?? 'Next puzzle'}
       </button>
     </section>
   );

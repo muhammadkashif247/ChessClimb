@@ -61,9 +61,9 @@ export function VerifyForm() {
   if (verification === null) {
     return (
       <>
-        <h1 className="text-2xl font-bold">This verification is gone</h1>
+        <h1 className="text-h1">This verification is gone</h1>
         <p className="text-subtle">It expired or was opened in a new tab. Start again with your username.</p>
-        <Link href="/login" className="btn btn-primary">
+        <Link href="/login" className="btn btn-primary w-full">
           Start again
         </Link>
       </>
@@ -74,14 +74,14 @@ export function VerifyForm() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Prove it is your account</h1>
+      <h1 className="text-h1">Prove it is your account</h1>
       <p className="text-subtle">
         Code expires at {new Date(verification.expires_at).toLocaleTimeString()}.
       </p>
 
       <div className="card flex flex-col gap-3">
         <p className="text-sm text-subtle">Your code</p>
-        <code className="rounded-lg bg-canvas px-3 py-2 text-lg font-semibold break-all">
+        <code className="rounded-md bg-surface-3 px-3 py-2 text-lg font-extrabold break-all">
           {verification.code}
         </code>
         <button type="button" className="btn" onClick={() => copyCode(verification.code)}>
@@ -95,7 +95,7 @@ export function VerifyForm() {
       <ol className="list-decimal space-y-2 pl-5">
         <li>
           Open{' '}
-          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer" className="underline">
+          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-accent underline">
             your chess.com profile settings
           </a>
           .
@@ -105,18 +105,18 @@ export function VerifyForm() {
       </ol>
 
       {errorText && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="font-bold text-danger">
           {errorText}
         </p>
       )}
       {error?.code === 'expired' ? (
-        <Link href="/login" className="btn btn-primary">
+        <Link href="/login" className="btn btn-primary w-full">
           Start again
         </Link>
       ) : (
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary w-full"
           disabled={busy}
           onClick={() => onVerify(verification)}
         >

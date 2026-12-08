@@ -2,20 +2,19 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { validateFen } from 'chess.js';
+import { Bubble } from './CoachBubble';
 import { NoKeyNotice } from './NoKeyNotice';
 import { coachFacts } from './train-engine';
 import { clientApi } from '@/lib/client-api';
 import { AiError } from '@/lib/ai/client';
+import { parseActions } from '@/lib/ai/actions';
 import { sendCoachMessage, type EngineFacts } from '@/lib/ai/coach';
+import { suggestChips, templateAnswer, type Chip, type ChipAnswer } from '@/lib/ai/chips';
 import { loadChat, type ChatTurn } from '@/lib/ai/chat-history';
 import { getSettings } from '@/lib/ai/settings';
 import type { CoachContext } from '@/lib/types';
 
-const SUGGESTIONS = [
-  'Why do I keep losing pieces?',
-  'What should I work on this week?',
-  'How can I stop resigning too early?',
-];
+type Built = { question: string; answer: ChipAnswer };
 
 function errorText(err: unknown): string {
   if (err instanceof RangeError) return 'Your message must be 1 to 2000 characters.';
@@ -30,12 +29,14 @@ function errorText(err: unknown): string {
   return 'The coach could not answer right now. Try again.';
 }
 
-// Chat with the coach using the user's own key. Facts come from /coach/context and, optionally, the engine.
-export function ChatBox() {
+// Chat with the coach using the user's own key. Facts come from the server-loaded context (or /coach/context)
+// and, optionally, the engine. Without a key the chips answer from templates only.
+export function ChatBox({ context = null }: { context?: CoachContext | null }) {
   const [hasKey, setHasKey] = useState<boolean | null>(null);
-  const [ctx, setCtx] = useState<CoachContext | null>(null);
+  const [ctx, setCtx] = useState<CoachContext | null>(context);
   const [ctxFailed, setCtxFailed] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [built, setBuilt] = useState<Built[]>([]);
   const [draft, setDraft] = useState('');
   const [fen, setFen] = useState('');
   const [sending, setSending] = useState(false);
@@ -53,8 +54,8 @@ export function ChatBox() {
     const keyed = getSettings() !== null;
     setHasKey(keyed);
     setTurns(loadChat());
-    if (keyed) loadContext();
-  }, [loadContext]);
+    if (keyed && !context) loadContext();
+  }, [context, loadContext]);
 
   async function send(text: string) {
     const content = text.trim();
@@ -79,8 +80,49 @@ export function ChatBox() {
     }
   }
 
+  function tapChip(chip: Chip) {
+    if (!ctx) return;
+    if (hasKey) void send(chip.question);
+    else setBuilt((b) => [...b, { question: chip.question, answer: templateAnswer(chip.id, ctx) }]);
+  }
+
+  const chipRow = ctx && (
+    <div role="group" aria-label="Suggested questions" className="flex flex-wrap gap-2">
+      {suggestChips(ctx).map((c) => (
+        <button key={c.id} type="button" className="btn text-sm" onClick={() => tapChip(c)} disabled={sending}>
+          {c.question}
+        </button>
+      ))}
+    </div>
+  );
+  const builtBubbles = built.flatMap((b, i) => [
+    <Bubble key={`q${i}`} mine label="You" text={b.question} />,
+    <Bubble
+      key={`a${i}`}
+      mine={false}
+      label="Coach"
+      note="Built from your stats"
+      text={b.answer.text}
+      actions={b.answer.actions}
+    />,
+  ]);
+
   if (hasKey === null) return <p role="status" className="text-subtle">Loading the coach…</p>;
-  if (!hasKey) return <NoKeyNotice reason="The coach needs your AI key." />;
+  if (!hasKey) {
+    return (
+      <div className="flex flex-col gap-4">
+        <NoKeyNotice reason="The coach needs your AI key." />
+        {ctx && (
+          <>
+            <ol aria-label="Conversation" className="flex flex-col gap-3">
+              {builtBubbles}
+            </ol>
+            {chipRow}
+          </>
+        )}
+      </div>
+    );
+  }
   if (ctxFailed) {
     return (
       <section role="alert" className="card flex flex-col gap-3">
@@ -96,16 +138,20 @@ export function ChatBox() {
   return (
     <div className="flex flex-col gap-4">
       <ol aria-label="Conversation" aria-live="polite" className="flex flex-col gap-3">
-        {turns.length === 0 && <li className="text-subtle">Ask a question to start.</li>}
-        {turns.map((m, i) => (
-          <li
-            key={i}
-            className={`card max-w-[90%] whitespace-pre-wrap ${m.role === 'user' ? 'self-end' : 'self-start'}`}
-          >
-            <span className="mb-1 block text-xs font-semibold text-subtle">{m.role === 'user' ? 'You' : 'Coach'}</span>
-            {m.content}
-          </li>
-        ))}
+        {turns.length === 0 && built.length === 0 && <li className="text-subtle">Ask a question to start.</li>}
+        {turns.map((m, i) => {
+          const parsed = m.role === 'user' ? { text: m.content, actions: [] } : parseActions(m.content);
+          return (
+            <Bubble
+              key={i}
+              mine={m.role === 'user'}
+              label={m.role === 'user' ? 'You' : 'Coach'}
+              text={parsed.text}
+              actions={parsed.actions}
+            />
+          );
+        })}
+        {builtBubbles}
       </ol>
 
       {sending && <p role="status" className="text-subtle">The coach is thinking…</p>}
@@ -115,13 +161,7 @@ export function ChatBox() {
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {SUGGESTIONS.map((s) => (
-          <button key={s} type="button" className="btn text-sm" onClick={() => void send(s)} disabled={sending}>
-            {s}
-          </button>
-        ))}
-      </div>
+      {chipRow}
 
       <form
         className="flex flex-col gap-3"

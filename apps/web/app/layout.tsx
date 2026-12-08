@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import { Nunito } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { InstallButton } from '@/components/InstallButton';
 import { SwRegister } from '@/components/SwRegister';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], display: 'swap', variable: '--font-space-grotesk' });
+const nunito = Nunito({ subsets: ['latin'], display: 'swap', variable: '--font-nunito' });
 
 export const metadata: Metadata = {
   title: { default: 'ChessClimb', template: '%s · ChessClimb' },
@@ -16,17 +15,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0e1116' },
-    { media: '(prefers-color-scheme: light)', color: '#f6f5f1' },
-  ],
+  themeColor: '#FFF8EE',
   width: 'device-width',
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en" className={nunito.variable}>
       <body className="min-h-dvh antialiased">
         {children}
         <InstallButton />

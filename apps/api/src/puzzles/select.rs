@@ -10,11 +10,17 @@ use super::model::{Puzzle, COLUMNS};
 /// Lichess puzzles are taken within this many rating points of the user's puzzle rating.
 const RATING_WINDOW: i32 = 150;
 
-/// Picks `n` puzzles. Returns them with the user's current puzzle rating.
-pub async fn pick(db: &PgPool, user_id: Uuid, n: usize, theme: Option<&str>) -> Result<(Vec<Puzzle>, f32)> {
+/// Picks `n` puzzles. Returns them with the user's current puzzle rating. `own_only` (`source=own`) returns
+/// only own puzzles: due first, then never tried, most recent game first.
+pub async fn pick(db: &PgPool, user_id: Uuid, n: usize, theme: Option<&str>, own_only: bool) -> Result<(Vec<Puzzle>, f32)> {
     let (rating, themes) = rating_and_themes(db, user_id, theme).await?;
-    let mut out = due(db, user_id, n / 2).await?;
-    out.extend(own(db, user_id, n * 3 / 10, &taken(&out)).await?);
+    if own_only {
+        let mut out = due(db, user_id, n, true).await?;
+        out.extend(own(db, user_id, n.saturating_sub(out.len()), &taken(&out), true).await?);
+        return Ok((out, rating));
+    }
+    let mut out = due(db, user_id, n / 2, false).await?;
+    out.extend(own(db, user_id, n * 3 / 10, &taken(&out), false).await?);
     let center = rating.round() as i32;
     let range = (center - RATING_WINDOW, center + RATING_WINDOW);
     if !themes.is_empty() {
@@ -46,28 +52,31 @@ fn taken(puzzles: &[Puzzle]) -> Vec<String> {
     puzzles.iter().map(|p| p.id.clone()).collect()
 }
 
-/// Due SRS puzzles, soonest first.
-async fn due(db: &PgPool, user_id: Uuid, limit: usize) -> Result<Vec<Puzzle>> {
+/// Due SRS puzzles, soonest first. `own_only` keeps just the user's own puzzles.
+async fn due(db: &PgPool, user_id: Uuid, limit: usize, own_only: bool) -> Result<Vec<Puzzle>> {
     let sql = format!(
         "select {COLUMNS} from srs_items s join puzzles p on p.id = s.item_id \
          left join games g on g.id = p.game_id \
-         where s.user_id = $1 and s.kind = 'puzzle' and s.due_at <= now() order by s.due_at limit $2"
+         where s.user_id = $1 and s.kind = 'puzzle' and s.due_at <= now() \
+         and (not $3 or p.source = 'own') order by s.due_at limit $2"
     );
     let rows = sqlx::query_as::<_, Puzzle>(&sql)
         .bind(user_id)
         .bind(limit as i64)
+        .bind(own_only)
         .fetch_all(db)
         .await?;
     Ok(rows)
 }
 
-/// Own puzzles the user has never attempted, in random order.
-async fn own(db: &PgPool, user_id: Uuid, limit: usize, exclude: &[String]) -> Result<Vec<Puzzle>> {
+/// Own puzzles the user has never attempted: in random order, or newest game first when `newest`.
+async fn own(db: &PgPool, user_id: Uuid, limit: usize, exclude: &[String], newest: bool) -> Result<Vec<Puzzle>> {
+    let order = if newest { "g.end_time desc nulls last, p.id" } else { "random()" };
     let sql = format!(
         "select {COLUMNS} from puzzles p left join games g on g.id = p.game_id \
          where p.user_id = $1 and p.source = 'own' and not (p.id = any($2)) \
          and not exists (select 1 from puzzle_attempts a where a.user_id = $1 and a.puzzle_id = p.id) \
-         order by random() limit $3"
+         order by {order} limit $3"
     );
     let rows = sqlx::query_as::<_, Puzzle>(&sql)
         .bind(user_id)

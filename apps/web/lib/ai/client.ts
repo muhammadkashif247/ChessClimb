@@ -1,7 +1,7 @@
 // Browser-only provider call (spec 09 BYOK). Plain fetch straight to the provider: the key goes only in
 // the Authorization header, never in the URL, a log or any ChessClimb request.
 import { firstJsonObject } from './json';
-import { baseUrlFor, getSettings, type AiSettings } from './settings';
+import { baseUrlFor, getSettings, type AiSettings, type Provider } from './settings';
 
 export type AiErrorCode = 'no_key' | 'timeout' | 'http' | 'network' | 'empty' | 'bad_response';
 
@@ -95,8 +95,28 @@ export async function chat({ messages, maxTokens, schema }: ChatOptions): Promis
   }
 }
 
-/** Checks the key with GET {base}/models. Resolves on success, throws AiError otherwise. */
-export async function testKey(settings: AiSettings | null = getSettings()): Promise<void> {
+// Non-chat models (speech, moderation, embeddings, TTS) are not offered as the coach's model.
+const NON_CHAT = /whisper|tts|guard|embed|playai|orpheus/i;
+
+function modelIds(text: string, provider: Provider): string[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const list = (data as { data?: unknown } | null)?.data;
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((m) => (m as { id?: unknown } | null)?.id)
+    .filter((id): id is string => typeof id === 'string')
+    .filter((id) => !NON_CHAT.test(id))
+    .filter((id) => provider !== 'openrouter' || id.endsWith(':free'))
+    .sort();
+}
+
+/** Lists the chat model ids for this key via GET {base}/models, sorted. Throws AiError otherwise. */
+export async function listModels(settings: AiSettings | null = getSettings()): Promise<string[]> {
   if (!settings) throw new AiError('no_key');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -111,6 +131,7 @@ export async function testKey(settings: AiSettings | null = getSettings()): Prom
       cache: 'no-store',
     });
     if (!res.ok) throw new AiError('http', res.status);
+    return modelIds(await res.text(), settings.provider);
   } catch (err) {
     if (err instanceof AiError) throw err;
     if (isAbort(err)) throw new AiError('timeout');
@@ -118,4 +139,9 @@ export async function testKey(settings: AiSettings | null = getSettings()): Prom
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Checks the key. Resolves on success, throws AiError otherwise. */
+export async function testKey(settings: AiSettings | null = getSettings()): Promise<void> {
+  await listModels(settings);
 }

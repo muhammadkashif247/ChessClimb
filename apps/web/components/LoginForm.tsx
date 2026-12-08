@@ -38,7 +38,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label htmlFor="username" className="font-semibold">
+      <label htmlFor="username" className="font-extrabold">
         chess.com username
       </label>
       <input
@@ -51,10 +51,10 @@ export function LoginForm() {
         spellCheck={false}
         value={username}
         onChange={(e) => setUsername(e.target.value)}
-        className="min-h-11 rounded-xl border border-line bg-surface px-3 text-ink"
+        className="min-h-12 rounded-md border-2 border-line-strong bg-surface px-3 text-lg text-ink"
       />
       {error && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="font-bold text-danger">
           {error}
         </p>
       )}

@@ -22,7 +22,7 @@ export function isActive(item: Item, pathname: string): boolean {
 const svgProps = {
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 1.75,
+  strokeWidth: 2,
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
 } as const;
@@ -76,7 +76,7 @@ export function NavBar() {
     <>
       <nav
         aria-label="Main tabs"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="grid grid-cols-5">
           {NAV_ITEMS.map((item) => {
@@ -86,17 +86,15 @@ export function NavBar() {
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors ${
-                    active ? 'text-ink' : 'text-subtle'
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-extrabold transition-colors ${
+                    active ? 'text-accent' : 'text-faint'
                   }`}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-full bg-accent"
-                    />
-                  )}
-                  <Icon label={item.label} size={22} />
+                  <span
+                    className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? 'bg-accent-soft' : ''}`}
+                  >
+                    <Icon label={item.label} size={26} />
+                  </span>
                   {item.label}
                 </Link>
               </li>
@@ -105,8 +103,8 @@ export function NavBar() {
         </ul>
       </nav>
 
-      <aside className="fixed inset-y-0 left-0 hidden w-56 border-r border-line bg-surface p-5 lg:block">
-        <p className="mb-6 font-display text-xl font-bold tracking-tight">ChessClimb</p>
+      <aside className="fixed inset-y-0 left-0 hidden w-56 border-r-2 border-line bg-surface p-5 lg:block">
+        <p className="mb-6 px-3 font-display text-2xl font-black text-accent">ChessClimb</p>
         <nav aria-label="Sidebar">
           <ul className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
@@ -116,17 +114,11 @@ export function NavBar() {
                   <Link
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative flex h-10 items-center gap-3 rounded-lg px-3 font-semibold transition-colors ${
-                      active ? 'bg-surface-2 text-ink' : 'text-subtle hover:bg-surface-2 hover:text-ink'
+                    className={`flex h-12 items-center gap-3 rounded-md px-3 font-extrabold transition-colors ${
+                      active ? 'bg-accent-soft text-accent' : 'text-subtle hover:bg-surface-2 hover:text-ink'
                     }`}
                   >
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-full bg-accent"
-                      />
-                    )}
-                    <Icon label={item.label} size={20} />
+                    <Icon label={item.label} size={22} />
                     {item.label}
                   </Link>
                 </li>

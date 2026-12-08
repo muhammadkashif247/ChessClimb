@@ -19,6 +19,8 @@ const MAX_BULK: usize = 200;
 pub struct NextQuery {
     pub n: Option<usize>,
     pub theme: Option<String>,
+    /// `own` returns only the user's own puzzles (spec 11).
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -49,8 +51,14 @@ pub struct BulkResult {
     pub puzzle_rating: f32,
 }
 
-async fn set(state: &AppState, user_id: uuid::Uuid, n: usize, theme: Option<&str>) -> Result<Json<PuzzleSet>, AppError> {
-    let (items, puzzle_rating) = select::pick(&state.db, user_id, n, theme).await?;
+async fn set(
+    state: &AppState,
+    user_id: uuid::Uuid,
+    n: usize,
+    theme: Option<&str>,
+    own_only: bool,
+) -> Result<Json<PuzzleSet>, AppError> {
+    let (items, puzzle_rating) = select::pick(&state.db, user_id, n, theme, own_only).await?;
     Ok(Json(PuzzleSet { items, puzzle_rating }))
 }
 
@@ -60,7 +68,8 @@ pub async fn next(
     auth: AuthUser,
     Query(q): Query<NextQuery>,
 ) -> Result<Json<PuzzleSet>, AppError> {
-    set(&state, auth.id, q.n.unwrap_or(10).clamp(1, 50), q.theme.as_deref()).await
+    let own_only = q.source.as_deref() == Some("own");
+    set(&state, auth.id, q.n.unwrap_or(10).clamp(1, 50), q.theme.as_deref(), own_only).await
 }
 
 /// `GET /v1/puzzles/batch?n=50`, for offline play.
@@ -69,7 +78,7 @@ pub async fn batch(
     auth: AuthUser,
     Query(q): Query<BatchQuery>,
 ) -> Result<Json<PuzzleSet>, AppError> {
-    set(&state, auth.id, q.n.unwrap_or(50).clamp(1, 50), None).await
+    set(&state, auth.id, q.n.unwrap_or(50).clamp(1, 50), None, false).await
 }
 
 /// `POST /v1/puzzles/{id}/attempt`. Another user's own puzzle is a 404.

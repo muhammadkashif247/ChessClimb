@@ -136,7 +136,7 @@ pub async fn recompute(db: &PgPool, user_id: Uuid, week_start: NaiveDate) -> Res
             id: row.id,
             kind: row.kind,
             title: row.title,
-            progress,
+            progress: progress.min(row.target),
             target: row.target,
             status: status.to_string(),
         });

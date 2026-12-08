@@ -90,11 +90,9 @@ export async function drainAnalysis(deps: AnalysisDeps): Promise<void> {
         bad.set(item.game_id, failCount(item.game_id) + 1);
         continue;
       }
-      if (item.kind === 'deep') {
-        deepDone += 1;
-        deepRemaining = Math.max(0, deepRemaining - 1);
-        deps.report({ deepDone, deepRemaining });
-      }
+      deepDone += 1;
+      deepRemaining = Math.max(0, deepRemaining - 1);
+      deps.report({ deepDone, deepRemaining });
     }
   }
 }

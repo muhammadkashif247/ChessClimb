@@ -3,6 +3,7 @@ import { isAllowedPath } from './bff-allowlist';
 
 describe('isAllowedPath', () => {
   const allowed: [string, string][] = [
+    ['POST', '/auth/device-code'],
     ['GET', '/me'],
     ['DELETE', '/me'],
     ['POST', '/sync/step'],

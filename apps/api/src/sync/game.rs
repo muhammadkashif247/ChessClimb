@@ -25,7 +25,6 @@ pub struct NewGame {
     pub my_result_code: String,
     pub opp_result_code: String,
     pub opening: Option<String>,
-    pub pgn: String,
     pub moves_uci: Vec<String>,
     pub my_clocks: Vec<f32>,
     pub my_times: Vec<f32>,
@@ -91,7 +90,6 @@ pub fn build(username: &str, g: &MonthGame) -> Result<NewGame> {
         my_result_code: me.result.clone(),
         opp_result_code: opp.result.clone(),
         opening: opening_name(g.eco.as_deref()),
-        pgn: pgn_text,
         moves_uci: parsed.moves_uci,
         my_clocks,
         my_times,
@@ -108,12 +106,12 @@ pub async fn insert_many(conn: &mut PgConnection, user_id: Uuid, games: &[NewGam
     }
     sqlx::query(
         "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, \
-         color, my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, opening, pgn, \
+         color, my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, opening, \
          moves_uci, my_clocks, my_times, ply_count, analysis_status) \
          select $1::uuid, g.* from jsonb_to_recordset($2::jsonb) as g(chesscom_uuid text, url text, \
          time_class text, time_control text, rules text, rated bool, end_time timestamptz, color text, \
          my_rating int, opp_rating int, opp_username text, result text, my_result_code text, \
-         opp_result_code text, opening text, pgn text, moves_uci text[], my_clocks real[], my_times real[], \
+         opp_result_code text, opening text, moves_uci text[], my_clocks real[], my_times real[], \
          ply_count int, analysis_status text) \
          on conflict (user_id, chesscom_uuid) do nothing",
     )

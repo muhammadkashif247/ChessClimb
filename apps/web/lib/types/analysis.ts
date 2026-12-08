@@ -8,7 +8,6 @@ export type AnalysisQueueItem = {
   start_fen: string;
   moves_uci: string[];
   ply_count: number;
-  kind: 'deep' | 'background';
   nodes: number;
 };
 
@@ -16,7 +15,6 @@ export type AnalysisQueueItem = {
 export type AnalysisQueue = {
   items: AnalysisQueueItem[];
   deep_remaining: number;
-  background_remaining: number;
 };
 
 // POST /analysis/{game_id}: evals.length must be ply_count + 1.

@@ -33,7 +33,7 @@ struct TaggedRow {
 #[derive(Debug, sqlx::FromRow)]
 struct ResignRow {
     game_id: Uuid,
-    moves_uci: Vec<String>,
+    moves_uci: Option<Vec<String>>,
     end_time: DateTime<Utc>,
 }
 
@@ -50,11 +50,12 @@ fn mapping(tag: &str) -> Option<(&'static str, &'static str)> {
 /// The final position of an early-resigned game. The user resigns on their own move, so the fen is the
 /// position where the game stopped.
 fn resign_moment(row: &ResignRow) -> Option<Moment> {
-    let positions = replay(&row.moves_uci).ok()?;
+    let moves = row.moves_uci.as_ref()?;
+    let positions = replay(moves).ok()?;
     let last = positions.last()?;
     Some(Moment {
         game_id: row.game_id,
-        ply: row.moves_uci.len() as i32,
+        ply: moves.len() as i32,
         fen: fen_of(last),
         start_cp: None,
         theme: "dont_resign",
@@ -154,7 +155,7 @@ mod tests {
     fn a_resigned_game_is_held_at_its_final_position() {
         let row = ResignRow {
             game_id: Uuid::nil(),
-            moves_uci: vec!["e2e4".into(), "e7e5".into()],
+            moves_uci: Some(vec!["e2e4".into(), "e7e5".into()]),
             end_time: Utc::now(),
         };
         let m = resign_moment(&row).unwrap();

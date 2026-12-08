@@ -50,8 +50,10 @@ button.
 
 ## Puzzles (`puzzles/`)
 - **Lichess import (`bin/import_puzzles`):**
-  - `zstd -dc lichess_db_puzzle.csv.zst | import_puzzles`
-  - Keep rows with 400 ≤ Rating ≤ 2400, Popularity ≥ 80, NbPlays ≥ 300. Cap at 600k rows. COPY into
+  - `curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | import_puzzles`
+  - Keep rows with 400 ≤ Rating ≤ 2400, Popularity ≥ 80, NbPlays ≥ 300. Band cap: at most
+    `IMPORT_PER_BAND` (default 5000) rows per 100-point band (20 bands, so ~100k rows). Stop reading
+    once every band is full. `IMPORT_MAX` (default 300k) is only a hard ceiling. COPY into
     `puzzles` with `source='lichess'`, `has_setup=true`, `themes` split on spaces.
   - E2E uses `e2e/fixtures/puzzles.csv` (200 rows).
 - **Own-blunder puzzles** (after analysis):

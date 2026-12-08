@@ -23,13 +23,18 @@ pub async fn submit(state: &AppState, user_id: Uuid, game_id: Uuid, evals: Vec<E
         return Ok(Outcome::NotFound);
     };
     if game.analysis_status != "done" {
-        let positions = san::replay(&game.moves_uci)?;
+        // A queued game whose moves were pruned cannot be analysed any more.
+        let (Some(moves_uci), Some(my_times), Some(my_clocks)) = (&game.moves_uci, &game.my_times, &game.my_clocks)
+        else {
+            return Ok(Outcome::NotFound);
+        };
+        let positions = san::replay(moves_uci)?;
         let evals = match validate::normalise(&positions, evals) {
             Ok(evals) => evals,
             Err(message) => return Ok(Outcome::BadEvals(message)),
         };
         let user = if game.color == "white" { Color::White } else { Color::Black };
-        let rows = moves::build(&game.moves_uci, &game.my_times, user, &positions, &evals)?;
+        let rows = moves::build(moves_uci, my_times, user, &positions, &evals)?;
         let (base_seconds, _) = clock::time_control(&game.time_control);
         let facts = tags::GameFacts {
             user,
@@ -39,7 +44,7 @@ pub async fn submit(state: &AppState, user_id: Uuid, game_id: Uuid, evals: Vec<E
             result: &game.result,
             my_result_code: &game.my_result_code,
             base_seconds,
-            my_clocks: &game.my_clocks,
+            my_clocks,
         };
         let game_tags = tags::compute(&facts);
         // false means a concurrent post stored the game first; the refresh check below still applies.

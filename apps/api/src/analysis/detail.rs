@@ -42,8 +42,8 @@ pub struct GameDetail {
 struct DetailRow {
     #[sqlx(flatten)]
     summary: GameSummary,
-    moves_uci: Vec<String>,
-    my_clocks: Vec<f32>,
+    moves_uci: Option<Vec<String>>,
+    my_clocks: Option<Vec<f32>>,
 }
 
 /// The game, or None when it does not exist or belongs to another user.
@@ -61,9 +61,10 @@ pub async fn load(db: &PgPool, user_id: Uuid, game_id: Uuid) -> Result<Option<Ga
         .bind(game_id)
         .execute(db)
         .await?;
-    let positions = san::replay(&row.moves_uci)?;
-    let moves_san = row
-        .moves_uci
+    // A pruned game has no moves: it shows an empty move list and no analysis.
+    let moves_uci = row.moves_uci.unwrap_or_default();
+    let positions = san::replay(&moves_uci)?;
+    let moves_san = moves_uci
         .iter()
         .enumerate()
         .map(|(ply, uci)| san::san_of(&positions[ply], uci))
@@ -78,10 +79,10 @@ pub async fn load(db: &PgPool, user_id: Uuid, game_id: Uuid) -> Result<Option<Ga
     .await?;
     Ok(Some(GameDetail {
         summary: row.summary,
-        moves_uci: row.moves_uci,
+        moves_uci,
         moves_san,
         start_fen: san::START_FEN,
-        my_clocks: row.my_clocks,
+        my_clocks: row.my_clocks.unwrap_or_default(),
         analysis,
     }))
 }

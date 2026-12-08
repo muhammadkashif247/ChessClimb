@@ -16,8 +16,12 @@ Conventions:
 | POST | `/auth/start` | `{username}` → `{verification_id, code, username, expires_at}`; 404 `unknown_user` |
 | POST | `/auth/verify` | `{verification_id}` → `{token, user: User}`; 400 `code_not_found`, 410 `expired` |
 | POST | `/auth/logout` 🔒 | → 204 |
+| POST | `/auth/device-code` 🔒 | → `{code}` (`code` = `XXXX-XXXX`, 8 chars from `A-Z` and `2-9` without I and O; valid 10 minutes, single use, stored as sha256 of the normalised code) |
+| POST | `/auth/device-code/redeem` | `{code}` → `{token, user: User}` (same as verify; the code is normalised: case, dashes and spaces ignored); 400 `invalid_device_code` for unknown, expired or used codes; shares the verify rate limit (429 `rate_limited`) |
 | GET | `/me` 🔒 | → `User` |
 | DELETE | `/me` 🔒 | → 204 (deletes everything) |
+
+Sessions slide: a session with less than 15 days left is extended to 30 days when it is used (throttled to about once per 15 days per session). The session row decides sign-out; the web cookie lasts 365 days.
 
 `User = {id, username, avatar_url, game_rating, primary_time_class, puzzle_rating, last_synced_at, sync_state: {status:'idle'|'syncing'|'done'|'error', months_done, months_total, games_total}}`
 
@@ -25,8 +29,8 @@ Conventions:
 | Method | Path | Response |
 |---|---|---|
 | POST | `/sync/step` 🔒 | `{start?: bool}` → `{sync_state, done: bool, busy: bool}` (one chess.com month per call; spec 09) |
-| GET | `/sync/status` 🔒 | `{sync_state, analysis: {done, total, background_remaining}}` (`total` ≤ 100) |
-| GET | `/analysis/queue?n=3` 🔒 | `{items:[{game_id, start_fen, moves_uci, ply_count, kind:'deep'\|'background', nodes}], deep_remaining, background_remaining}` |
+| GET | `/sync/status` 🔒 | `{sync_state, analysis: {done, total}}` (`total` ≤ 100) |
+| GET | `/analysis/queue?n=3` 🔒 | `{items:[{game_id, start_fen, moves_uci, ply_count, nodes}], deep_remaining}` (only the latest 100 chess games are offered) |
 | POST | `/analysis/{game_id}` 🔒 | `{evals: Eval[]}` (length `ply_count + 1`) → `{status:'done', refreshed: bool}`; 400 `bad_evals`, 404 `not_found` |
 
 `Eval = {best_uci: string, cp: number\|null, mate: number\|null, pv_uci: string[]}`: raw UCI score from the side to move's view (best_uci may be `""` for terminal positions).

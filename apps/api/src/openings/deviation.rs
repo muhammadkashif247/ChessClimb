@@ -34,7 +34,7 @@ struct GameRow {
     id: Uuid,
     end_time: DateTime<Utc>,
     color: String,
-    moves_uci: Vec<String>,
+    moves_uci: Option<Vec<String>>,
 }
 
 /// Deviations in the user's last 100 chess games, measured against their band's repertoire.
@@ -53,9 +53,12 @@ pub async fn report(db: &PgPool, user_id: Uuid) -> Result<Vec<Deviation>> {
     .await?;
     let mut out = Vec::new();
     for game in games {
-        let positions = replay(&game.moves_uci)?;
-        let sans: Vec<String> = game
-            .moves_uci
+        // A pruned game has no moves to check.
+        let Some(moves_uci) = &game.moves_uci else {
+            continue;
+        };
+        let positions = replay(moves_uci)?;
+        let sans: Vec<String> = moves_uci
             .iter()
             .enumerate()
             .map(|(ply, uci)| san_of(&positions[ply], uci))

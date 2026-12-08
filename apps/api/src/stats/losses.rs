@@ -33,7 +33,7 @@ pub fn loss_clock_left_median_s(games: &[StatGame]) -> Option<i64> {
     let clocks = games
         .iter()
         .filter(|g| g.result == "loss")
-        .filter_map(|g| g.my_clocks.last().map(|c| f64::from(*c)))
+        .filter_map(|g| g.my_clocks.as_ref()?.last().map(|c| f64::from(*c)))
         .collect();
     median(clocks).map(|s| s.round() as i64)
 }

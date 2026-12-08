@@ -44,6 +44,8 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/start", post(auth::start))
         .route("/auth/verify", post(auth::verify))
         .route("/auth/logout", post(auth::logout))
+        .route("/auth/device-code", post(auth::device_code_issue))
+        .route("/auth/device-code/redeem", post(auth::device_code_redeem))
         .layer(DefaultBodyLimit::max(AUTH_BODY_LIMIT));
     let test_only = state.cfg.app_env == "test";
     let mut v1 = Router::new()

@@ -14,7 +14,8 @@ pub struct StatGame {
     pub opening: Option<String>,
     pub ply_count: i32,
     pub end_time: DateTime<Utc>,
-    pub my_clocks: Vec<f32>,
+    /// Null for games outside the newest window (pruned).
+    pub my_clocks: Option<Vec<f32>>,
 }
 
 pub async fn load(conn: &mut PgConnection, user_id: Uuid) -> Result<Vec<StatGame>> {

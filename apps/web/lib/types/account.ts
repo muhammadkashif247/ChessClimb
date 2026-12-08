@@ -15,6 +15,10 @@ export type AuthStartResponse = {
 export type AuthVerifyRequest = { verification_id: string };
 export type AuthVerifyResponse = { token: string; user: User };
 
+// Sign in on another device: POST /auth/device-code (issue) and /auth/device-code/redeem.
+export type DeviceCodeResponse = { code: string };
+export type DeviceCodeRedeemRequest = { code: string };
+
 export type SyncStatus = 'idle' | 'syncing' | 'done' | 'error';
 
 export type SyncState = {
@@ -42,5 +46,5 @@ export type SyncStepResponse = { sync_state: SyncState; done: boolean; busy: boo
 
 export type SyncStatusResponse = {
   sync_state: SyncState;
-  analysis: { done: number; total: number; background_remaining: number };
+  analysis: { done: number; total: number };
 };

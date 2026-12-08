@@ -81,9 +81,9 @@ export async function preparePlayer(): Promise<void> {
     await context.addCookies([{ name: 'cc_session', value: token, domain: 'localhost', path: '/' }]);
     const page = await context.newPage();
     await page.goto(`${WEB}/onboarding`);
-    await pollJson<{ sync_state: { status: string }; analysis: { done: number; total: number; background_remaining: number } }>(
+    await pollJson<{ sync_state: { status: string }; analysis: { done: number; total: number } }>(
       cookie, '/api/sync/status',
-      (s) => s.sync_state.status === 'done' && s.analysis.total > 0 && s.analysis.done >= s.analysis.total && s.analysis.background_remaining === 0,
+      (s) => s.sync_state.status === 'done' && s.analysis.total > 0 && s.analysis.done >= s.analysis.total,
       20 * 60_000,
     );
   } finally {

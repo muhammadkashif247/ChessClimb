@@ -162,7 +162,6 @@ async fn sign_in_then_step_through_a_round_and_an_incremental_round() {
     let (status, sync_status) = call(app, "GET", "/v1/sync/status", Some(&token), None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(sync_status["analysis"]["total"], 3);
-    assert_eq!(sync_status["analysis"]["background_remaining"], 0);
     let (status, insights) = call(app, "GET", "/v1/insights", Some(&token), None).await;
     assert_eq!(status, StatusCode::OK, "{insights}");
     assert_eq!(insights["all_games"]["games_total"], 3);

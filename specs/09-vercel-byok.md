@@ -118,7 +118,7 @@ Docker/Oracle deploy). `api-contract.md` is updated to match.
 - **The call that finishes the last month also:**
   - runs `stats::compute_and_store`;
   - sets `sync_state = done` and `last_synced_at`;
-  - marks analysis candidates (latest 100 by `end_time` = deep, the rest = background), as
+  - marks analysis candidates (latest 100 by `end_time`; older games are skipped), as
     `analysis/latest.rs` did.
 - Each call stays well under 10 s.
 - **The web app runs the loop:**
@@ -129,8 +129,8 @@ Docker/Oracle deploy). `api-contract.md` is updated to match.
 
 ## Analysis (browser engine, server rules)
 - **`GET /analysis/queue?n=3`:**
-  - returns games still to analyse: deep (latest 100) first, newest first, then background;
-  - each item carries `nodes`: deep 150000, background 60000.
+  - returns games still to analyse from the latest 100, newest first;
+  - each item carries `nodes`: 150000.
 - **The browser:**
   1. replays `moves_uci` from `start_fen` with chess.js;
   2. evaluates every position (`ply_count + 1` positions: start and after each move) with

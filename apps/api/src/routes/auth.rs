@@ -3,7 +3,12 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{
-    auth::{rate_limit::{self, Scope}, service, service::StartResponse, service::VerifyResponse, AuthUser},
+    auth::{
+        device::{self, DeviceCodeResponse},
+        rate_limit::{self, Scope},
+        service::{self, StartResponse, VerifyResponse},
+        AuthUser,
+    },
     error::AppError,
     state::AppState,
 };
@@ -16,6 +21,11 @@ pub struct StartBody {
 #[derive(Deserialize)]
 pub struct VerifyBody {
     pub verification_id: Uuid,
+}
+
+#[derive(Deserialize)]
+pub struct RedeemBody {
+    pub code: String,
 }
 
 pub async fn start(
@@ -39,4 +49,20 @@ pub async fn verify(
 pub async fn logout(State(state): State<AppState>, user: AuthUser) -> Result<StatusCode, AppError> {
     service::logout(&state.db, &user.token_hash).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn device_code_issue(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> Result<Json<DeviceCodeResponse>, AppError> {
+    Ok(Json(device::issue(&state.db, user.id).await?))
+}
+
+pub async fn device_code_redeem(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<RedeemBody>,
+) -> Result<Json<VerifyResponse>, AppError> {
+    rate_limit::limit(&state.db, &headers, Scope::Redeem).await?;
+    Ok(Json(device::redeem(&state.db, &body.code).await?))
 }

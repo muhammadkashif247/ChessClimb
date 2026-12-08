@@ -39,9 +39,9 @@ pub async fn game(pool: &PgPool, user: Uuid, color: &str, result: &str, code: &s
     let moves: Vec<String> = moves.iter().map(|m| m.to_string()).collect();
     sqlx::query_scalar(
         "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, color, \
-         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, pgn, moves_uci, ply_count, \
+         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, moves_uci, ply_count, \
          analysis_status) values ($1, $2, $3, 'rapid', '600', 'chess', true, $4, $5, 1000, 1000, 'opp', $6, $7, \
-         'checkmated', '', $8, $9, 'done') returning id",
+         'checkmated', $8, $9, 'done') returning id",
     )
     .bind(user)
     .bind(Uuid::new_v4().to_string())

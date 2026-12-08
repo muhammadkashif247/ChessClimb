@@ -1,5 +1,6 @@
 // Paths the generic BFF proxy (app/api/[...path]) may forward, mirrored from specs/api-contract.md.
 // /auth/* and /healthz are excluded: they have dedicated route handlers that manage the cookie.
+// The one exception is POST /auth/device-code (issuing a code needs the signed-in user's Bearer token).
 // Ids are `[\w-]+` so a segment can never hold a slash or a dot-dot. Opening line ids are `band:side:index`
 // and drill ids are `<uuid>:<ply>`, so those routes also allow colons (still no dots or slashes).
 // Next decodes route params, so a colon usually arrives raw; a literal `%3A` (encodeURIComponent) is allowed too.
@@ -9,6 +10,7 @@ const COLON_ID = '(?:[\\w:-]|%3A)+';
 type Rule = { method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: RegExp };
 
 const RULES: Rule[] = [
+  { method: 'POST', path: /^\/auth\/device-code$/ },
   { method: 'GET', path: /^\/me$/ },
   { method: 'DELETE', path: /^\/me$/ },
   { method: 'POST', path: /^\/sync\/step$/ },

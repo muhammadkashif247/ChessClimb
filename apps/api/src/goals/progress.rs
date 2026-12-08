@@ -26,7 +26,7 @@ pub async fn measure(
             games(
                 "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
                  and g.rules = 'chess' and g.time_class = $4 and g.analysis_status = 'done' \
-                 and not exists (select 1 from game_tags t \
+                 and g.moves_uci is not null and not exists (select 1 from game_tags t \
                    where t.game_id = g.id and t.tag = 'hung_piece' and t.ply < $5)",
             )
             .bind(int("before_move", 15) * 2)
@@ -59,7 +59,7 @@ pub async fn measure(
             games(
                 "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
                  and g.rules = 'chess' and g.time_class = $4 and g.analysis_status = 'done' \
-                 and (select count(*) from move_analysis m \
+                 and g.moves_uci is not null and (select count(*) from move_analysis m \
                    where m.game_id = g.id and m.label = 'blunder') <= $5",
             )
             .bind(int("max_blunders", 1))
@@ -117,7 +117,7 @@ pub async fn measure(
 }
 
 /// Games in `[from, to)` whose first `plies` plies stay in the user's repertoire for their colour (spec 05).
-/// Games with no moves recorded never count.
+/// Games with no moves recorded (pruned ones) never count.
 async fn repertoire_games(
     db: &PgPool,
     user_id: Uuid,
@@ -128,7 +128,7 @@ async fn repertoire_games(
     let Some(band) = repertoire::band(repertoire::band_of_user(db, user_id).await?) else {
         return Ok(0);
     };
-    let games: Vec<(bool, Vec<String>)> = sqlx::query_as(
+    let games: Vec<(bool, Option<Vec<String>>)> = sqlx::query_as(
         "select color = 'white', moves_uci from games \
          where user_id = $1 and end_time >= $2 and end_time < $3 and rules = 'chess' and time_class = $4",
     )
@@ -141,7 +141,9 @@ async fn repertoire_games(
     let stayed = games
         .iter()
         .filter(|(user_white, moves)| {
-            !moves.is_empty() && deviation::stays_in_repertoire(band, *user_white, moves, plies).unwrap_or(false)
+            moves.as_deref().is_some_and(|m| {
+                !m.is_empty() && deviation::stays_in_repertoire(band, *user_white, m, plies).unwrap_or(false)
+            })
         })
         .count();
     Ok(stayed as i64)

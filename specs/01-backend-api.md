@@ -13,7 +13,6 @@
 | `STOCKFISH_PATH` | `stockfish` | |
 | `ENGINE_POOL_SIZE` | `1` | number of Stockfish processes |
 | `ANALYSIS_DEPTH` | `12` | E2E uses `6` |
-| `BACKGROUND_DEPTH` | `10` | for games older than the latest 100 |
 | `LLM_BASE_URL_GROQ` | `https://api.groq.com/openai/v1` | |
 | `LLM_BASE_URL_OPENROUTER` | `https://openrouter.ai/api/v1` | |
 | `GROQ_API_KEY`, `OPENROUTER_API_KEY` | empty | a provider with an empty key is skipped |
@@ -89,10 +88,9 @@ create table games (
   result text not null,                  -- 'win' | 'loss' | 'draw'
   my_result_code text not null, opp_result_code text not null,  -- chess.com codes
   opening text,                          -- from ECOUrl slug, first 4 tokens, '-'→' '
-  pgn text not null,
-  moves_uci text[] not null,             -- all plies
-  my_clocks real[] not null default '{}',-- my remaining seconds after each of my moves
-  my_times real[] not null default '{}', -- seconds spent per my move
+  moves_uci text[],                      -- all plies; null once pruned (outside the newest 100)
+  my_clocks real[],                      -- my remaining seconds after each of my moves; null once pruned
+  my_times real[],                       -- seconds spent per my move; null once pruned
   ply_count int not null,
   analysis_status text not null default 'none',  -- none|queued|done|failed|skipped
   analysis_depth int,
@@ -249,7 +247,9 @@ create index on jobs (status, priority, run_after);
   - parse the movetext with SAN → shakmaty → UCI,
   - read `[%clk h:mm:ss(.f)]` comments,
   - `my_times[i] = prev_clock - clock + increment` (the time control `"600+5"` gives increment 5),
-  - store all games, but only `rules == 'chess'` games are eligible for analysis (others get `skipped`).
+  - store the metadata row and moves for all games; the PGN text itself is not stored.
+  - only the newest 100 `rules == 'chess'` games are queued for analysis; the rest get `skipped`.
+  - the daily cron prunes moves, clocks and `move_analysis` outside each user's newest 100 (spec 02).
 - **Opening:** `ECOUrl` slug after `/openings/` → first 4 `-`-separated tokens → joined with spaces.
 
 ## Jobs (`jobs.rs`)

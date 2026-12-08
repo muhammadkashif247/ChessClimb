@@ -23,12 +23,20 @@ cd apps/api && DATABASE_URL=<direct> cargo run --release --bin migrate
 ```
 It prints the versions applied by this run. Migrations never run on cold start.
 
-## 4. Import puzzles (once)
-Download https://database.lichess.org/lichess_db_puzzle.csv.zst, then:
+On a database that already holds games, run `VACUUM FULL games;` once after migration 0007. It reclaims the
+dropped PGN space; Neon storage does not shrink otherwise.
+
+## 4. Import puzzles (once; safe to re-run)
+Keep the **direct** (non-pooled) Neon string in a shell variable, then stream the Lichess file. Nothing is
+saved to disk:
 ```bash
-zstd -dc lichess_db_puzzle.csv.zst | DATABASE_URL=<direct> IMPORT_MAX=300000 cargo run --release --bin import_puzzles
+read -rs DIRECT_URL   # paste the direct string, then Enter; it is not echoed
+curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | DATABASE_URL="$DIRECT_URL" cargo run --release --bin import_puzzles
 ```
-`IMPORT_MAX=300000` keeps the data within Neon's free storage.
+- `IMPORT_PER_BAND` (default 5000) caps puzzles per 100-point rating band (400-499 through 2300-2400).
+  At the default that is about 100k rows, roughly 30 MB on Neon. Set it higher only if you have room.
+- `IMPORT_MAX` (default 300000) is a hard ceiling on total rows.
+- Re-running is safe: rows already present are skipped by `on conflict do nothing`.
 
 ## 5. Vercel project 1: `chessclimb-api`
 1. Add New → Project, import the repo.

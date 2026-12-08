@@ -45,7 +45,7 @@ struct Spot {
     ply: i32,
     fen_before: String,
     color: String,
-    moves_uci: Vec<String>,
+    moves_uci: Option<Vec<String>>,
 }
 
 fn spot_id(game_id: Uuid, ply: i32) -> String {
@@ -87,7 +87,7 @@ pub async fn next(db: &PgPool, user_id: Uuid) -> Result<Option<DrillView>, AppEr
     let color = user_color(&spot.color);
     let last_move_uci = usize::try_from(spot.ply - 1)
         .ok()
-        .and_then(|i| spot.moves_uci.get(i).cloned());
+        .and_then(|i| spot.moves_uci.as_ref()?.get(i).cloned());
     Ok(Some(DrillView {
         id: spot_id(spot.game_id, spot.ply),
         fen: spot.fen_before.clone(),

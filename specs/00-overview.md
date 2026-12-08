@@ -21,8 +21,8 @@ no fixed openings.
   clock habits, tilt).
 - **Latest 100 standard-chess games:** full Stockfish analysis at depth 12. These drive the weakness
   profile, goals, daily plan, own-blunder puzzles, scenarios, drills and tutorial picks.
-- **Older games:** analysed later at depth 10, as low-priority background jobs, only to add more
-  own-blunder puzzles.
+- **Older games:** stay as metadata rows only (date, opponent, ratings, result, opening, url, tags). They are
+  never analysed, and their moves and clocks are dropped (spec 02). The PGN is not stored.
 
 ## Feature list (by wave)
 | # | Feature | Spec | Wave |

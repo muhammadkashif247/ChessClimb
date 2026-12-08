@@ -5,6 +5,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::progress::set_progress;
+use crate::analysis::pending::{RANKED, WINDOW};
 use crate::chesscom::dto::StatsDoc;
 
 /// Refreshes the ratings, stores the all-games stats, marks the chess games as queued for analysis and
@@ -30,10 +31,17 @@ pub async fn finish(conn: &mut PgConnection, user_id: Uuid, stats: &StatsDoc, do
     .await?;
     set_progress(&mut *conn, user_id, "done", done, total, "").await?;
     crate::stats::compute_and_store(conn, user_id).await?;
-    sqlx::query("update games set analysis_status = 'queued' where user_id = $1 and rules = 'chess' and analysis_status = 'none'")
-        .bind(user_id)
-        .execute(&mut *conn)
-        .await?;
+    // Only the newest WINDOW chess games are analysed. Pending games past the window are skipped, so a game
+    // queued last round that fell out of the window does not stay queued (spec 02).
+    sqlx::query(&format!(
+        "{RANKED} update games g set analysis_status = case when r.rn > $2 then 'skipped' \
+         when g.analysis_status = 'none' then 'queued' else g.analysis_status end \
+         from ranked r where g.id = r.id and g.analysis_status in ('none', 'queued', 'failed')"
+    ))
+    .bind(user_id)
+    .bind(WINDOW)
+    .execute(&mut *conn)
+    .await?;
     Ok(())
 }
 

@@ -34,11 +34,11 @@ async fn sign_in(pool: &PgPool, uid: Uuid) -> String {
 async fn analysed_loss(pool: &PgPool, uid: Uuid, hours_ago: i32, hung: bool) {
     let game: Uuid = sqlx::query_scalar(
         "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, color, \
-         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, pgn, moves_uci, \
+         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, moves_uci, \
          my_times, ply_count, analysis_status) \
          values ($1, $2, 'https://www.chess.com/game/live/x', 'rapid', '600+5', 'chess', true, \
          now() - ($3::int * interval '1 hour'), 'white', 800, 800, 'bob', 'loss', 'checkmated', 'win', \
-         '1. e4', '{}'::text[], '{}'::real[], 40, 'done') returning id",
+         '{}'::text[], '{}'::real[], 40, 'done') returning id",
     )
     .bind(uid)
     .bind(Uuid::new_v4().to_string())

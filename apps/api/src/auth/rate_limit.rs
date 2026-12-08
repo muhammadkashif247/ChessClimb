@@ -1,5 +1,5 @@
-//! The auth limiter (spec 09): at most 10 requests per client IP per minute on `/auth/start` and
-//! `/auth/verify`. One upsert per request into `auth_attempts`, keyed by the minute window.
+//! The auth limiter (spec 09): per client IP and minute, 10 requests on `/auth/start` and 30 each on
+//! `/auth/verify` and device-code redeem. Each endpoint has its own bucket. One upsert per request into `auth_attempts`, keyed by the minute window.
 use std::net::{IpAddr, Ipv6Addr};
 
 use axum::http::{HeaderMap, StatusCode};
@@ -12,6 +12,7 @@ use crate::error::AppError;
 pub enum Scope {
     Start,
     Verify,
+    Redeem,
 }
 
 impl Scope {
@@ -19,13 +20,14 @@ impl Scope {
         match self {
             Self::Start => "start",
             Self::Verify => "verify",
+            Self::Redeem => "redeem",
         }
     }
 
     fn per_minute(self) -> i64 {
         match self {
             Self::Start => 10,
-            Self::Verify => 30,
+            Self::Verify | Self::Redeem => 30,
         }
     }
 }
@@ -158,7 +160,9 @@ mod tests {
     fn endpoints_have_separate_limits() {
         assert_eq!(Scope::Start.per_minute(), 10);
         assert_eq!(Scope::Verify.per_minute(), 30);
+        assert_eq!(Scope::Redeem.per_minute(), 30);
         assert_ne!(Scope::Start.prefix(), Scope::Verify.prefix());
+        assert_ne!(Scope::Verify.prefix(), Scope::Redeem.prefix());
     }
 
     #[test]

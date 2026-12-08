@@ -11,7 +11,6 @@ const item = (over: Partial<AnalysisQueueItem> = {}): AnalysisQueueItem => ({
   start_fen: START,
   moves_uci: ['e2e4', 'e7e5'],
   ply_count: 2,
-  kind: 'deep',
   nodes: 150000,
   ...over,
 });
@@ -19,10 +18,9 @@ const item = (over: Partial<AnalysisQueueItem> = {}): AnalysisQueueItem => ({
 const queue = (items: AnalysisQueueItem[], deep_remaining = items.length): AnalysisQueue => ({
   items,
   deep_remaining,
-  background_remaining: 0,
 });
 
-const status = { sync_state: { status: 'done', months_done: 1, months_total: 1, games_total: 2 }, analysis: { done: 0, total: 100, background_remaining: 0 } };
+const status = { sync_state: { status: 'done', months_done: 1, months_total: 1, games_total: 2 }, analysis: { done: 0, total: 100 } };
 
 // Serves /sync/status, then the queue responses in order. An Error entry is thrown.
 function fakeApi(queues: (AnalysisQueue | Error)[]) {

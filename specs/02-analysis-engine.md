@@ -46,20 +46,22 @@ Material values: P=1, N=3, B=3, R=5, Q=9.
 
 ## Analysis jobs
 - `analyze_latest {user_id}`:
-  - Pick the latest 100 games with `rules='chess'` by `end_time`.
+  - The analysis window is the latest `WINDOW` (100) games with `rules='chess'` by `end_time`
+    (`analysis/pending.rs`).
   - Analyse those with `analysis_status in ('none','queued','failed')` at `ANALYSIS_DEPTH`.
-  - Fairness requeue: see 01.
   - When done:
     - mark them `done`,
     - recompute the **weakness profile**,
     - create own-blunder puzzles and scenarios (spec 05),
-    - enqueue `refresh_goals`,
-    - enqueue `analyze_background` for older games.
-- `analyze_background {user_id}`:
-  - Older games at `BACKGROUND_DEPTH`, 10 games per job, re-enqueued until none are left.
-  - Only creates own-blunder puzzles; it never changes the profile.
-- After each incremental sync, new games join the latest 100. Re-run `analyze_latest`; it is
-  idempotent because finished games are skipped.
+    - enqueue `refresh_goals`.
+- Older games are never analysed. At the end of a sync round, a game still at `none` becomes `skipped` when
+  it is outside the window (`sync/refresh.rs`), and `skipped` games are never queued again.
+- **Prune (daily cron, `cron.rs`):** for each user's games outside the window, `moves_uci`, `my_clocks` and
+  `my_times` become null and their `move_analysis` rows are deleted. Game rows and `game_tags` stay, and
+  pending games there become `skipped`. Own puzzles, scenarios and the profile are already extracted, so they
+  are kept.
+- After each incremental sync, new games join the window. Re-run `analyze_latest`; it is idempotent because
+  finished games are skipped.
 
 ## All-games stats (`stats/`, no engine; stored as `profiles.all_games`)
 Computed over **all** games with `rules='chess'`:

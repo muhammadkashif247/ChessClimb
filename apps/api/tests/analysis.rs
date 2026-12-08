@@ -16,9 +16,9 @@ const MOVES: [&str; 2] = ["e2e4", "e7e5"];
 async fn pending_game(t: &TestEnv, user: Uuid, hours_ago: i64) -> Uuid {
     sqlx::query_scalar(
         "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, color, \
-         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, pgn, moves_uci, ply_count, \
+         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, moves_uci, ply_count, \
          analysis_status) values ($1, $2, $3, 'rapid', '600', 'chess', true, now() - make_interval(hours => $4), \
-         'white', 1000, 1000, 'opp', 'loss', 'resigned', 'checkmated', '', $5, 2, 'none') returning id",
+         'white', 1000, 1000, 'opp', 'loss', 'resigned', 'checkmated', $5, 2, 'none') returning id",
     )
     .bind(user)
     .bind(Uuid::new_v4().to_string())
@@ -52,12 +52,12 @@ async fn the_queue_lists_deep_games_first_newest_first_with_their_node_budget() 
     let t = env("http://unused.invalid").await;
     let user = seed::user(&t.pool, 730_001, Some(488)).await;
     let token = seed::sign_in(&t.pool, user, "queue-token").await;
-    // 102 games: the 100 newest are deep, the 2 oldest are background.
+    // 102 games: the 100 newest are in the window, the 2 oldest are outside it and never offered.
     sqlx::query(
         "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, color, \
-         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, pgn, moves_uci, ply_count, \
+         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, moves_uci, ply_count, \
          analysis_status) select $1, gen_random_uuid()::text, 'u' || i, 'rapid', '600', 'chess', true, \
-         now() - make_interval(hours => i), 'white', 1000, 1000, 'opp', 'loss', 'resigned', 'checkmated', '', $2, 2, 'none' \
+         now() - make_interval(hours => i), 'white', 1000, 1000, 'opp', 'loss', 'resigned', 'checkmated', $2, 2, 'none' \
          from generate_series(0, 101) as i",
     )
     .bind(user)
@@ -74,17 +74,15 @@ async fn the_queue_lists_deep_games_first_newest_first_with_their_node_budget() 
     let (status, body) = call(&t.app, "GET", "/v1/analysis/queue?n=3", Some(&token), None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["deep_remaining"], 100);
-    assert_eq!(body["background_remaining"], 2);
     let items = body["items"].as_array().unwrap();
     assert_eq!(items.len(), 3);
     assert_eq!(items[0]["game_id"], newest.to_string().as_str(), "the newest game comes first");
-    assert_eq!(items[0]["kind"], "deep");
     assert_eq!(items[0]["nodes"], 150_000);
     assert_eq!(items[0]["ply_count"], 2);
     assert_eq!(items[0]["moves_uci"], json!(MOVES));
     assert_eq!(items[0]["start_fen"], "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
 
-    // Once every deep game is analysed, the two oldest are offered as background games.
+    // Once every window game is analysed, the two oldest are still not offered.
     sqlx::query(
         "update games set analysis_status = 'done' where user_id = $1 and id not in \
          (select id from games where user_id = $1 order by end_time asc limit 2)",
@@ -96,8 +94,7 @@ async fn the_queue_lists_deep_games_first_newest_first_with_their_node_budget() 
     let (_, body) = call(&t.app, "GET", "/v1/analysis/queue?n=5", Some(&token), None).await;
     assert_eq!(body["deep_remaining"], 0);
     let items = body["items"].as_array().unwrap();
-    assert_eq!(items.len(), 2);
-    assert!(items.iter().all(|i| i["kind"] == "background" && i["nodes"] == 60_000), "{body}");
+    assert!(items.is_empty(), "{body}");
 }
 
 #[tokio::test]

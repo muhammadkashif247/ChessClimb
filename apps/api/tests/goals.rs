@@ -42,10 +42,10 @@ async fn sign_in(pool: &PgPool, uid: Uuid) -> String {
 async fn game(pool: &PgPool, uid: Uuid, result: &str, code: &str, my_times: Vec<f32>, plies: i32, analysed: bool) -> Uuid {
     sqlx::query_scalar(
         "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, color, \
-         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, pgn, moves_uci, \
+         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, moves_uci, \
          my_times, ply_count, analysis_status) \
          values ($1, $2, 'https://www.chess.com/game/live/x', 'rapid', '600+5', 'chess', true, now(), 'white', \
-         488, 500, 'bob', $3, $4, 'checkmated', '1. e4', '{}'::text[], $5, $6, $7) returning id",
+         488, 500, 'bob', $3, $4, 'checkmated', '{}'::text[], $5, $6, $7) returning id",
     )
     .bind(uid)
     .bind(Uuid::new_v4().to_string())
@@ -374,4 +374,28 @@ async fn changing_primary_time_class_restarts_the_ladder() {
         .await
         .unwrap();
     assert!(fresh, "the restarted rung starts now");
+}
+
+/// A game the cron pruned keeps `analysis_status = 'done'` but loses its moves and tags' analysis. It must
+/// not count as a game with no blunders or no hung pieces.
+#[tokio::test]
+async fn a_pruned_done_game_is_not_counted_by_analysis_goals() {
+    let t = env(UNREACHABLE).await;
+    let a = user(&t.pool, 9_501, Some(488)).await;
+    game(&t.pool, a, "win", "win", vec![100.0], 40, true).await;
+    let pruned = game(&t.pool, a, "win", "win", vec![100.0], 40, true).await;
+    sqlx::query("update games set moves_uci = null, my_times = null where id = $1")
+        .bind(pruned)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let window = (Utc::now() - Days::new(1), Utc::now() + Days::new(1));
+    let low_blunder = progress::measure(&t.pool, a, "rapid", "low_blunder_games", &json!({"max_blunders": 1}), window)
+        .await
+        .unwrap();
+    let no_hung = progress::measure(&t.pool, a, "rapid", "no_hung_piece_games", &json!({"before_move": 15}), window)
+        .await
+        .unwrap();
+    assert_eq!(low_blunder, 1, "only the game with moves counts");
+    assert_eq!(no_hung, 1, "only the game with moves counts");
 }

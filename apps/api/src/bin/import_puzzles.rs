@@ -1,8 +1,10 @@
 //! Lichess puzzle CSV (stdin) -> `puzzles` table, using COPY.
-//! Usage: zstd -dc lichess_db_puzzle.csv.zst | DATABASE_URL=... import_puzzles
+//! Usage: curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | DATABASE_URL=... import_puzzles
 //! Env: DATABASE_URL (required), IMPORT_MIN_PLAYS (default 300; the E2E seed uses 0),
-//! IMPORT_MAX (default 300000 rows, to fit Neon's 1 GB free tier; spec 05 mentions the cap).
-//! Keeps 400 <= Rating <= 2400, Popularity >= 80, NbPlays >= IMPORT_MIN_PLAYS, at most IMPORT_MAX rows.
+//! IMPORT_PER_BAND (default 5000 puzzles per 100-point rating band; 20 bands, so ~100k rows, ~30 MB on Neon),
+//! IMPORT_MAX (hard ceiling on total rows, default 300000).
+//! Keeps 400 <= Rating <= 2400, Popularity >= 80, NbPlays >= IMPORT_MIN_PLAYS. Bands are 400-499, ..., 2300-2400
+//! (2400 belongs to the last band). Stops reading stdin once every band is full or IMPORT_MAX is reached.
 //! Rows land in a temp table first, then `insert ... on conflict do nothing`, so re-running is safe.
 use anyhow::{Context, Result};
 use sqlx::{Connection, PgConnection};
@@ -10,7 +12,9 @@ use tokio::io::{AsyncBufRead, AsyncBufReadExt, BufReader};
 
 const MIN_RATING: i32 = 400;
 const MAX_RATING: i32 = 2400;
+const BANDS: usize = 20;
 const MIN_POPULARITY: i32 = 80;
+const DEFAULT_PER_BAND: u64 = 5_000;
 const DEFAULT_MAX_ROWS: u64 = 300_000;
 const FLUSH_BYTES: usize = 1 << 20;
 
@@ -19,6 +23,11 @@ struct Summary {
     read: u64,
     accepted: u64,
     inserted: u64,
+}
+
+// Band index for a rating already known to be in MIN_RATING..=MAX_RATING (2400 maps to the last band).
+fn band_of(rating: i32) -> usize {
+    (((rating - MIN_RATING) / 100) as usize).min(BANDS - 1)
 }
 
 struct Columns {
@@ -67,8 +76,8 @@ fn escape(field: &str) -> String {
     out
 }
 
-// One COPY text row for a kept CSV line, or None when the filters drop it.
-fn to_copy_row(line: &str, cols: &Columns, min_plays: i32) -> Option<String> {
+// (band, COPY text row) for a kept CSV line, or None when the filters drop it.
+fn to_copy_row(line: &str, cols: &Columns, min_plays: i32) -> Option<(usize, String)> {
     let fields: Vec<&str> = line.split(',').collect();
     let get = |i: usize| fields.get(i).copied();
     let rating: i32 = get(cols.rating)?.parse().ok()?;
@@ -77,7 +86,7 @@ fn to_copy_row(line: &str, cols: &Columns, min_plays: i32) -> Option<String> {
     if !(MIN_RATING..=MAX_RATING).contains(&rating) || popularity < MIN_POPULARITY || plays < min_plays {
         return None;
     }
-    Some(format!(
+    let row = format!(
         "{}\t{}\t{}\t{}\t{}\t{}\n",
         escape(get(cols.id)?),
         escape(get(cols.fen)?),
@@ -85,10 +94,17 @@ fn to_copy_row(line: &str, cols: &Columns, min_plays: i32) -> Option<String> {
         rating,
         escape(get(cols.themes)?),
         popularity,
-    ))
+    );
+    Some((band_of(rating), row))
 }
 
-async fn run<R: AsyncBufRead + Unpin>(conn: &mut PgConnection, reader: R, min_plays: i32, max_rows: u64) -> Result<Summary> {
+async fn run<R: AsyncBufRead + Unpin>(
+    conn: &mut PgConnection,
+    reader: R,
+    min_plays: i32,
+    max_rows: u64,
+    per_band: u64,
+) -> Result<Summary> {
     let mut lines = reader.lines();
     let header = lines.next_line().await?.context("empty input: expected a CSV header")?;
     let cols = Columns::from_header(&header)?;
@@ -106,12 +122,21 @@ async fn run<R: AsyncBufRead + Unpin>(conn: &mut PgConnection, reader: R, min_pl
         .await?;
 
     let mut buf: Vec<u8> = Vec::with_capacity(FLUSH_BYTES);
+    let mut band_counts = [0u64; BANDS];
+    let mut full_bands = 0;
     while let Some(line) = lines.next_line().await? {
         summary.read += 1;
-        if summary.accepted >= max_rows {
+        if summary.accepted >= max_rows || full_bands == BANDS {
             break;
         }
-        let Some(row) = to_copy_row(&line, &cols, min_plays) else { continue };
+        let Some((band, row)) = to_copy_row(&line, &cols, min_plays) else { continue };
+        if band_counts[band] >= per_band {
+            continue;
+        }
+        band_counts[band] += 1;
+        if band_counts[band] == per_band {
+            full_bands += 1;
+        }
         buf.extend_from_slice(row.as_bytes());
         summary.accepted += 1;
         if buf.len() >= FLUSH_BYTES {
@@ -144,8 +169,12 @@ async fn main() -> Result<()> {
         Ok(v) => v.parse().context("IMPORT_MAX must be a whole number")?,
         Err(_) => DEFAULT_MAX_ROWS,
     };
+    let per_band: u64 = match std::env::var("IMPORT_PER_BAND") {
+        Ok(v) => v.parse().context("IMPORT_PER_BAND must be a whole number")?,
+        Err(_) => DEFAULT_PER_BAND,
+    };
     let mut conn = PgConnection::connect(&url).await.context("connecting to DATABASE_URL")?;
-    let s = run(&mut conn, BufReader::new(tokio::io::stdin()), min_plays, max_rows).await?;
+    let s = run(&mut conn, BufReader::new(tokio::io::stdin()), min_plays, max_rows, per_band).await?;
     eprintln!(
         "import_puzzles: read {} rows, kept {}, inserted {} new (duplicates skipped: {})",
         s.read,

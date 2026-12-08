@@ -107,6 +107,12 @@ pub async fn verify(state: &AppState, verification_id: Uuid) -> Result<VerifyRes
     }
 
     let user_id = upsert_user(db, &profile).await?;
+    open_session(db, user_id).await
+}
+
+/// Starts a 30-day session for `user_id` and returns its token with the user. Shared by verify and
+/// device-code redeem. The sliding expiry in `auth/extractor.rs` keeps active sessions alive.
+pub async fn open_session(db: &PgPool, user_id: Uuid) -> Result<VerifyResponse, AppError> {
     let token = session_token();
     sqlx::query(
         "insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + interval '30 days')",

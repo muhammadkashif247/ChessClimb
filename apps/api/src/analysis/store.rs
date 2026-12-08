@@ -12,9 +12,10 @@ pub struct GameRow {
     pub result: String,
     pub my_result_code: String,
     pub time_control: String,
-    pub moves_uci: Vec<String>,
-    pub my_times: Vec<f32>,
-    pub my_clocks: Vec<f32>,
+    /// Null once the game is pruned (outside the newest window); see cron.rs.
+    pub moves_uci: Option<Vec<String>>,
+    pub my_times: Option<Vec<f32>>,
+    pub my_clocks: Option<Vec<f32>>,
     pub analysis_status: String,
 }
 

@@ -7,7 +7,7 @@ pub mod clock;
 mod game;
 pub mod pgn;
 mod progress;
-mod refresh;
+pub mod refresh;
 pub mod status;
 
 use anyhow::Result;

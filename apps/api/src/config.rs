@@ -11,6 +11,8 @@ pub struct Config {
     pub chesscom_user_agent: String,
     pub auth_dev_bypass: bool,
     pub sync_interval_hours: i64,
+    /// Time budget for one `/sync/step` call: more months are fetched while they fit (spec 15).
+    pub sync_step_budget_ms: u64,
     /// `X-Api-Secret` the BFF sends. Empty disables the check (dev and test only).
     pub api_shared_secret: String,
     /// `Authorization: Bearer` secret for `GET /v1/cron/daily`. Empty means the cron always refuses.
@@ -41,6 +43,7 @@ impl Config {
             ),
             auth_dev_bypass: or("AUTH_DEV_BYPASS", "0") == "1",
             sync_interval_hours: or("SYNC_INTERVAL_HOURS", "6").parse()?,
+            sync_step_budget_ms: or("SYNC_STEP_BUDGET_MS", "8000").parse()?,
             api_shared_secret: or("API_SHARED_SECRET", ""),
             cron_secret: or("CRON_SECRET", ""),
         };
@@ -83,6 +86,7 @@ mod tests {
         assert_eq!(cfg.chesscom_base_url, "https://api.chess.com");
         assert!(!cfg.auth_dev_bypass);
         assert_eq!(cfg.db_max_connections, 5);
+        assert_eq!(cfg.sync_step_budget_ms, 8000);
     }
 
     #[test]

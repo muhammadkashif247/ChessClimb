@@ -7,18 +7,20 @@ import { syncIfStale, useSyncProgress } from './sync';
 // Mounted once in the app layout: runs analysis while any app page is open, and starts a sync when stale.
 export function RunnerMount() {
   useAnalysisRunner();
-  const { running } = useSyncProgress();
-  const wasRunning = useRef(false);
+  const { state } = useSyncProgress();
+  const gamesTotal = state?.games_total ?? null;
+  const lastGames = useRef<number | null>(null);
 
   useEffect(() => {
     void syncIfStale();
   }, []);
 
-  // A finished sync may have queued new games for analysis.
+  // Every sync step that stored games may have queued new ones, so analysis overlaps the download.
   useEffect(() => {
-    if (wasRunning.current && !running) kickAnalysis();
-    wasRunning.current = running;
-  }, [running]);
+    if (gamesTotal === null) return;
+    if (lastGames.current !== null && gamesTotal > lastGames.current) kickAnalysis();
+    lastGames.current = gamesTotal;
+  }, [gamesTotal]);
 
   return null;
 }

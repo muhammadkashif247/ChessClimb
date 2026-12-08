@@ -56,6 +56,7 @@ export class Engine {
   private waiter: Waiter | null = null;
   private skillLowered = false;
   private multiPvRaised = false;
+  private dead = false;
 
   constructor(makeTransport: () => EngineTransport, nodeScale?: string) {
     this.makeTransport = makeTransport;
@@ -111,6 +112,27 @@ export class Engine {
     });
   }
 
+  // One search of the start position with a node budget (scaled like evaluate), for the speed test (spec 15 §2).
+  // nps is the engine's own figure when its last info line reports one, else null.
+  bench(nodes: number): Promise<{ nodes: number; ms: number; nps: number | null }> {
+    const target = scaleNodes(nodes, this.nodeScale);
+    return this.run(async () => {
+      await this.ensureReady();
+      const start = performance.now();
+      const lines = await this.ask([...this.takeResets(), `position fen ${START_FEN}`, `go nodes ${target}`], isBestmove, SEARCH_TIMEOUT_MS);
+      return { nodes: target, ms: performance.now() - start, nps: lastNps(lines) };
+    });
+  }
+
+  // Stops this engine's worker and rejects the job in flight. Later jobs reject too, so nothing starts a new worker.
+  terminate(): void {
+    this.dead = true;
+    this.transport.terminate();
+    const w = this.waiter;
+    this.waiter = null;
+    w?.reject(new Error('engine terminated'));
+  }
+
   // Undoes what an earlier play() or analyse() changed, so the next search runs at full strength. Only inside a job.
   private takeResets(): string[] {
     const cmds: string[] = [];
@@ -123,7 +145,10 @@ export class Engine {
 
   // Each job waits for the previous one, so commands never interleave.
   private run<T>(job: () => Promise<T>): Promise<T> {
-    const result = this.tail.then(job);
+    const result = this.tail.then(() => {
+      if (this.dead) throw new Error('engine terminated');
+      return job();
+    });
     this.tail = result.catch(() => undefined);
     return result;
   }
@@ -195,6 +220,17 @@ export class Engine {
 }
 
 const isBestmove = (line: string): boolean => line.startsWith('bestmove');
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+// nps from the last info line that reports one, or null.
+function lastNps(lines: string[]): number | null {
+  const info = [...lines].reverse().find((l) => l.startsWith('info ') && l.includes(' nps '));
+  if (!info) return null;
+  const tokens = info.trim().split(/\s+/);
+  const nps = Number(tokens[tokens.indexOf('nps') + 1]);
+  return Number.isFinite(nps) && nps > 0 ? nps : null;
+}
 
 let instance: Engine | null = null;
 

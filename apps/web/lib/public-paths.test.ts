@@ -8,6 +8,7 @@ describe('isPublicPath', () => {
     '/verify',
     '/offline',
     '/licenses',
+    '/how-it-works',
     '/manifest.webmanifest',
     '/icons/192',
     '/icons/maskable',

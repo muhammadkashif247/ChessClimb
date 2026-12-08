@@ -1,166 +1,136 @@
-// Browser analysis runner (spec 09 "Analysis"): replays queued games, evaluates every position on this
-// device and posts the evals. One tab works at a time (navigator.locks 'cc-analysis').
-import { useEffect, useSyncExternalStore } from 'react';
+// Browser analysis runner (spec 09 "Analysis", spec 15 §2). Plans the engines from this device, drains the queue
+// in parallel, and feeds the live store. One tab works at a time (navigator.locks 'cc-analysis').
+import { useEffect } from 'react';
 import { clientApi } from '@/lib/client-api';
-import { applyUci } from '@/lib/chess';
-import { getEngine, type Engine } from '@/lib/engine/engine';
+import { loadProfile, measureNps, needsMeasure, readDevice, saveProfile, type Device } from '@/lib/engine/device';
+import { getLowPower, setLowPower } from '@/lib/engine/low-power';
+import { plan, type Plan } from '@/lib/engine/plan';
+import { createPool, type EnginePool } from '@/lib/engine/pool';
 import { reviewActive } from '@/lib/review/active';
-import type { AnalysisQueue, AnalysisQueueItem, Eval, SyncStatusResponse } from '@/lib/types';
+import { adapt, startAdapt, watchLongTasks, type AdaptState } from './adapt';
+import { drainAnalysis, type AnalysisDeps } from './drain';
+import { createFenCache } from './fen-cache';
+import { createGate } from './gate';
+import { countPositions, reportProgress, useAnalysisProgress } from './store';
 
-export const BACKOFF_MS = 30_000;
-const QUEUE_SIZE = 3;
+export { BACKOFF_MS, drainAnalysis, positionsOf, type AnalysisApi, type AnalysisDeps } from './drain';
+export { useAnalysisProgress, type AnalysisProgress } from './store';
+
 const LOCK_NAME = 'cc-analysis';
+// Lock held by another tab: try again later instead of waiting on it.
+const LOCK_RETRY_MS = 30_000;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-export type AnalysisProgress = {
-  deepDone: number;
-  deepTotal: number | null; // null until the first status read
-  deepRemaining: number;
-  running: boolean;
-};
+type Runtime = { device: Device; nps: number | null; pool: EnginePool; plan: Plan; adapt: AdaptState };
 
-export type AnalysisApi = {
-  get<T>(path: string): Promise<T>;
-  post(path: string, body: unknown): Promise<unknown>;
-};
+let runtime: Runtime | null = null;
+let setup: Promise<Runtime> | null = null;
+let userPaused = false;
+const cache = createFenCache();
+const gate = createGate({
+  isUserPaused: () => userPaused,
+  reviewActive,
+  hidden: () => typeof document !== 'undefined' && document.hidden && runtime?.plan.background !== true,
+  onReason: (paused) => reportProgress({ paused }),
+});
 
-export type AnalysisDeps = {
-  api: AnalysisApi;
-  engine: Pick<Engine, 'evaluate'>;
-  sleep: (ms: number) => Promise<void>;
-  waitVisible: () => Promise<void>;
-  report: (patch: Partial<AnalysisProgress>) => void;
-};
-
-// FENs for the start and after every move: ply_count + 1 positions (spec 09).
-export function positionsOf(item: Pick<AnalysisQueueItem, 'start_fen' | 'moves_uci'>): string[] {
-  const fens = [item.start_fen];
-  for (const uci of item.moves_uci) {
-    const next = applyUci(fens[fens.length - 1], uci);
-    if (next === null) throw new Error(`illegal move ${uci} in queued game`);
-    fens.push(next);
-  }
-  return fens;
-}
-
-// Null when a live review started first: the game is left for a later pass, and nothing is posted.
-async function analyseGame(item: AnalysisQueueItem, deps: AnalysisDeps): Promise<Eval[] | null> {
-  const evals: Eval[] = [];
-  for (const fen of positionsOf(item)) {
-    await deps.waitVisible();
-    if (reviewActive()) return null;
-    evals.push(await deps.engine.evaluate(fen, { nodes: item.nodes }));
-  }
-  return evals;
-}
-
-const MAX_FAILS = 2;
-
-// Failed attempts per game, kept for the session. A game at MAX_FAILS is skipped so it cannot block the queue.
-const bad = new Map<string, number>();
-const failCount = (gameId: string) => bad.get(gameId) ?? 0;
-
-// Works the queue until it is empty. A failed status or queue read waits BACKOFF_MS and tries again.
-// A failed game is counted and skipped on the next item, so the others still get posted.
-export async function drainAnalysis(deps: AnalysisDeps): Promise<void> {
-  for (;;) {
-    await deps.waitVisible();
-    let queue: AnalysisQueue;
-    let deepDone: number;
-    let deepRemaining: number;
+// Measures the speed once per device profile, then plans the engines. Runs once per tab.
+async function startup(): Promise<Runtime> {
+  const device = await readDevice();
+  const profile = loadProfile();
+  const ua = navigator.userAgent;
+  const pool = createPool(1);
+  let nps = profile?.nps ?? null;
+  if (needsMeasure(profile, Date.now(), ua)) {
     try {
-      const status = await deps.api.get<SyncStatusResponse>('/sync/status');
-      deepDone = status.analysis.done;
-      deps.report({ deepDone, deepTotal: status.analysis.total });
-
-      const exhausted = [...bad.values()].filter((count) => count >= MAX_FAILS).length;
-      queue = await deps.api.get<AnalysisQueue>(`/analysis/queue?n=${QUEUE_SIZE + exhausted}`);
-      deepRemaining = queue.deep_remaining;
-      deps.report({ deepRemaining });
-    } catch {
-      await deps.sleep(BACKOFF_MS);
-      continue;
-    }
-    if (queue.items.length === 0) return;
-
-    const todo = queue.items.filter((item) => failCount(item.game_id) < MAX_FAILS);
-    if (todo.length === 0) return;
-
-    for (const item of todo) {
-      try {
-        const evals = await analyseGame(item, deps);
-        if (evals === null) return;
-        await deps.api.post(`/analysis/${encodeURIComponent(item.game_id)}`, { evals });
-      } catch {
-        bad.set(item.game_id, failCount(item.game_id) + 1);
-        continue;
+      const fresh = await measureNps(pool.get(0));
+      if (fresh !== null) {
+        nps = fresh;
+        saveProfile({ nps: fresh, measuredAt: Date.now(), ua });
       }
-      deepDone += 1;
-      deepRemaining = Math.max(0, deepRemaining - 1);
-      deps.report({ deepDone, deepRemaining });
+    } catch {
+      // A failed speed test keeps the old figure, or the default search length.
     }
   }
+  const p = plan(device, nps, { lowPower: getLowPower() });
+  pool.resize(p.maxWorkers);
+  const rt: Runtime = { device, nps, pool, plan: p, adapt: startAdapt(p.workers, performance.now()) };
+  runtime = rt;
+  watchLongTasks(onLongTasks);
+  document.addEventListener('visibilitychange', onVisibility);
+  publish(rt);
+  return rt;
 }
 
-// ---- Module state shared by the pill and the runner ----
-
-let progress: AnalysisProgress = { deepDone: 0, deepTotal: null, deepRemaining: 0, running: false };
-const listeners = new Set<() => void>();
-
-function update(patch: Partial<AnalysisProgress>): void {
-  progress = { ...progress, ...patch };
-  for (const listener of listeners) listener();
+// A tab that shows again restarts a drain that yielded to the hidden pause.
+function onVisibility(): void {
+  gate.wake();
+  if (!document.hidden) kickAnalysis();
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+function ensureRuntime(): Promise<Runtime> {
+  setup ??= startup().catch((err: unknown) => {
+    setup = null;
+    throw err;
+  });
+  return setup;
 }
 
-const getProgress = () => progress;
-
-export function useAnalysisProgress(): AnalysisProgress {
-  return useSyncExternalStore(subscribe, getProgress, getProgress);
-}
-
-export function waitVisible(): Promise<void> {
-  if (typeof document === 'undefined' || !document.hidden) return Promise.resolve();
-  return new Promise((resolve) => {
-    const onChange = () => {
-      if (document.hidden) return;
-      document.removeEventListener('visibilitychange', onChange);
-      resolve();
-    };
-    document.addEventListener('visibilitychange', onChange);
+function publish(rt: Runtime): void {
+  reportProgress({
+    workers: rt.adapt.active,
+    maxWorkers: rt.plan.maxWorkers,
+    nodes: rt.plan.nodes,
+    reasons: rt.plan.reasons,
   });
 }
 
-function liveDeps(): AnalysisDeps {
+function onLongTasks(times: number[]): void {
+  if (!runtime) return;
+  runtime.adapt = adapt(runtime.adapt, runtime.plan.maxWorkers, times, performance.now());
+  reportProgress({ workers: runtime.adapt.active });
+}
+
+function onEvaluated(): void {
+  countPositions();
+  if (!runtime) return;
+  runtime.adapt = adapt(runtime.adapt, runtime.plan.maxWorkers, [], performance.now());
+  reportProgress({ workers: runtime.adapt.active });
+}
+
+function liveDeps(rt: Runtime): AnalysisDeps {
   return {
     api: {
       get: <T>(path: string) => clientApi<T>(path),
       post: (path, body) => clientApi(path, { method: 'POST', body }),
     },
-    engine: getEngine(),
+    engineFor: (slot) => rt.pool.get(slot),
+    workers: () => rt.adapt.active,
+    maxWorkers: () => rt.plan.maxWorkers,
+    nodes: () => rt.plan.nodes,
+    cache,
+    gate: () => gate.wait(),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    waitVisible,
-    report: update,
+    report: reportProgress,
+    evaluated: onEvaluated,
   };
 }
 
-// Lock held by another tab: try again later instead of waiting on it.
-const LOCK_RETRY_MS = 30_000;
+// One retry at a time: a kick while a retry is armed leaves that timer in place.
+function retryLock(): void {
+  retryTimer = null;
+  kickAnalysis();
+}
 
 async function runLocked(): Promise<void> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
   if (!locks) {
-    await drainAnalysis(liveDeps());
+    await drainAnalysis(liveDeps(await ensureRuntime()));
     return;
   }
   await locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
-    if (lock) await drainAnalysis(liveDeps());
-    else setTimeout(kickAnalysis, LOCK_RETRY_MS);
+    if (lock) await drainAnalysis(liveDeps(await ensureRuntime()));
+    else retryTimer ??= setTimeout(retryLock, LOCK_RETRY_MS);
   });
 }
 
@@ -174,19 +144,47 @@ export function kickAnalysis(): void {
     return;
   }
   running = true;
-  update({ running: true });
+  reportProgress({ running: true });
   void (async () => {
     do {
       again = false;
       await runLocked().catch(() => undefined);
     } while (again);
     running = false;
-    update({ running: false });
+    reportProgress({ running: false, paused: gate.reason() });
   })();
 }
 
+// The panel's Pause. The runner stops before its next position and keeps its state.
+export function pauseAnalysis(): void {
+  userPaused = true;
+  reportProgress({ paused: gate.reason() });
+}
+
+// A drain that yielded to the pause has released the lock, so resuming starts a new one.
+export function resumeAnalysis(): void {
+  userPaused = false;
+  gate.wake();
+  kickAnalysis();
+  reportProgress({ paused: gate.reason() });
+}
+
+// The "Use less power" setting: one engine while on. Re-plans and resizes the pool at once.
+export function setLowPowerMode(on: boolean): void {
+  setLowPower(on);
+  const rt = runtime;
+  if (!rt) return; // startup reads the setting
+  const nodesBefore = rt.plan.nodes;
+  rt.plan = plan(rt.device, rt.nps, { lowPower: on });
+  // Cached evals were searched at the old node count, so they no longer match the new plan.
+  if (rt.plan.nodes !== nodesBefore) cache.clear();
+  rt.pool.resize(rt.plan.maxWorkers);
+  rt.adapt = startAdapt(rt.plan.workers, performance.now());
+  publish(rt);
+}
+
 // Mounted once in the app layout. Starts the runner and reads its progress.
-export function useAnalysisRunner(): AnalysisProgress {
+export function useAnalysisRunner() {
   useEffect(() => {
     kickAnalysis();
   }, []);

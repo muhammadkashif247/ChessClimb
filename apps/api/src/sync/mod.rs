@@ -1,14 +1,18 @@
-//! Browser-driven sync (spec 09). `POST /v1/sync/step` fetches one chess.com month per call. Network I/O
-//! runs with no transaction open. The writes for a step run in one short transaction under the user's
-//! advisory lock, and only if the round is still where this step read it. The call that fetches the last
-//! month finishes the round. A failed step records `error` so the client can restart with `start: true`.
+//! Browser-driven sync (spec 09). `POST /v1/sync/step` fetches chess.com months, one transaction per month.
+//! Network I/O runs with no transaction open. Each month's writes run in one short transaction under the
+//! user's advisory lock, and only if the round is still where this step read it. The month that is last in
+//! the round finishes it. A step keeps fetching months (newest first) until its time budget is spent (spec
+//! 15). A failed step records `error` so the client can restart with `start: true`.
 mod archives;
 pub mod clock;
 mod game;
 pub mod pgn;
 mod progress;
 pub mod refresh;
+mod step_month;
 pub mod status;
+
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use serde::Serialize;
@@ -21,6 +25,7 @@ use crate::{
     user::{self, SyncState, User},
 };
 use progress::{read, set_progress};
+use step_month::{is_upstream_limit, store_next_month, Outcome};
 
 /// Contract `POST /sync/step` response.
 #[derive(Debug, Serialize)]
@@ -62,31 +67,43 @@ fn view(sync_state: SyncState, busy: bool) -> StepView {
     }
 }
 
-/// Runs one step. None means another step holds the lock, so nothing was written.
+/// Runs one step: begins a round if asked, then stores months until the time budget is spent. The first
+/// month always runs. None means another step holds the lock before anything was stored.
 async fn advance(state: &AppState, user: &User, begin: bool) -> Result<Option<SyncState>> {
     if begin && !begin_round(state, user).await? {
         return Ok(None);
     }
-    let (sync, cursor) = read(&state.db, user.id).await?;
-    let Some(url) = archives::next_month(&state.db, user.id, &cursor).await? else {
-        return finish_round(state, user, &sync, &cursor).await;
-    };
-    let last = archives::next_month(&state.db, user.id, &url).await?.is_none();
-    let month = archives::fetch(state, &state.db, user.id, &user.username, &url).await?;
-    // The stats are fetched before the transaction opens, so it never waits on chess.com.
-    let stats = if last { Some(state.chesscom.stats(&user.username).await?.unwrap_or_default()) } else { None };
-    let Some(mut tx) = enter(state, user.id, Some(&cursor)).await? else {
-        return Ok(None);
-    };
-    archives::store(&mut tx, user.id, &month).await?;
-    game::insert_many(&mut tx, user.id, &month.games).await?;
-    let done = sync.months_done + 1;
-    match stats {
-        Some(stats) => refresh::finish(&mut tx, user.id, &stats, done, sync.months_total).await?,
-        None => set_progress(&mut *tx, user.id, "syncing", done, sync.months_total, &url).await?,
+    let budget = Duration::from_millis(state.cfg.sync_step_budget_ms);
+    let started = Instant::now();
+    let mut slowest = Duration::ZERO;
+    let mut stored = 0;
+    let mut progress = None;
+    loop {
+        let month_started = Instant::now();
+        let outcome = match store_next_month(state, user).await {
+            Ok(outcome) => outcome,
+            // Progress was made in this step: keep it, and let the next step retry the month.
+            Err(err) if stored > 0 && is_upstream_limit(&err) => {
+                tracing::warn!(error = %err, "chess.com pushed back; the step stops here");
+                break;
+            }
+            Err(err) => return Err(err),
+        };
+        match outcome {
+            Outcome::Finished(sync) => return Ok(Some(sync)),
+            Outcome::Busy => break,
+            Outcome::Stored(sync) => {
+                stored += 1;
+                slowest = slowest.max(month_started.elapsed());
+                progress = Some(sync);
+            }
+        }
+        // Another month only if it should fit: the time so far plus the slowest month so far.
+        if started.elapsed() + slowest > budget {
+            break;
+        }
     }
-    tx.commit().await?;
-    Ok(Some(read(&state.db, user.id).await?.0))
+    Ok(progress)
 }
 
 /// Starts a round: lists the months, marks the unfinished ones, and sets `syncing`. False when busy.
@@ -96,7 +113,7 @@ async fn begin_round(state: &AppState, user: &User) -> Result<bool> {
         return Ok(false);
     };
     let total = archives::add_months(&mut tx, user.id, &urls).await?;
-    set_progress(&mut *tx, user.id, "syncing", 0, total, "").await?;
+    set_progress(&mut *tx, user.id, "syncing", 0, total, archives::START_CURSOR).await?;
     sqlx::query("update users set sync_started_at = now() where id = $1")
         .bind(user.id)
         .execute(&mut *tx)
@@ -105,21 +122,14 @@ async fn begin_round(state: &AppState, user: &User) -> Result<bool> {
     Ok(true)
 }
 
-/// Finishes a round whose months are all fetched. None when busy or when the round has moved on.
-async fn finish_round(state: &AppState, user: &User, sync: &SyncState, cursor: &str) -> Result<Option<SyncState>> {
-    let stats = state.chesscom.stats(&user.username).await?.unwrap_or_default();
-    let Some(mut tx) = enter(state, user.id, Some(cursor)).await? else {
-        return Ok(None);
-    };
-    refresh::finish(&mut tx, user.id, &stats, sync.months_done, sync.months_total).await?;
-    tx.commit().await?;
-    Ok(Some(read(&state.db, user.id).await?.0))
-}
-
 /// Opens a transaction and takes the user's sync lock. With `expect` set, it also checks the round is
 /// still running at that cursor. None when another step holds the lock or the round has moved on; the
 /// transaction is then dropped, which rolls it back.
-async fn enter(state: &AppState, user_id: Uuid, expect: Option<&str>) -> Result<Option<Transaction<'static, Postgres>>> {
+pub(super) async fn enter(
+    state: &AppState,
+    user_id: Uuid,
+    expect: Option<&str>,
+) -> Result<Option<Transaction<'static, Postgres>>> {
     let mut tx = state.db.begin().await?;
     if !progress::try_lock(&mut tx, user_id).await? {
         return Ok(None);

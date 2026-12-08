@@ -1,13 +1,19 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clientApi } from '@/lib/client-api';
+import type { AnalysisProgress } from '@/lib/runner/analysis';
 import { useAnalysisProgress } from '@/lib/runner/analysis';
 import { runSync } from '@/lib/runner/sync';
 import type { SyncState, User } from '@/lib/types';
 import { OnboardingProgress } from './OnboardingProgress';
 
 vi.mock('@/lib/client-api', () => ({ clientApi: vi.fn() }));
-vi.mock('@/lib/runner/analysis', () => ({ useAnalysisProgress: vi.fn() }));
+vi.mock('@/lib/runner/analysis', () => ({
+  useAnalysisProgress: vi.fn(),
+  pauseAnalysis: vi.fn(),
+  resumeAnalysis: vi.fn(),
+  setLowPowerMode: vi.fn(),
+}));
 // The sync module keeps its real store; only the loop is stubbed so these tests do not drive steps.
 vi.mock('@/lib/runner/sync', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/runner/sync')>()),
@@ -30,6 +36,25 @@ function user(sync_state: SyncState): User {
   };
 }
 
+// A full AnalysisProgress; fixtures override only the fields a test cares about.
+function progress(partial: Partial<AnalysisProgress>): AnalysisProgress {
+  return {
+    deepDone: 0,
+    deepTotal: null,
+    deepRemaining: 0,
+    running: false,
+    paused: null,
+    workers: 0,
+    maxWorkers: 0,
+    nodes: 0,
+    reasons: [],
+    current: [],
+    positionsPerSecond: null,
+    etaSeconds: null,
+    ...partial,
+  };
+}
+
 const idle: SyncState = { status: 'idle', months_done: 0, months_total: 0, games_total: 0 };
 const busy: SyncState = { status: 'syncing', months_done: 2, months_total: 5, games_total: 40 };
 const finished: SyncState = { status: 'done', months_done: 5, months_total: 5, games_total: 40 };
@@ -38,7 +63,7 @@ describe('OnboardingProgress', () => {
   beforeEach(() => {
     api.mockReset();
     vi.mocked(runSync).mockClear();
-    analysis.mockReturnValue({ deepDone: 0, deepTotal: null, deepRemaining: 0, running: false });
+    analysis.mockReturnValue(progress({}));
   });
 
   it('starts the first download when the account is idle', async () => {
@@ -57,7 +82,7 @@ describe('OnboardingProgress', () => {
 
   it('shows the analysis count from the runner and enables Continue once the download is done', async () => {
     api.mockResolvedValue(user(finished));
-    analysis.mockReturnValue({ deepDone: 37, deepTotal: 100, deepRemaining: 63, running: true });
+    analysis.mockReturnValue(progress({ deepDone: 37, deepTotal: 100, deepRemaining: 63, running: true }));
     render(<OnboardingProgress />);
     expect(await screen.findByText('Downloaded 40 games')).toBeInTheDocument();
     expect(screen.getByText('Analysed 37/100')).toBeInTheDocument();
@@ -66,8 +91,21 @@ describe('OnboardingProgress', () => {
 
   it('enables Continue when there is nothing to analyse', async () => {
     api.mockResolvedValue(user(busy));
-    analysis.mockReturnValue({ deepDone: 0, deepTotal: 0, deepRemaining: 0, running: false });
+    analysis.mockReturnValue(progress({ deepTotal: 0 }));
     render(<OnboardingProgress />);
     expect(await screen.findByRole('link', { name: 'Continue' })).toBeInTheDocument();
+  });
+
+  it('shows live speed and time left, the keep-open line, and opens the analyser', async () => {
+    api.mockResolvedValue(user(busy));
+    analysis.mockReturnValue(
+      progress({ deepDone: 37, deepTotal: 100, deepRemaining: 63, running: true, positionsPerSecond: 4, etaSeconds: 360 }),
+    );
+    render(<OnboardingProgress />);
+    expect(await screen.findByText('4 positions/s · Time left: about 6 min')).toBeInTheDocument();
+    expect(screen.getByText(/Keep this tab open/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the analyser' }));
+    expect(screen.getByRole('heading', { name: 'Your analyser' })).toBeInTheDocument();
   });
 });

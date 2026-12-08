@@ -28,9 +28,9 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 ## Sync and analysis
 | Method | Path | Response |
 |---|---|---|
-| POST | `/sync/step` 🔒 | `{start?: bool}` → `{sync_state, done: bool, busy: bool}` (one chess.com month per call; spec 09) |
+| POST | `/sync/step` 🔒 | `{start?: bool}` → `{sync_state, done: bool, busy: bool}` (newest month first; stores months until `SYNC_STEP_BUDGET_MS` is spent, at least one; spec 09, 15) |
 | GET | `/sync/status` 🔒 | `{sync_state, analysis: {done, total}}` (`total` ≤ 100) |
-| GET | `/analysis/queue?n=3` 🔒 | `{items:[{game_id, start_fen, moves_uci, ply_count, nodes}], deep_remaining}` (only the latest 100 chess games are offered) |
+| GET | `/analysis/queue?n=3` 🔒 | `{items:[{game_id, start_fen, moves_uci, ply_count, nodes, opp_username, end_time}], deep_remaining}` (only the latest 100 chess games are offered) |
 | POST | `/analysis/{game_id}` 🔒 | `{evals: Eval[]}` (length `ply_count + 1`) → `{status:'done', refreshed: bool}`; 400 `bad_evals`, 404 `not_found` |
 
 `Eval = {best_uci: string, cp: number\|null, mate: number\|null, pv_uci: string[]}`: raw UCI score from the side to move's view (best_uci may be `""` for terminal positions).

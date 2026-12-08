@@ -107,19 +107,14 @@ async fn sign_in_then_step_through_a_round_and_an_incremental_round() {
 
     let (prev, cur) = mount_chesscom(&server).await;
 
-    // Round one. The first step starts it and fetches the past month; the second fetches the current
-    // month and finishes the round.
+    // Round one. Fast months fit in one step: it stores the current month and then the past one (newest
+    // first) and finishes the round.
     let (status, step) = call(app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
     assert_eq!(status, StatusCode::OK, "{step}");
-    assert_eq!(step["sync_state"]["status"], "syncing");
-    assert_eq!((step["sync_state"]["months_done"].as_i64(), step["sync_state"]["months_total"].as_i64()), (Some(1), Some(2)));
-    assert_eq!(step["done"], false);
-    assert_eq!(step["busy"], false);
-
-    let (status, step) = call(app, "POST", "/v1/sync/step", Some(&token), Some(json!({}))).await;
-    assert_eq!(status, StatusCode::OK, "{step}");
+    assert_eq!(step["sync_state"]["status"], "done", "{step}");
+    assert_eq!((step["sync_state"]["months_done"].as_i64(), step["sync_state"]["months_total"].as_i64()), (Some(2), Some(2)));
     assert_eq!(step["done"], true);
-    assert_eq!(step["sync_state"]["status"], "done");
+    assert_eq!(step["busy"], false);
 
     let (status, me) = call(app, "GET", "/v1/me", Some(&token), None).await;
     assert_eq!(status, StatusCode::OK, "{me}");

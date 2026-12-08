@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { AnalyserPanel } from '@/components/AnalyserPanel';
+import { liveLine } from '@/components/analyser/format';
 import { clientApi } from '@/lib/client-api';
 import { useAnalysisProgress } from '@/lib/runner/analysis';
 import { primeSync, runSync, useSyncProgress } from '@/lib/runner/sync';
@@ -10,6 +12,7 @@ import type { User } from '@/lib/types';
 export function OnboardingProgress() {
   const sync = useSyncProgress();
   const analysis = useAnalysisProgress();
+  const [analyserOpen, setAnalyserOpen] = useState(false);
   const state = sync.state;
 
   // Starts the first download when the account is idle, and resumes one left half-way.
@@ -66,6 +69,18 @@ export function OnboardingProgress() {
           value={analysis.deepDone}
         />
       </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-subtle">{liveLine(analysis) ?? 'Speed and time left appear once analysis starts.'}</p>
+        <p className="text-sm text-subtle">
+          Keep this tab open. Closing it pauses the analysis, and it continues next time you open ChessClimb.
+        </p>
+        <button type="button" className="btn w-fit" aria-haspopup="dialog" onClick={() => setAnalyserOpen(true)}>
+          Open the analyser
+        </button>
+      </div>
+
+      {analyserOpen && <AnalyserPanel onClose={() => setAnalyserOpen(false)} />}
 
       {sync.error && (
         <p role="alert" className="text-danger">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AiError, listModels } from '@/lib/ai/client';
 import { PROVIDERS, getSettings, removeSettings, saveSettings, type AiSettings, type Provider } from '@/lib/ai/settings';
+import { KeyNotice } from './KeyNotice';
 
 function describe(err: unknown, label: string): string {
   if (!(err instanceof AiError)) return 'Something went wrong. Try again.';
@@ -140,6 +141,8 @@ export default function AiSettingsPage() {
           />
         </label>
 
+        <KeyNotice label={label} />
+
         <label className="flex flex-col gap-1 font-semibold">
           Model
           {options ? (
@@ -184,10 +187,6 @@ export default function AiSettingsPage() {
           )}
         </div>
       </form>
-
-      <p className="text-subtle">
-        Your key stays in this browser and is sent only to {label}. ChessClimb never sees it.
-      </p>
 
       {message && (
         <p role="status" className="text-ink">

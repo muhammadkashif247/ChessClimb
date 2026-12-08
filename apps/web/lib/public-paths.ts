@@ -4,6 +4,7 @@ const PUBLIC_EXACT = new Set([
   '/verify',
   '/offline',
   '/licenses',
+  '/how-it-works',
   '/manifest.webmanifest',
   '/sw.js',
   '/api/healthz',

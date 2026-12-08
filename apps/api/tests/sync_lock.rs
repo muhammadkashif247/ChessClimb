@@ -99,7 +99,8 @@ async fn a_step_that_finds_the_user_locked_is_busy_and_writes_nothing() {
         .unwrap();
     let (_, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
     assert_eq!(step["busy"], false, "once the lock is free the step runs");
-    assert_eq!(step["sync_state"]["status"], "syncing");
+    // Both fast months fit in the step, so the round runs to the end.
+    assert_eq!(step["sync_state"]["status"], "done");
 }
 
 #[tokio::test]
@@ -133,12 +134,11 @@ async fn a_failed_month_records_error_and_start_recovers_the_round() {
         .await
         .unwrap();
 
+    // The restart fetches both months in one fast step, so the round finishes at once.
     let (_, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
-    assert_eq!(step["sync_state"]["status"], "syncing", "start:true begins a new round: {step}");
-    assert_eq!(step["sync_state"]["months_done"], 1);
-    let (_, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({}))).await;
-    assert_eq!(step["done"], true, "the round finishes: {step}");
+    assert_eq!(step["done"], true, "start:true begins a new round and it finishes: {step}");
     assert_eq!(step["sync_state"]["status"], "done");
+    assert_eq!(step["sync_state"]["months_done"], 2);
 }
 
 #[tokio::test]

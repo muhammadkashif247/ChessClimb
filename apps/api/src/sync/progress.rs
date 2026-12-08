@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
+use super::archives::START_CURSOR;
 use crate::user::SyncState;
 
 /// Takes the user's sync lock until the transaction ends. False when another step holds it.
@@ -14,14 +15,15 @@ pub async fn try_lock(conn: &mut PgConnection, user_id: Uuid) -> Result<bool> {
         .await?)
 }
 
-/// The sync state and the cursor (the last month fetched in this round, "" when none).
+/// The sync state and the cursor (the last month fetched in this round). A round begun before the
+/// newest-first walk has an empty or missing cursor; that reads as `START_CURSOR`, so its months still store.
 pub async fn read(db: impl PgExecutor<'_>, user_id: Uuid) -> Result<(SyncState, String)> {
     let raw: Option<Value> = sqlx::query_scalar("select sync_state from users where id = $1")
         .bind(user_id)
         .fetch_optional(db)
         .await?;
     let raw = raw.unwrap_or(Value::Null);
-    let cursor = raw["cursor"].as_str().unwrap_or("").to_string();
+    let cursor = raw["cursor"].as_str().filter(|c| !c.is_empty()).unwrap_or(START_CURSOR).to_string();
     Ok((serde_json::from_value(raw).unwrap_or_default(), cursor))
 }
 

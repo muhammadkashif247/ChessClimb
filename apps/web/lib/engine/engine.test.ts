@@ -260,3 +260,51 @@ describe('Engine', () => {
     expect(fake.sent).toEqual([]);
   });
 });
+
+// Answers a search with an info line that reports nps, as Stockfish does.
+function npsTransport(nps: number): EngineTransport {
+  let handler: ((line: string) => void) | null = null;
+  return {
+    send(line) {
+      const out =
+        line === 'uci' ? ['uciok'] : line === 'isready' ? ['readyok'] : line.startsWith('go ') ? [`info depth 12 nodes 300000 nps ${nps} time 5`, 'bestmove e2e4'] : [];
+      Promise.resolve().then(() => out.forEach((l) => handler?.(l)));
+    },
+    onLine(h) {
+      handler = h;
+    },
+    onError() {},
+    terminate() {},
+  };
+}
+
+describe('Engine.bench', () => {
+  it('searches the start position with the scaled node budget', async () => {
+    const fake = new FakeTransport();
+    const result = await new Engine(() => fake, '0.05').bench(300_000);
+    expect(fake.work()).toEqual([`position fen ${START}`, 'go nodes 15000']);
+    expect(result.nodes).toBe(15_000);
+    expect(result.ms).toBeGreaterThanOrEqual(0);
+    expect(result.nps).toBeNull();
+  });
+
+  it('reads nps from the engine when it reports one', async () => {
+    const result = await new Engine(() => npsTransport(2_500_000), '1').bench(300_000);
+    expect(result).toEqual({ nodes: 300_000, ms: expect.any(Number), nps: 2_500_000 });
+  });
+});
+
+describe('Engine.terminate', () => {
+  it('rejects the job in flight and every job after it, without starting a worker', async () => {
+    const fake = new FakeTransport('silent');
+    const make = vi.fn(() => fake);
+    const engine = new Engine(make, '1');
+    const pending = engine.evaluate('fen-x', { nodes: 2000 });
+    engine.terminate();
+    await expect(pending).rejects.toThrow('engine terminated');
+    await expect(engine.evaluate('fen-y', { nodes: 2000 })).rejects.toThrow('engine terminated');
+    expect(fake.terminated).toBe(true);
+    expect(make).toHaveBeenCalledTimes(1);
+    expect(fake.work()).not.toContain('position fen fen-y');
+  });
+});

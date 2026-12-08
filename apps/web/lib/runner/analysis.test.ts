@@ -1,18 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AnalysisQueue, AnalysisQueueItem, Eval } from '@/lib/types';
 import { applyUci } from '@/lib/chess';
-import { beginReview } from '@/lib/review/active';
+import { beginReview, reviewActive } from '@/lib/review/active';
 import { BACKOFF_MS, drainAnalysis, positionsOf, type AnalysisApi, type AnalysisDeps } from './analysis';
+import { createFenCache } from './fen-cache';
+import { createGate } from './gate';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const ev: Eval = { best_uci: 'e2e4', cp: 30, mate: null, pv_uci: ['e2e4'] };
+const NODES = 150_000;
 
 const item = (over: Partial<AnalysisQueueItem> = {}): AnalysisQueueItem => ({
   game_id: 'g1',
   start_fen: START,
   moves_uci: ['e2e4', 'e7e5'],
   ply_count: 2,
-  nodes: 150000,
+  nodes: 1000,
+  opp_username: 'hikaru',
+  end_time: '2025-12-03T12:00:00Z',
   ...over,
 });
 
@@ -44,46 +49,74 @@ function fakeApi(queues: (AnalysisQueue | Error)[]) {
   return { api, gets, posts };
 }
 
-function deps(api: AnalysisApi) {
-  const evaluated: { fen: string; nodes: number }[] = [];
-  const report = vi.fn();
-  const sleep = vi.fn(async () => undefined);
-  const engine = {
+// Two fake engines by slot. Each records the FENs it was asked for.
+function fakeEngines(count = 1) {
+  const calls: { slot: number; fen: string; nodes: number }[] = [];
+  const engines = Array.from({ length: count }, (_, slot) => ({
     evaluate: vi.fn(async (fen: string, opts: { nodes: number }) => {
-      evaluated.push({ fen, nodes: opts.nodes });
+      calls.push({ slot, fen, nodes: opts.nodes });
       return ev;
     }),
+  }));
+  return { engines, calls };
+}
+
+function deps(api: AnalysisApi, over: Partial<AnalysisDeps> = {}) {
+  const { engines, calls } = fakeEngines(over.maxWorkers ? over.maxWorkers() : 1);
+  const report = vi.fn();
+  const sleep = vi.fn(async () => undefined);
+  const d: AnalysisDeps = {
+    api,
+    engineFor: (slot) => engines[slot],
+    workers: () => 1,
+    maxWorkers: () => 1,
+    nodes: () => NODES,
+    cache: createFenCache(),
+    gate: async () => 'go',
+    sleep,
+    report,
+    evaluated: () => undefined,
+    ...over,
   };
-  const d: AnalysisDeps = { api, engine, sleep, waitVisible: async () => undefined, report };
-  return { d, evaluated, report, sleep, engine };
+  return { d, calls, report, sleep, engines };
 }
 
 describe('drainAnalysis', () => {
-  it('evaluates ply_count + 1 positions and posts them for each queued game', async () => {
-    const { api, posts } = fakeApi([queue([item()]), queue([])]);
-    const { d, evaluated, report } = deps(api);
+  it('evaluates ply_count + 1 positions with the plan nodes and posts the game', async () => {
+    const { api, posts, gets } = fakeApi([queue([item()]), queue([])]);
+    const { d, calls, report } = deps(api);
 
     await drainAnalysis(d);
 
-    const after1 = applyUci(START, 'e2e4');
-    const after2 = applyUci(after1 as string, 'e7e5');
-    expect(evaluated.map((e) => e.fen)).toEqual([START, after1, after2]);
-    expect(evaluated.every((e) => e.nodes === 150000)).toBe(true);
+    const after1 = applyUci(START, 'e2e4') as string;
+    const after2 = applyUci(after1, 'e7e5') as string;
+    expect(calls.map((c) => c.fen)).toEqual([START, after1, after2]);
+    expect(calls.every((c) => c.nodes === NODES)).toBe(true);
     expect(posts).toHaveLength(1);
     expect(posts[0].path).toBe('/analysis/g1');
     expect(posts[0].body.evals).toHaveLength(3);
     expect(report).toHaveBeenCalledWith({ deepDone: 1, deepRemaining: 0 });
+    expect(gets[0]).toBe('/sync/status');
+  });
+
+  it('asks for two games per engine slot, up to maxWorkers, so slots added mid-batch have games', async () => {
+    const { api, gets } = fakeApi([queue([])]);
+    const { d } = deps(api, { workers: () => 1, maxWorkers: () => 3 });
+
+    await drainAnalysis(d);
+
+    expect(gets).toContain('/analysis/queue?n=6');
   });
 
   it('stops when the queue is empty without evaluating anything', async () => {
     const { api, posts, gets } = fakeApi([queue([])]);
-    const { d, engine, sleep } = deps(api);
+    const { d, calls, sleep } = deps(api);
 
     await drainAnalysis(d);
 
-    expect(engine.evaluate).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
     expect(posts).toHaveLength(0);
-    expect(gets).toEqual(['/sync/status', '/analysis/queue?n=3']);
+    expect(gets).toEqual(['/sync/status', '/analysis/queue?n=2']);
     expect(sleep).not.toHaveBeenCalled();
   });
 
@@ -97,6 +130,30 @@ describe('drainAnalysis', () => {
     expect(BACKOFF_MS).toBe(30_000);
     expect(posts).toHaveLength(1);
   });
+
+  it('a cached position never reaches an engine', async () => {
+    const { api, posts } = fakeApi([queue([item({ game_id: 'a' }), item({ game_id: 'b' })]), queue([])]);
+    const { d, calls } = deps(api);
+
+    await drainAnalysis(d);
+
+    // The second game repeats the first one's three positions, so it costs no engine calls.
+    expect(calls).toHaveLength(3);
+    expect(posts.map((p) => p.path)).toEqual(['/analysis/a', '/analysis/b']);
+  });
+});
+
+describe('drainAnalysis with two engines', () => {
+  it('posts each game once, and uses both engines', async () => {
+    const games = [item({ game_id: 'p1' }), item({ game_id: 'p2', moves_uci: ['d2d4', 'd7d5'] })];
+    const { api, posts } = fakeApi([queue(games), queue([])]);
+    const { d, calls } = deps(api, { workers: () => 2, maxWorkers: () => 2 });
+
+    await drainAnalysis(d);
+
+    expect(posts.map((p) => p.path).sort()).toEqual(['/analysis/p1', '/analysis/p2']);
+    expect(new Set(calls.map((c) => c.slot))).toEqual(new Set([0, 1]));
+  });
 });
 
 describe('drainAnalysis with a game that always fails', () => {
@@ -105,25 +162,26 @@ describe('drainAnalysis with a game that always fails', () => {
 
   it('still posts the other games and tries the bad one at most twice', async () => {
     const bad = item({ game_id: 'gbad', start_fen: BAD_FEN, moves_uci: [], ply_count: 0 });
-    const { api, posts, gets } = fakeApi([queue([bad, item()]), queue([bad]), queue([bad])]);
-    const { d } = deps(api);
+    const { api, posts, gets } = fakeApi([queue([bad, item({ game_id: 'gok' })]), queue([bad]), queue([bad])]);
+    const { d, engines } = deps(api);
     const engineCalls: string[] = [];
-    d.engine = {
+    engines[0] = {
       evaluate: vi.fn(async (fen: string) => {
         engineCalls.push(fen);
         if (fen === BAD_FEN) throw new Error('engine crashed');
         return ev;
       }),
     };
+    d.engineFor = (slot) => engines[slot];
 
     await drainAnalysis(d);
 
-    expect(posts.map((p) => p.path)).toEqual(['/analysis/g1']);
+    expect(posts.map((p) => p.path)).toEqual(['/analysis/gok']);
     expect(engineCalls.filter((fen) => fen === BAD_FEN)).toHaveLength(2);
     expect(gets.filter((p) => p.startsWith('/analysis/queue'))).toEqual([
+      '/analysis/queue?n=2',
+      '/analysis/queue?n=2',
       '/analysis/queue?n=3',
-      '/analysis/queue?n=3',
-      '/analysis/queue?n=4',
     ]);
   });
 });
@@ -138,33 +196,83 @@ describe('positionsOf', () => {
   });
 });
 
-describe('drainAnalysis while a live review runs', () => {
-  it('evaluates and posts nothing until the review ends, then resumes', async () => {
-    const { api, posts } = fakeApi([queue([item()]), queue([item()]), queue([])]);
-    const { d, engine } = deps(api);
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-    const endReview = beginReview();
-    await drainAnalysis(d);
-    expect(engine.evaluate).not.toHaveBeenCalled();
-    expect(posts).toHaveLength(0);
+describe('user pause', () => {
+  it('returns at the next position, keeping the game; a new drain carries on after resume', async () => {
+    const u1 = item({ game_id: 'u1' });
+    const u2 = item({ game_id: 'u2', moves_uci: ['d2d4'] });
+    const { api, posts } = fakeApi([queue([u1, u2]), queue([u2]), queue([])]);
+    const { d, engines } = deps(api);
+    // Pause on the third position of u1: the drain yields before u2's first position.
+    let paused = false;
+    let calls = 0;
+    d.engineFor = () => ({
+      evaluate: async (fen: string, opts: { nodes: number }) => {
+        calls += 1;
+        if (calls === 3) paused = true;
+        return engines[0].evaluate(fen, opts);
+      },
+    });
+    d.gate = async () => (paused ? 'yield' : 'go');
 
-    endReview();
     await drainAnalysis(d);
-    expect(posts.map((p) => p.path)).toEqual(['/analysis/g1']);
+    await flush();
+    expect(posts.map((p) => p.path)).toEqual(['/analysis/u1']);
+    expect(calls).toBe(3);
+
+    paused = false;
+    await drainAnalysis(d);
+    expect(posts.map((p) => p.path)).toEqual(['/analysis/u1', '/analysis/u2']);
   });
+});
 
-  it('stops a game between positions when a review starts, and posts nothing for it', async () => {
-    const { api, posts } = fakeApi([queue([item()]), queue([])]);
-    const { d, engine } = deps(api);
-    let endReview = () => {};
-    vi.mocked(engine.evaluate).mockImplementationOnce(async () => {
-      endReview = beginReview();
-      return ev;
+describe('engine lost mid-game', () => {
+  it('a terminated engine is not a failure: the game is retried from the front and posted', async () => {
+    const g = item();
+    const { api, posts } = fakeApi([queue([g]), queue([g]), queue([g]), queue([])]);
+    const { d, engines } = deps(api);
+    let lost = 0;
+    d.engineFor = () => ({
+      evaluate: async (fen: string, opts: { nodes: number }) => {
+        // Two engine losses (two pool shrinks) before the engine works again.
+        if (lost < 2) {
+          lost += 1;
+          throw new Error('engine terminated');
+        }
+        return engines[0].evaluate(fen, opts);
+      },
     });
 
     await drainAnalysis(d);
-    expect(engine.evaluate).toHaveBeenCalledTimes(1);
+
+    expect(lost).toBe(2);
+    expect(posts.map((p) => p.path)).toEqual(['/analysis/g1']);
+  });
+});
+
+describe('review gate', () => {
+  it('waits while a live review is open, then carries on', async () => {
+    const { api, posts } = fakeApi([queue([item()]), queue([])]);
+    const reasons: unknown[] = [];
+    const gate = createGate({
+      isUserPaused: () => false,
+      reviewActive,
+      hidden: () => false,
+      onReason: (r) => reasons.push(r),
+      pollMs: 10,
+    });
+    const { d } = deps(api);
+    d.gate = () => gate.wait();
+
+    const endReview = beginReview();
+    const drain = drainAnalysis(d);
+    await new Promise((resolve) => setTimeout(resolve, 30));
     expect(posts).toHaveLength(0);
+    expect(reasons).toContain('review');
+
     endReview();
+    await drain;
+    expect(posts.map((p) => p.path)).toEqual(['/analysis/g1']);
   });
 });

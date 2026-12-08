@@ -12,7 +12,7 @@ const PROFILE_URL = 'https://www.chess.com/settings/profile';
 
 const VERIFY_ERRORS: Record<string, string> = {
   code_not_found:
-    'We cannot see the code on your profile yet. Paste it into the Location field, press Save, then try again.',
+    'We cannot see the code on your profile yet. Paste it into the Location field, press Save, then try again. chess.com can take a moment to show changes; wait a minute and press Verify again.',
   expired: 'This code has expired.',
 };
 
@@ -103,6 +103,22 @@ export function VerifyForm() {
         <li>Paste the code into the Location field and press Save.</li>
         <li>Come back here and press Verify.</li>
       </ol>
+
+      <details className="card">
+        <summary className="min-h-11 cursor-pointer font-extrabold">Why a code in your Location?</summary>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-subtle">
+          <li>
+            It proves the chess.com account is yours without asking for your password. We only read your public
+            chess.com profile, which anyone can see.
+          </li>
+          <li>You can clear the Location field once you&apos;re signed in.</li>
+          <li>The code works for 30 minutes.</li>
+          <li>
+            chess.com can take a moment to show changes. If Verify says it can&apos;t see the code, wait a minute and
+            press Verify again.
+          </li>
+        </ul>
+      </details>
 
       {errorText && (
         <p role="alert" className="font-bold text-danger">

@@ -47,13 +47,17 @@ pub async fn add_months(conn: &mut PgConnection, user_id: Uuid, urls: &[String])
     Ok(left as i32)
 }
 
-/// The next unfinished month after `after`, oldest first.
-pub async fn next_month(db: impl PgExecutor<'_>, user_id: Uuid, after: &str) -> Result<Option<String>> {
+/// The round's starting cursor. Every archive URL starts with "https", so this sorts above all of them and
+/// the walk begins at the newest month.
+pub const START_CURSOR: &str = "zzzz";
+
+/// The next unfinished month before `before`, newest first.
+pub async fn next_month(db: impl PgExecutor<'_>, user_id: Uuid, before: &str) -> Result<Option<String>> {
     let url = sqlx::query_scalar(
-        "select url from archives where user_id = $1 and not complete and url > $2 order by url limit 1",
+        "select url from archives where user_id = $1 and not complete and url < $2 order by url desc limit 1",
     )
     .bind(user_id)
-    .bind(after)
+    .bind(before)
     .fetch_optional(db)
     .await?;
     Ok(url)

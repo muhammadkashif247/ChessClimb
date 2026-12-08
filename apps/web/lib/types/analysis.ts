@@ -9,6 +9,8 @@ export type AnalysisQueueItem = {
   moves_uci: string[];
   ply_count: number;
   nodes: number;
+  opp_username: string;
+  end_time: string;
 };
 
 // GET /analysis/queue?n=3

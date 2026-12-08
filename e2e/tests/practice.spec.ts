@@ -37,6 +37,32 @@ test('vision: clicking the target square scores a point', async ({ page }) => {
   await expect(page.getByText(/^Score 1$/)).toBeVisible();
 });
 
+test('vision name mode: the highlighted square is typed, right scores, wrong is rejected', async ({ page }) => {
+  await page.goto('/vision');
+  await page.getByRole('button', { name: 'Name the square' }).click();
+  await page.getByRole('button', { name: /^Start \(/ }).click();
+  const box = page.getByLabel('Square name');
+  await expect(box).toBeFocused();
+  // The target is the one square carrying the highlight (Board lastMove) style.
+  const highlighted = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-square]')]
+        .filter((el) =>
+          [el, ...el.querySelectorAll<HTMLElement>('*')].some((n) => /255, 194, 51/.test(getComputedStyle(n).backgroundColor)),
+        )
+        .map((el) => el.dataset.square),
+    );
+  await expect.poll(async () => (await highlighted()).length).toBe(1);
+  const target = (await highlighted())[0]!;
+  await box.fill(target === 'a1' ? 'h8' : 'a1');
+  await box.press('Enter');
+  await expect(page.getByText('Not that square')).toBeVisible();
+  await box.fill(` ${target.toUpperCase()} `);
+  await box.press('Enter');
+  await expect(box).toHaveValue('');
+  await expect(page.getByText(/^Score 1$/)).toBeVisible();
+});
+
 test('rush: picking 3 minutes shows the clock and a board', async ({ page }) => {
   await page.goto('/puzzles/rush');
   await page.getByRole('button', { name: /^3 minutes/ }).click();

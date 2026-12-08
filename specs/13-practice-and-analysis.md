@@ -107,9 +107,16 @@ Every FEN must be legal. A test plays each FEN with chess.js and checks it is no
 ## 4. Board vision trainer (`/vision`)
 - **Rounds:** each round is 30 seconds.
 - **Mode "Find the square":** the board shows no pieces and a square name such as "e4" is shown above it. Clicking the right square scores a point; a wrong click flashes red.
+- **Mode "Name the square":**
+  - One random square is highlighted on the empty board (the `Board` `lastMove` set to the square twice).
+  - A labelled text box, "Square name", is autofocused with `autoComplete="off"`. The user types a guess such as "e4" and presses Enter.
+  - The guess is trimmed and case-insensitive. Right: +1 and a new square. Wrong: the same "Not that square" message.
+  - Board clicks do nothing in this mode. The box is the only input, so the trainer works from the keyboard.
+- **Mode toggle:** "Find the square" or "Name the square", chosen on the setup card. "Find the square" is the default.
 - **Board side:** play as White, play as Black, or random each round.
 - **Settings:** a toggle hides the coordinates on the board.
-- **Best score:** kept per side in `cc:vision:best:{white|black}`.
+- **Best score:** kept per mode and side in `cc:vision:best:{find|name}:{white|black}`. The old `cc:vision:best:{white|black}` key is still read as the find-mode best.
+- **Pure logic:** `lib/vision.ts` (square pick, side choice, name check, keys, best storage), with tests.
 - **Board support:** add an optional `onSquareClick(square)` prop and a `showCoordinates` prop to `Board.tsx`. Keep the existing behaviour when they are not given.
 
 ## 5. Retry your mistakes (review)

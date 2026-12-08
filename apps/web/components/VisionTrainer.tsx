@@ -2,26 +2,25 @@
 
 import { useEffect, useState } from 'react';
 import { Board } from './Board';
+import { NameSquareForm } from './vision/NameSquareForm';
+import { VisionSetup } from './vision/VisionSetup';
 import {
   EMPTY_FEN,
   ROUND_SECONDS,
+  isSquareGuess,
   pickSquare,
   resolveSide,
   saveBest,
   type Side,
   type SideChoice,
+  type VisionMode,
 } from '@/lib/vision';
 
 type Phase = 'ready' | 'playing' | 'done';
 
-const CHOICES: { value: SideChoice; label: string }[] = [
-  { value: 'white', label: 'White' },
-  { value: 'black', label: 'Black' },
-  { value: 'random', label: 'Random' },
-];
-
-// Empty board, one square named at a time. Right clicks score; wrong clicks show a red message.
+// Empty board, one square at a time. Find mode: click the named square. Name mode: type the highlighted one.
 export function VisionTrainer() {
+  const [mode, setMode] = useState<VisionMode>('find');
   const [choice, setChoice] = useState<SideChoice>('white');
   const [hideCoords, setHideCoords] = useState(false);
   const [phase, setPhase] = useState<Phase>('ready');
@@ -44,8 +43,8 @@ export function VisionTrainer() {
 
   // Only the finished round is saved, once per end.
   useEffect(() => {
-    if (phase === 'done') setBest(saveBest(localStorage, side, score));
-  }, [phase, side, score]);
+    if (phase === 'done') setBest(saveBest(localStorage, mode, side, score));
+  }, [phase, mode, side, score]);
 
   useEffect(() => {
     if (!miss) return;
@@ -62,9 +61,9 @@ export function VisionTrainer() {
     setPhase('playing');
   }
 
-  function onSquare(square: string) {
-    if (phase !== 'playing') return;
-    if (square === target) {
+  // Right answers score and move on; wrong ones flash the miss message.
+  function answer(right: boolean) {
+    if (right) {
       setScore((n) => n + 1);
       setTarget((t) => pickSquare(t));
     } else {
@@ -72,7 +71,17 @@ export function VisionTrainer() {
     }
   }
 
+  function onSquare(square: string) {
+    if (phase === 'playing') answer(square === target);
+  }
+
+  function onGuess(input: string) {
+    if (phase === 'playing') answer(isSquareGuess(input, target));
+  }
+
   const orientation = phase === 'ready' ? (choice === 'black' ? 'black' : 'white') : side;
+  // Name mode highlights the target through lastMove, with from and to on the same square.
+  const naming = mode === 'name' && phase === 'playing';
 
   if (phase === 'done') {
     return (
@@ -84,7 +93,8 @@ export function VisionTrainer() {
           Score <span className="font-black tabular-nums">{score}</span> as {side === 'white' ? 'White' : 'Black'}
         </p>
         <p className="text-subtle">
-          Best as {side === 'white' ? 'White' : 'Black'}: <span className="font-bold tabular-nums">{best}</span>
+          Best ({mode === 'find' ? 'Find the square' : 'Name the square'}) as {side === 'white' ? 'White' : 'Black'}:{' '}
+          <span className="font-bold tabular-nums">{best}</span>
         </p>
         <button type="button" className="btn btn-primary" onClick={start}>
           Play again
@@ -96,31 +106,15 @@ export function VisionTrainer() {
   return (
     <div className="flex flex-col gap-6">
       {phase === 'ready' ? (
-        <section aria-labelledby="vision-setup" className="card flex flex-col gap-4">
-          <h2 id="vision-setup" className="sr-only">
-            Set up the round
-          </h2>
-          <div role="group" aria-label="Play as" className="flex flex-wrap gap-2">
-            {CHOICES.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                aria-pressed={choice === c.value}
-                onClick={() => setChoice(c.value)}
-                className={`btn ${choice === c.value ? 'border-accent bg-accent-soft text-accent' : ''}`}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={hideCoords} onChange={(e) => setHideCoords(e.target.checked)} />
-            Hide coordinates
-          </label>
-          <button type="button" className="btn btn-primary w-fit" onClick={start}>
-            Start ({ROUND_SECONDS} seconds)
-          </button>
-        </section>
+        <VisionSetup
+          mode={mode}
+          onMode={setMode}
+          choice={choice}
+          onChoice={setChoice}
+          hideCoords={hideCoords}
+          onHideCoords={setHideCoords}
+          onStart={start}
+        />
       ) : (
         <div className="flex items-center justify-between font-bold tabular-nums">
           <span>Time {secondsLeft}s</span>
@@ -129,11 +123,12 @@ export function VisionTrainer() {
       )}
 
       <div className="flex min-h-[4.5rem] flex-col items-center justify-center text-center">
-        {phase === 'playing' && (
+        {phase === 'playing' && mode === 'find' && (
           <p aria-live="polite" className="text-display font-black">
             {target}
           </p>
         )}
+        {naming && <NameSquareForm onGuess={onGuess} />}
         {phase === 'playing' && miss && (
           <p key={miss.id} role="status" className="animate-shake font-bold text-danger">
             Not that square
@@ -145,7 +140,8 @@ export function VisionTrainer() {
         fen={EMPTY_FEN}
         orientation={orientation}
         onMove={() => false}
-        onSquareClick={onSquare}
+        lastMove={naming ? `${target}${target}` : null}
+        onSquareClick={mode === 'find' ? onSquare : undefined}
         showCoordinates={!hideCoords}
       />
     </div>

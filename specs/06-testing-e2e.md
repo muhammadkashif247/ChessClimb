@@ -81,6 +81,8 @@ Services: `db`, `api` (APP_ENV=test, ANALYSIS_DEPTH=6), `web`, `mock-chesscom`,
 cd apps/api && cargo test
 cd apps/web && pnpm test
 docker compose --profile test up -d --build && cd e2e && pnpm playwright test
+# db-test is a tmpfs: `docker compose --profile test stop` then `up -d` (plus the seed service) gives
+# a fresh database. api-test runs migrations on start.
 # Some specs call the API directly at RUST_API_URL (default http://localhost:8080) for test-only
 # routes (/v1/__test/time-travel). api-test publishes no port, so :8080 must be an API with
 # APP_ENV=test on the test DB (not a dev-mode `cargo run`), or the time-travel step gets 404.

@@ -34,10 +34,14 @@ test('lessons: with a key, generate through the provider, play the quiz, reload 
   const topic = (await topics(page))[testInfo.project.name === 'mobile' ? 0 : 1];
 
   await page.goto(`/lessons/${topic.id}`);
-  await expect(page.getByRole('heading', { name: 'What you will learn' })).toBeVisible();
-  await page.getByRole('button', { name: 'Generate this lesson with your AI key' }).click();
+  // A first run shows the outline and the generate button. A repeat run finds the lesson the earlier run saved
+  // and goes straight to it, so accept either state, generate only when the button is there.
+  const generate = page.getByRole('button', { name: 'Generate this lesson with your AI key' });
+  const quizHeading = page.getByRole('heading', { name: 'Quiz' });
+  await expect(generate.or(quizHeading)).toBeVisible({ timeout: 30_000 });
+  if (await generate.isVisible()) await generate.click();
 
-  await expect(page.getByRole('heading', { name: 'Quiz' })).toBeVisible({ timeout: 90_000 });
+  await expect(quizHeading).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole('heading', { name: 'Ask what the last move attacks' })).toBeVisible();
 
   // The mock lesson has two section boards and a quiz of legal, engine-sound positions.

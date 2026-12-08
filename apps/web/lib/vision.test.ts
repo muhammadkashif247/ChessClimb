@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SQUARES, bestKey, loadBest, pickSquare, resolveSide, saveBest } from './vision';
+import { SQUARES, bestKey, isSquareGuess, loadBest, pickSquare, resolveSide, saveBest } from './vision';
 
 // A plain in-memory Storage stand-in.
 function memoryStore(): Pick<Storage, 'getItem' | 'setItem'> & { data: Map<string, string> } {
@@ -40,30 +40,60 @@ describe('resolveSide', () => {
   });
 });
 
+describe('isSquareGuess', () => {
+  it('accepts the square name in any case and with spaces around it', () => {
+    expect(isSquareGuess('e4', 'e4')).toBe(true);
+    expect(isSquareGuess(' E4 ', 'e4')).toBe(true);
+  });
+
+  it('rejects another square, an empty box and a malformed name', () => {
+    expect(isSquareGuess('e5', 'e4')).toBe(false);
+    expect(isSquareGuess('', 'e4')).toBe(false);
+    expect(isSquareGuess('e44', 'e4')).toBe(false);
+  });
+});
+
 describe('best score storage', () => {
-  it('keys the best per side', () => {
-    expect(bestKey('white')).toBe('cc:vision:best:white');
-    expect(bestKey('black')).toBe('cc:vision:best:black');
+  it('keys the best per mode and side', () => {
+    expect(bestKey('find', 'white')).toBe('cc:vision:best:find:white');
+    expect(bestKey('name', 'black')).toBe('cc:vision:best:name:black');
   });
 
   it('reads 0 when nothing is saved or the value is junk', () => {
     const store = memoryStore();
-    expect(loadBest(store, 'white')).toBe(0);
-    store.data.set(bestKey('white'), 'lots');
-    expect(loadBest(store, 'white')).toBe(0);
+    expect(loadBest(store, 'find', 'white')).toBe(0);
+    store.data.set(bestKey('find', 'white'), 'lots');
+    expect(loadBest(store, 'find', 'white')).toBe(0);
   });
 
   it('saves only a score that beats the best, and returns the best after the round', () => {
     const store = memoryStore();
-    expect(saveBest(store, 'white', 7)).toBe(7);
-    expect(saveBest(store, 'white', 4)).toBe(7);
-    expect(saveBest(store, 'white', 9)).toBe(9);
-    expect(store.data.get('cc:vision:best:white')).toBe('9');
+    expect(saveBest(store, 'find', 'white', 7)).toBe(7);
+    expect(saveBest(store, 'find', 'white', 4)).toBe(7);
+    expect(saveBest(store, 'find', 'white', 9)).toBe(9);
+    expect(store.data.get('cc:vision:best:find:white')).toBe('9');
   });
 
   it('keeps White and Black apart', () => {
     const store = memoryStore();
-    saveBest(store, 'white', 12);
-    expect(loadBest(store, 'black')).toBe(0);
+    saveBest(store, 'find', 'white', 12);
+    expect(loadBest(store, 'find', 'black')).toBe(0);
+  });
+
+  it('keeps find and name apart', () => {
+    const store = memoryStore();
+    saveBest(store, 'find', 'white', 12);
+    expect(loadBest(store, 'name', 'white')).toBe(0);
+    saveBest(store, 'name', 'white', 3);
+    expect(loadBest(store, 'find', 'white')).toBe(12);
+  });
+
+  it('reads the old side-only key as the find-mode best, so no score is lost', () => {
+    const store = memoryStore();
+    store.data.set('cc:vision:best:black', '8');
+    expect(loadBest(store, 'find', 'black')).toBe(8);
+    expect(loadBest(store, 'name', 'black')).toBe(0);
+    expect(saveBest(store, 'find', 'black', 5)).toBe(8);
+    expect(saveBest(store, 'find', 'black', 10)).toBe(10);
   });
 });

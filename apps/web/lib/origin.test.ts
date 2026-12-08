@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { rejectCrossOrigin } from './origin';
+import { isCrossOriginRequest, rejectCrossOrigin } from './origin';
 
 const URL_ = 'https://chessclimb.example/api/me';
 
-function req(method: string, origin?: string): Request {
-  const headers: Record<string, string> = origin === undefined ? {} : { origin };
-  return new Request(URL_, { method, headers });
+function req(method: string, origin?: string, host?: string, url = URL_): Request {
+  const headers: Record<string, string> = {};
+  if (origin !== undefined) headers.origin = origin;
+  if (host !== undefined) headers.host = host;
+  return new Request(url, { method, headers });
 }
 
 describe('rejectCrossOrigin', () => {
@@ -29,5 +31,22 @@ describe('rejectCrossOrigin', () => {
 
   it('ignores Origin on GET', () => {
     expect(rejectCrossOrigin(req('GET', 'https://evil.example'))).toBeNull();
+  });
+});
+
+describe('isCrossOriginRequest', () => {
+  it('passes same host when req.url carries a different (bind) host', () => {
+    const r = req('POST', 'http://localhost:3000', 'localhost:3000', 'http://0.0.0.0:3000/api/me');
+    expect(isCrossOriginRequest(r)).toBe(false);
+  });
+
+  it('fails a different Origin host even when Host matches req.url', () => {
+    const r = req('POST', 'https://evil.example', 'chessclimb.example');
+    expect(isCrossOriginRequest(r)).toBe(true);
+  });
+
+  it('falls back to req.url host when there is no Host header', () => {
+    expect(isCrossOriginRequest(req('POST', 'https://chessclimb.example'))).toBe(false);
+    expect(isCrossOriginRequest(req('POST', 'https://evil.example'))).toBe(true);
   });
 });

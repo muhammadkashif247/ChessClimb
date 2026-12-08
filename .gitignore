@@ -10,3 +10,4 @@ test-results/
 # Claude Code agent worktrees
 .claude/worktrees/
 e2e/.auth/
+.neon

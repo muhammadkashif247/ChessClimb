@@ -1,5 +1,7 @@
 # 00 — Overview: ChessClimb
 
+> **Superseded in part by [09-vercel-byok.md](09-vercel-byok.md)**: engine pool, jobs, server LLM calls, quotas and VM deploy are replaced by the browser engine, browser-driven sync/analysis and BYOK AI. Where this file and spec 09 disagree, spec 09 wins.
+
 A free, ad-free, AI-assisted chess training site. It syncs a chess.com account, finds *why* the
 player loses, and walks them up a rating ladder in small, measurable goals. Multi-user, public.
 

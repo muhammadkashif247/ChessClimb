@@ -1,5 +1,7 @@
 # 02 — Engine, analysis, all-games stats, weakness profile
 
+> **Superseded in part by [09-vercel-byok.md](09-vercel-byok.md)**: engine pool, jobs, server LLM calls, quotas and VM deploy are replaced by the browser engine, browser-driven sync/analysis and BYOK AI. Where this file and spec 09 disagree, spec 09 wins.
+
 ## Stockfish driver (`engine/`)
 - Spawn `STOCKFISH_PATH` with `tokio::process`. Send `uci` and wait for `uciok`. Set
   `setoption name Threads value 1` and `setoption name Hash value 64`, then `isready`/`readyok`.

@@ -1,5 +1,7 @@
 # 03 — AI: LLM client, explanations, lessons, chat
 
+> **Superseded in part by [09-vercel-byok.md](09-vercel-byok.md)**: engine pool, jobs, server LLM calls, quotas and VM deploy are replaced by the browser engine, browser-driven sync/analysis and BYOK AI. Where this file and spec 09 disagree, spec 09 wins.
+
 ## Rule zero
 **Stockfish supplies every chess fact. The LLM only turns supplied facts into plain words.**
 Free models misread boards and invent moves, so:

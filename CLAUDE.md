@@ -31,13 +31,17 @@ spec for the area you touch.** `specs/api-contract.md` is the only definition of
 - Every DB query on user data is scoped by `user_id`. Every `/v1` route except auth and health needs
   `AuthUser`.
 - No secrets in code or git. Config comes from env (`.env.example` lists every variable).
+- **BYOK AI only.** The user's Groq/OpenRouter key lives in their browser (localStorage `ccai:`) and is
+  sent only to the provider. It must never reach the BFF, the API or logs. ChessClimb has no AI key.
 - Non-trivial logic ships with a test in the same task.
 
 ## Stack
 - `apps/api`: Rust stable, Axum 0.8, sqlx 0.8 with runtime queries (`query_as::<_, T>`, no `query!`
-  macros), tokio, reqwest (rustls), shakmaty, Stockfish over UCI.
-- `apps/web`: Next.js 15 App Router, TypeScript strict, Tailwind 4, react-chessboard, chess.js, pnpm.
-- `e2e`: Playwright and Node mock servers. Postgres 16. Docker Compose.
+  macros), tokio, reqwest (rustls), shakmaty. Runs on Vercel as one Rust function (`vercel_runtime`);
+  no engine, no job worker on the server (spec 09).
+- Stockfish runs in the browser (WASM lite single-threaded, Web Worker).
+- `apps/web`: Next.js 15 App Router, TypeScript strict, Tailwind 4, react-chessboard, chess.js, pnpm. Vercel.
+- `e2e`: Playwright and Node mock servers. Postgres 16 (Neon in prod). Docker Compose for local DB and E2E mocks.
 
 ## Commands
 ```bash

@@ -4,6 +4,8 @@ Conventions:
 - JSON, `snake_case`. Times are RFC 3339 UTC.
 - Errors: `{"error":{"code":"snake_code","message":"human text"}}`.
 - 🔒 = needs `Authorization: Bearer <token>` (the BFF adds it from the cookie).
+- Every request except `/healthz` and `/v1/cron/daily` also carries `X-Api-Secret` (spec 09); missing or wrong → 401 `bad_secret` when the secret is configured.
+- No AI key ever appears in any request to this API or the BFF (spec 09).
 - Lists use `?page=1&per_page=20` and return `{items, page, per_page, total}`.
 
 `apps/web/lib/types.ts` mirrors these shapes exactly. Change both in the same task, or neither.
@@ -22,8 +24,12 @@ Conventions:
 ## Sync and analysis
 | Method | Path | Response |
 |---|---|---|
-| POST | `/sync` 🔒 | 202 `{queued:true}` |
+| POST | `/sync/step` 🔒 | `{start?: bool}` → `{sync_state, done: bool, busy: bool}` (one chess.com month per call; spec 09) |
 | GET | `/sync/status` 🔒 | `{sync_state, analysis: {done, total, background_remaining}}` (`total` ≤ 100) |
+| GET | `/analysis/queue?n=3` 🔒 | `{items:[{game_id, start_fen, moves_uci, ply_count, kind:'deep'\|'background', nodes}], deep_remaining, background_remaining}` |
+| POST | `/analysis/{game_id}` 🔒 | `{evals: Eval[]}` (length `ply_count + 1`) → `{status:'done', refreshed: bool}`; 400 `bad_evals`, 404 `not_found` |
+
+`Eval = {best_uci: string, cp: number\|null, mate: number\|null, pv_uci: string[]}`: raw UCI score from the side to move's view (best_uci may be `""` for terminal positions).
 
 ## Insights
 | Method | Path | Response |
@@ -35,7 +41,7 @@ Conventions:
 |---|---|---|
 | GET | `/games?filter=all\|losses\|analysed` 🔒 | page of `GameSummary = {id, url, end_time, time_class, color, result, my_result_code, my_rating, opp_username, opp_rating, opening, ply_count, analysis_status, tags: string[]}` |
 | GET | `/games/{id}` 🔒 | `GameDetail = GameSummary + {moves_uci, moves_san, start_fen, my_clocks, analysis: MoveAnalysis[]}`; also sets `reviewed_at` |
-| POST | `/games/{id}/explain/{ply}` 🔒 | `{explanation: {summary, what_went_wrong, better_idea, habit_tip}, source:'ai'\|'template'}` |
+| GET | `/games/{id}/facts/{ply}` 🔒 | `ExplainFacts = {fen, board_ascii, side, move_number, played_san, best_san, pv_san, eval_before, eval_after, label, tags, player_band}` (spec 03 input facts; the browser builds the explanation) |
 
 `MoveAnalysis = {ply, played_san, best_san, pv_san, cp_before, mate_before, cp_after, mate_after, win_before, win_after, label, time_spent}`
 
@@ -54,7 +60,7 @@ Conventions:
 | POST | `/puzzles/{id}/attempt` 🔒 | `{solved, ms}` → `{puzzle_rating, delta}` |
 | POST | `/puzzles/attempts/bulk` 🔒 | `{items:[{puzzle_id, solved, ms, at}]}` → `{puzzle_rating}` |
 | GET | `/drill/next` 🔒 | `{id, fen, orientation, last_move_uci, question, options:[{id, text}]}`; 404 `none` |
-| POST | `/drill/{id}/answer` 🔒 | `{option_id, move_uci}` → `{threat_correct, move_ok, correct_option_id, best_san, passed}` |
+| POST | `/drill/{id}/answer` 🔒 | `{option_id, move_uci, move_ok}` (`move_ok` computed by the browser engine; server checks `move_uci` is legal) → `{threat_correct, move_ok, correct_option_id, best_san, passed}` |
 
 `Puzzle = {id, source:'lichess'|'own', fen, moves: string[], has_setup, rating, themes, game_url?}`
 
@@ -62,8 +68,10 @@ Conventions:
 | Method | Path | Body → Response |
 |---|---|---|
 | GET | `/scenarios` 🔒 | `{groups:[{theme, title, items:[{id, game_id, opp_username, move_number, objective, start_cp, best_status:'none'\|'passed'\|'failed'}]}]}` |
-| POST | `/scenarios/{id}/runs` 🔒 | → `{run_id, fen, orientation, objective, moves_left:12, engine_skill}` |
-| POST | `/scenario-runs/{id}/move` 🔒 | `{uci}` → `{fen, engine_uci?, engine_san?, moves_left, status:'active'\|'passed'\|'failed', final_cp?, debrief?: {verdict, key_moment, tip}}`; 400 `illegal_move` |
+| POST | `/scenarios/{id}/runs` 🔒 | → `{run_id, fen, orientation, objective, moves_left:12, engine_skill, start_cp}` |
+| POST | `/scenario-runs/{id}/finish` 🔒 | `{moves_uci: string[], final_cp: number\|null, final_mate: number\|null}` (both sides' moves from the run's FEN, user first, ≤ 12 user moves; final eval from the user's view) → `{status:'passed'\|'failed', final_cp, debrief_facts: {theme, objective, start_cp, final_cp, final_mate, user_moves_san, engine_moves_san, result}}`; 400 `illegal_move`, 409 `not_active` |
+
+The browser plays the opponent with its engine (Skill Level `engine_skill`, 300 ms) and writes the debrief from `debrief_facts` (AI with the user's key, else template).
 
 ## Openings
 | Method | Path | Body → Response |
@@ -76,9 +84,12 @@ Conventions:
 ## Lessons
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/lessons` 🔒 | `{band, items:[{id, band, title, theme, recommended, completed, tutorials}]}` |
-| GET | `/lessons/{id}` 🔒 | 200 `{id, title, summary, sections, quiz, tutorials}` or 202 `{status:'generating'}` |
+| GET | `/lessons` 🔒 | `{band, items:[{id, band, title, theme, recommended, completed, generated, tutorials}]}` |
+| GET | `/lessons/{id}` 🔒 | `{id, topic:{title, band, theme, objectives}, tutorials, content: LessonContent\|null}` (`content` is the user's own generated lesson, null until generated) |
+| PUT | `/lessons/{id}` 🔒 | `{content: LessonContent, model}` → 204; 400 `bad_lesson` (spec 09 checks) |
 | POST | `/lessons/{id}/complete` 🔒 | `{quiz_score}` (number of quiz items answered correctly) → 204 |
+
+`LessonContent = {title, summary, sections, quiz}`.
 
 Lesson detail shapes:
 - `sections: [{heading, body_md, fen?}]`
@@ -89,10 +100,12 @@ The user's first move must equal `solution_uci[0]`.
 ## Coach
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/coach/messages` 🔒 | `{items:[{role:'user'\|'assistant', content, created_at}], remaining_today}` (oldest first, last 50) |
-| POST | `/coach/messages` 🔒 | `{content, fen?}` → `{reply, remaining_today}`; 429 `coach_limit`, 503 `coach_unavailable` |
+| GET | `/coach/context` 🔒 | `{band, rating, target, weakness_top:[{key, score, evidence}], goals:[{title, progress, target, status}], recent_games:[{result, opening, tags}]}` (last 5 games). Chat history and AI calls live in the browser (spec 09). |
 
 All `ply` values are 0-based indexes into `moves_uci`. All `*_cp` values are centipawns from the user's view.
 
 ## Health
-`GET /healthz` → `{ok:true, db:true, engine:true}` (no auth, used by Docker and Caddy).
+`GET /healthz` → `{ok:true, db:true}` (no auth, no secret).
+
+## Cron
+`GET /v1/cron/daily` with `Authorization: Bearer $CRON_SECRET` (sent by Vercel Cron) → `{ok:true}`; otherwise 401. Prunes expired sessions, verifications and old `auth_attempts`.

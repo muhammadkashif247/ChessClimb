@@ -1,5 +1,7 @@
 # 04 — Next.js frontend, BFF, PWA
 
+> **Superseded in part by [09-vercel-byok.md](09-vercel-byok.md)**: engine pool, jobs, server LLM calls, quotas and VM deploy are replaced by the browser engine, browser-driven sync/analysis and BYOK AI. Where this file and spec 09 disagree, spec 09 wins.
+
 ## Stack
 Next.js 15 App Router, TypeScript `strict`, Tailwind CSS 4, `react-chessboard` 5, `chess.js` 1.4, pnpm.
 `output: 'standalone'`. No UI kit and no state library: server components plus small client

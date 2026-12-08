@@ -1,8 +1,11 @@
 use anyhow::Result;
 use api::{config::Config, db, routes, state::AppState};
 use tokio::net::TcpListener;
+use tower::Layer;
 use tracing_subscriber::EnvFilter;
+use vercel_runtime::{axum::VercelLayer, run};
 
+// Vercel builds `--bin api`, so this bin must also serve Vercel: when VERCEL is set, run the Vercel handler.
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt()
@@ -11,7 +14,16 @@ async fn main() -> Result<()> {
 
     let cfg = Config::from_env()?;
     let pool = db::connect(&cfg.database_url, cfg.db_max_connections).await?;
-    // Local runs migrate on start. Vercel runs the migrate binary by hand (spec 09).
+
+    if std::env::var_os("VERCEL").is_some() {
+        // Migrations run by hand on Vercel (spec 09), so no migrate and no TCP bind here.
+        let app = routes::router(AppState::new(pool, cfg));
+        return run(VercelLayer::new().layer(app))
+            .await
+            .map_err(|e| anyhow::anyhow!(e.to_string()));
+    }
+
+    // Local runs migrate on start.
     db::migrate(&pool).await?;
 
     let bind_addr = cfg.bind_addr.clone();

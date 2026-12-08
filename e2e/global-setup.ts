@@ -31,6 +31,7 @@ export default async function globalSetup(): Promise<void> {
 }
 
 // ---- Shared signed-in, synced and analysed e2e_player (journeys 4-14 reuse this storage state). ----
+import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,11 +74,21 @@ export async function preparePlayer(): Promise<void> {
   if (!token) throw new Error('no session cookie from verify');
   const cookie = `cc_session=${token}`;
 
-  await pollJson<{ sync_state: { status: string }; analysis: { done: number; total: number; background_remaining: number } }>(
-    cookie, '/api/sync/status',
-    (s) => s.sync_state.status === 'done' && s.analysis.total > 0 && s.analysis.done >= s.analysis.total && s.analysis.background_remaining === 0,
-    12 * 60_000,
-  );
+  // Sync and analysis run in the browser (spec 09): keep an app page open until the server shows both done.
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-For': '10.250.0.2' } });
+    await context.addCookies([{ name: 'cc_session', value: token, domain: 'localhost', path: '/' }]);
+    const page = await context.newPage();
+    await page.goto(`${WEB}/onboarding`);
+    await pollJson<{ sync_state: { status: string }; analysis: { done: number; total: number; background_remaining: number } }>(
+      cookie, '/api/sync/status',
+      (s) => s.sync_state.status === 'done' && s.analysis.total > 0 && s.analysis.done >= s.analysis.total && s.analysis.background_remaining === 0,
+      20 * 60_000,
+    );
+  } finally {
+    await browser.close();
+  }
   await pollJson<{ goals: unknown[] }>(cookie, '/api/goals', (g) => g.goals.length >= 4, 5 * 60_000);
   await pollJson<{ groups: unknown[] }>(cookie, '/api/scenarios', (s) => s.groups.length > 0, 5 * 60_000);
   await pollJson<{ id: string }>(cookie, '/api/drill/next', (d) => !!d.id, 5 * 60_000);

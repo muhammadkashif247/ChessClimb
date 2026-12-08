@@ -1,92 +1,96 @@
-# ChessClimb: free production deploy
+# ChessClimb: deploy on Vercel + Neon
 
-Target: Oracle Cloud Always Free Arm VM (2 OCPU, 12 GB, Ubuntu 24.04) running Docker Compose with
-`api`, `web` and `caddy`. The database is Neon (external). The edge is Cloudflare (proxied).
-Cost: $0. Replace `<ip>`, `example.com` and `ubuntu` with your own values.
+Two Vercel projects from one repo, plus a Neon Postgres database. Cost: $0 on the free tiers.
+Design: [specs/09-vercel-byok.md](../specs/09-vercel-byok.md). Replace `<api>` with your API project's
+domain prefix and `you@example.com` with your contact.
 
-## 1. Accounts and keys
-1. **Groq:** create an API key at console.groq.com. Optional: an OpenRouter key.
-2. **Neon:** create a project and copy its connection string. Keep `sslmode=require`.
-3. **Oracle:** create a Compute instance: shape VM.Standard.A1.Flex, 2 OCPU, 12 GB, image Canonical
-   Ubuntu 24.04 (Arm), a public IP, and your SSH public key.
-4. **Cloudflare:** add an A record for your domain (or subdomain) pointing to `<ip>`, proxied (orange
-   cloud). Set SSL/TLS mode to **Full (strict)**.
-   - If the first certificate fails, switch the record to DNS only (grey cloud) until Caddy has the
-     certificate, then turn the proxy back on.
-5. **Oracle VCN:** Security List, Ingress Rules: add TCP 80 and TCP 443 from 0.0.0.0/0.
+## 1. Accounts you create
+- **Vercel** (Hobby plan): sign in with GitHub, or log in with the Vercel CLI.
+- **Neon** (free plan).
+- **GitHub repo** holding this code (or deploy with the Vercel CLI).
+- No AI key is needed. BYOK: each user adds their own Groq or OpenRouter key in Settings → AI key.
 
-## 2. Bootstrap the VM (once)
-The repo must be cloneable from the VM (public, or add a deploy key first).
+## 2. Neon database
+1. Create a project and a database.
+2. Copy **both** connection strings:
+   - **pooled** (host contains `-pooler`): for the deployed API;
+   - **direct** (no `-pooler`): for migrations and imports.
+3. Keep `sslmode=require` in both.
+
+## 3. Migrate (once per release that adds a migration)
 ```bash
-scp deploy/bootstrap.sh ubuntu@<ip>:
-ssh ubuntu@<ip> 'bash bootstrap.sh <git-repo-url>'
-ssh ubuntu@<ip> 'exit'   # log in again so the docker group applies
+cd apps/api && DATABASE_URL=<direct> cargo run --release --bin migrate
+```
+It prints the versions applied by this run. Migrations never run on cold start.
+
+## 4. Import puzzles (once)
+Download https://database.lichess.org/lichess_db_puzzle.csv.zst, then:
+```bash
+zstd -dc lichess_db_puzzle.csv.zst | DATABASE_URL=<direct> IMPORT_MAX=300000 cargo run --release --bin import_puzzles
+```
+`IMPORT_MAX=300000` keeps the data within Neon's free storage.
+
+## 5. Vercel project 1: `chessclimb-api`
+1. Add New → Project, import the repo.
+2. Root Directory: `apps/api`. Framework Preset: Other.
+3. Environment variables (Production):
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | Neon **pooled** string |
+| `DB_MAX_CONNECTIONS` | `2` |
+| `APP_ENV` | `prod` |
+| `API_SHARED_SECRET` | output of `openssl rand -hex 32` |
+| `CRON_SECRET` | another `openssl rand -hex 32` value |
+| `CHESSCOM_USER_AGENT` | `ChessClimb/1.0 (contact: you@example.com)` |
+
+4. Deploy. Smoke test:
+```bash
+curl https://<api>.vercel.app/healthz
 ```
 
-## 3. Configure
-```bash
-ssh ubuntu@<ip>
-cd ~/chessclimb
-cp deploy/.env.prod.example .env
-chmod 600 .env
-nano .env          # fill DOMAIN, DATABASE_URL, GROQ_API_KEY, CHESSCOM_USER_AGENT
-                   # set ENGINE_POOL_SIZE=2 (2-OCPU VM)
-```
-`AUTH_DEV_BYPASS` must not appear in `.env`. `APP_ENV=prod` makes the API refuse to start with it.
+## 6. Vercel project 2: `chessclimb-web`
+1. Add New → Project, import the same repo.
+2. Root Directory: `apps/web`. Framework Preset: Next.js.
+3. Environment variables (Production):
 
-## 4. First start
-```bash
-cd ~/chessclimb
-docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build
-```
-Always pass `--env-file .env`. Caddy reads `DOMAIN` through compose interpolation, and that comes from the root `.env`.
-The first build compiles Stockfish and the Rust binaries. Expect 20 to 40 minutes on 2 OCPU.
+| Name | Value |
+|---|---|
+| `RUST_API_URL` | `https://<api>.vercel.app` |
+| `API_SHARED_SECRET` | the same value as the API project |
 
-## 5. Import puzzles (once)
-```bash
-bash ~/chessclimb/deploy/import-puzzles.sh
-```
+Do **not** set `NEXT_PUBLIC_AI_BASE_URL_OVERRIDE` or `NEXT_PUBLIC_APP_ENV` in prod.
 
-## 6. Backups
-```bash
-mkdir -p ~/backups
-crontab -e
-# add this line:
-15 3 * * * /home/ubuntu/chessclimb/deploy/backup.sh >> /home/ubuntu/backups/backup.log 2>&1
-```
-Backup files are written with mode 600 (`backup.sh` sets `umask 077`). Backups live on the VM. If Oracle reclaims the VM, they go with it. Copy them off the box
-periodically if you need them to survive that. Neon also keeps its own restore history.
+## 7. Access rules
+- Do not link the API project from any public page. It rejects calls without `X-Api-Secret`
+  (401 `bad_secret`), except `/healthz` and the cron route.
+- The browser never calls the API. Only the web project's server code does.
 
-## 7. Generate lessons (once)
-```bash
-cd ~/chessclimb
-docker compose --env-file .env -f deploy/docker-compose.prod.yml exec api api generate-lessons
-```
-This calls the LLM, so `GROQ_API_KEY` must be set.
+## 8. Cron
+`apps/api/vercel.json` defines `/v1/cron/daily` at 03:00 UTC. It deletes expired sessions and
+verifications, and old rate-limit rows. Vercel sends `CRON_SECRET` automatically.
 
-## 8. Verify
-```bash
-curl -fsS https://example.com/api/healthz
-```
+## 9. Updates
+- Push to `main`: Vercel redeploys both projects.
+- If the release adds a migration, run step 3 against the **direct** Neon string **before** the push
+  lands in production.
 
-## 9. Update
-From your laptop, with the code pushed to the branch the VM tracks:
-```bash
-DOMAIN=example.com bash deploy/deploy.sh ubuntu@<ip>
-```
-This pulls with `--ff-only`, rebuilds, restarts, prunes old images and checks the health endpoint.
+## 10. Backups
+- Neon free plan: check the point-in-time restore window on Neon's plan page.
+- Optional manual dump: `pg_dump "<direct url>" | gzip > chessclimb-$(date +%F).sql.gz`. Keep the file
+  private and out of the repo, since it contains user data.
 
-## 10. If Oracle reclaims the VM
-Oracle reclaims idle VMs (under 20% CPU for 7 days). The data is safe because the DB is on Neon.
-1. Create a new A1 instance as in step 1.3.
-2. Point the Cloudflare A record at the new IP.
-3. Repeat steps 2 to 4. Step 5 is needed only if the puzzle table is empty.
+## 11. Security checklist
+- Secrets live only in Vercel environment variables, never in git or code.
+- No AI key exists server-side. The key stays in the user's browser; never log it or put it in a URL.
+- `AUTH_DEV_BYPASS` is never set in prod. The API refuses to boot with it when `APP_ENV=prod`.
+- Verify isolation: sign up a second account and confirm it cannot see the first account's games,
+  lessons or coach data.
+- Only the `API_SHARED_SECRET` pair links the two projects. Rotate both values together if either leaks.
 
-## Security checklist
-- Only ports 80 and 443 are open. The API and Postgres are never published.
-- `APP_ENV=prod` refuses `AUTH_DEV_BYPASS=1` and the test-only endpoints.
-- `/v1/auth/*` is rate-limited per real client IP. Caddy sends `X-Forwarded-For` and
-  `CF-Connecting-IP`, and the proxy list is Cloudflare's published ranges only.
-- Cookies are `Secure`, `HttpOnly`, `SameSite=Lax`. Every query is scoped by `user_id`.
-- No secrets in the image or the repo. `.env` is mode 600.
-- Keep SSH on key-only login. Keep the Cloudflare SSL mode at Full (strict).
+## 12. Troubleshooting
+- **Rust runtime is beta.** If the API build fails, read the Vercel build log for `chessclimb-api`.
+- **`/healthz` returns 404:** the rewrite in `apps/api/vercel.json` did not apply. Check that Root
+  Directory is `apps/api` and that the file is committed.
+- **401 `bad_secret` from the web app:** `API_SHARED_SECRET` differs between the two projects.
+- **Startup error about `CRON_SECRET` or `API_SHARED_SECRET`:** a required prod variable is missing.

@@ -1,13 +1,19 @@
-import { expect, PLAYER_STATE, test } from './player';
+import { expect, PLAYER_STATE, resetLlm, seedKey, test, watchKeyLeaks } from './player';
 
 test.use({ storageState: PLAYER_STATE });
 
-test('coach: a message gets a reply and the remaining count goes down', async ({ page }) => {
+test('coach: without a key the page asks for one', async ({ page }) => {
   await page.goto('/coach');
-  const counter = page.getByText(/\d+ messages? left today/);
-  await expect(counter).toBeVisible();
-  const before = Number(/(\d+)/.exec((await counter.textContent())!)![1]);
-  expect(before).toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { name: 'Add your own AI key' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'AI settings' })).toBeVisible();
+  await expect(page.getByLabel('Message', { exact: true })).toHaveCount(0);
+});
+
+test('coach: with a key a message gets the provider reply, and the key stays off the app', async ({ page, request }) => {
+  await resetLlm(request);
+  await seedKey(page);
+  const leaks = watchKeyLeaks(page);
+  await page.goto('/coach');
 
   const question = 'How do I stop hanging pieces in my games?';
   await page.getByLabel('Message', { exact: true }).fill(question);
@@ -16,5 +22,5 @@ test('coach: a message gets a reply and the remaining count goes down', async ({
   const conversation = page.getByRole('list', { name: 'Conversation' });
   await expect(conversation).toContainText(question);
   await expect(conversation).toContainText(`Coach reply: ${question.slice(0, 40)}`);
-  await expect(page.getByText(`${before - 1} message`)).toBeVisible();
+  expect(await leaks()).toEqual([]);
 });

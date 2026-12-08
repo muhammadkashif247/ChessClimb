@@ -101,12 +101,8 @@ services:
       APP_ENV: test
       BIND_ADDR: 0.0.0.0:8080
       DATABASE_URL: postgres://chessclimb:${POSTGRES_PASSWORD:-chessclimb-dev}@db-test:5432/chessclimb
-      ANALYSIS_DEPTH: "6"
-      BACKGROUND_DEPTH: "4"
       CHESSCOM_BASE_URL: http://mock-chesscom:8090
-      LLM_BASE_URL_GROQ: http://mock-llm:8091/v1
-      GROQ_API_KEY: test
-      LLM_BASE_URL_OPENROUTER: http://mock-llm:8091/v1
+      API_SHARED_SECRET: e2e-shared-secret
     depends_on:
       db-test:
         condition: service_healthy
@@ -136,11 +132,19 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # NEXT_PUBLIC_* are baked in at build time, so they are build args. apps/web/Dockerfile must declare
+  # matching ARG/ENV lines in its build stage (see the E2E report); the AI mock is reached by the browser.
   web-test:
     profiles: [test]
-    build: ./apps/web
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_APP_ENV: test
+        NEXT_PUBLIC_AI_BASE_URL_OVERRIDE: http://localhost:8091/v1
+        NEXT_PUBLIC_ENGINE_NODE_SCALE: "0.05"
     environment:
       RUST_API_URL: http://api-test:8080
+      API_SHARED_SECRET: e2e-shared-secret
     depends_on:
       - api-test
     ports:

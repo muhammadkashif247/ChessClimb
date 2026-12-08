@@ -23,14 +23,14 @@ const FIXTURE_GAMES = countGames(
 );
 
 test('onboarding syncs every month and analyses, then continues to /today', async ({ page }) => {
-  test.setTimeout(15 * 60_000);
+  test.setTimeout(20 * 60_000);
   await signInViaApi(page, PLAYER);
   await page.goto('/onboarding');
 
   await expect(page.getByText(new RegExp(`\\b${FIXTURE_GAMES}\\s+games\\b`))).toBeVisible({ timeout: 180_000 });
 
   const cont = page.getByRole('button', { name: /continue/i }).or(page.getByRole('link', { name: /continue/i }));
-  await expect(cont).toBeEnabled({ timeout: 13 * 60_000 });
+  await expect(cont).toBeEnabled({ timeout: 18 * 60_000 });
   await cont.click();
   await expect(page).toHaveURL(/\/today$/);
 });

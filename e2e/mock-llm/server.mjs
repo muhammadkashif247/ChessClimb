@@ -50,9 +50,10 @@ export function schemaContent(name, messages) {
 
 export function createMockLlm() {
   let failRemaining = 0;
+  let lastAuth = null;
 
   const send = (res, status, obj) => {
-    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify(obj));
   };
 
@@ -93,9 +94,11 @@ export function createMockLlm() {
   }
 
   async function handleControl(req, res, pathname) {
+    if (pathname === '/__control/last-auth' && req.method === 'GET') return send(res, 200, { authorization: lastAuth });
     if (req.method !== 'POST') return send(res, 405, { error: 'method not allowed' });
     if (pathname === '/__control/reset') {
       failRemaining = 0;
+      lastAuth = null;
       return send(res, 200, { ok: true });
     }
     if (pathname === '/__control/fail') {
@@ -111,7 +114,18 @@ export function createMockLlm() {
   return createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     try {
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+          'Access-Control-Allow-Origin': '*',
+          // Playwright's extraHTTPHeaders (X-Forwarded-For) ride on cross-origin calls too, so echo what is asked.
+          'Access-Control-Allow-Headers': ['authorization,content-type', req.headers['access-control-request-headers']].filter(Boolean).join(','),
+          'Access-Control-Allow-Methods': 'POST,GET',
+        });
+        return res.end();
+      }
       if (url.pathname.startsWith('/__control/')) return await handleControl(req, res, url.pathname);
+      if (!url.pathname.startsWith('/__control/')) lastAuth = req.headers.authorization ?? null;
+      if (url.pathname === '/v1/models' && req.method === 'GET') return send(res, 200, { object: 'list', data: [{ id: 'mock-model', object: 'model' }] });
       if (url.pathname === '/v1/chat/completions' && req.method === 'POST') return await handleChat(req, res);
       return send(res, 404, { error: 'not found' });
     } catch (err) {

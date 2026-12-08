@@ -7,10 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "predev": "node scripts/copy-engine.mjs",
-    "dev": "next dev -p 3000",
-    "prebuild": "node scripts/copy-engine.mjs",
-    "build": "NODE_ENV=production next build",
+    "dev": "node scripts/copy-engine.mjs && next dev -p 3000",
+    "build": "node scripts/copy-engine.mjs && NODE_ENV=production next build",
     "start": "next start -p 3000",
     "lint": "eslint .",
     "test": "vitest run"

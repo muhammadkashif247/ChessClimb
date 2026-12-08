@@ -1,5 +1,5 @@
 import { Chess } from '../../apps/web/node_modules/chess.js/dist/esm/chess.js';
-import { expect, legalUci, PLAYER_STATE, playUci, RUST, sessionToken, test } from './player';
+import { API_SECRET, expect, legalUci, PLAYER_STATE, playUci, RUST, sessionToken, test } from './player';
 
 test.use({ storageState: PLAYER_STATE });
 
@@ -61,7 +61,7 @@ test('puzzles: solve one (rating changes), fail one, and it is due again after t
   // (the BFF allowlist does not expose /__test/*, so call the API with the session token directly).
   const token = await sessionToken(page.context());
   const travel = await page.request.post(`${RUST}/v1/__test/time-travel`, {
-    headers: { authorization: `Bearer ${token}` },
+    headers: { authorization: `Bearer ${token}`, 'x-api-secret': API_SECRET },
     data: { days: 2 },
   });
   expect(travel.status()).toBe(204);

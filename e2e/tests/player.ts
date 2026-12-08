@@ -10,6 +10,8 @@ export { test, expect };
 // Direct Rust API, for the test-only routes the BFF does not expose.
 export const MOCK_LLM = process.env.MOCK_LLM_URL ?? 'http://localhost:8091';
 export const RUST = process.env.RUST_API_URL ?? 'http://localhost:8080';
+// The API requires X-Api-Secret when configured; the BFF adds it, direct calls to the Rust API must too.
+export const API_SECRET = process.env.API_SHARED_SECRET ?? 'e2e-shared-secret';
 
 export async function sessionToken(context: BrowserContext): Promise<string> {
   const cookie = (await context.cookies()).find((c) => c.name === 'cc_session');
@@ -50,4 +52,37 @@ export function legalUci(fen: string): string[] {
 
 export function isProject(testInfo: { project: { name: string } }, name: string): boolean {
   return testInfo.project.name === name;
+}
+
+// ---- BYOK helpers (spec 09): the key lives in localStorage and may only ever reach the AI provider. ----
+export const TEST_KEY = 'test-key-123';
+const APP_ORIGIN = 'http://localhost:3000';
+
+// Pre-seeds the key (journeys that are not about the settings page). Call before page.goto.
+export async function seedKey(page: Page): Promise<void> {
+  await page.addInitScript((key) => {
+    localStorage.setItem('ccai:settings', JSON.stringify({ provider: 'groq', key, model: 'mock-model' }));
+  }, TEST_KEY);
+}
+
+// Records every request to the app origin that carries the key in its URL, headers or body.
+export function watchKeyLeaks(page: Page): () => Promise<string[]> {
+  const checks: Promise<string | null>[] = [];
+  page.on('request', (req) => {
+    if (!req.url().startsWith(APP_ORIGIN)) return;
+    checks.push(
+      req.allHeaders().then((h) =>
+        (req.url() + JSON.stringify(h) + (req.postData() ?? '')).includes(TEST_KEY) ? `${req.method()} ${req.url()}` : null,
+      ),
+    );
+  });
+  return async () => (await Promise.all(checks)).filter((v): v is string => v !== null);
+}
+
+export async function lastAuth(request: APIRequestContext): Promise<string | null> {
+  return ((await (await request.get(`${MOCK_LLM}/__control/last-auth`)).json()) as { authorization: string | null }).authorization;
+}
+
+export async function resetLlm(request: APIRequestContext): Promise<void> {
+  expect((await request.post(`${MOCK_LLM}/__control/reset`)).ok()).toBeTruthy();
 }

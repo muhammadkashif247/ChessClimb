@@ -1,6 +1,5 @@
 //! Analysis of games. The browser runs the engine and posts the evals; the server checks them, then
 //! stores the move labels, game tags, review views and the weakness profile.
-pub mod detail;
 pub mod eval_type;
 pub mod evals;
 pub mod list;

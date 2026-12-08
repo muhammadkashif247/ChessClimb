@@ -14,7 +14,7 @@
 Rule: non-trivial logic ships with a test in the same task. No snapshot tests.
 
 ## Test stack (`docker compose --profile test up -d --build`)
-Services: `db`, `api` (APP_ENV=test, ANALYSIS_DEPTH=6, BACKGROUND_DEPTH=4), `web`, `mock-chesscom`,
+Services: `db`, `api` (APP_ENV=test, ANALYSIS_DEPTH=6), `web`, `mock-chesscom`,
 `mock-llm`, and `seed` (imports `e2e/fixtures/puzzles.csv`).
 
 ### `e2e/mock-chesscom/server.mjs` (Node 22, no dependencies)

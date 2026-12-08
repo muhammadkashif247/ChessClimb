@@ -258,7 +258,7 @@ create index on jobs (status, priority, run_after);
 - **Failure:** `status='queued'`, `run_after = now() + 2^attempts minutes`. After 5 attempts → `failed`.
 - **Crash recovery:** on startup, requeue `running` jobs whose `locked_at` is more than 15 min old.
 - **Priorities:** `sync_*` 10, `compute_stats` 20, `analyze_latest` 30, `refresh_goals` 40,
-  `generate_lesson` 50, `analyze_background` 200.
+  `generate_lesson` 50.
 - **Fairness:** `analyze_latest` analyses games one by one. Every 5 games it re-enqueues itself with
   the remaining ids, so users take turns.
 

@@ -1,21 +1,20 @@
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{header, HeaderMap, StatusCode},
+    response::IntoResponse,
     Json,
 };
 use serde::Deserialize;
 use uuid::Uuid;
 
-use serde_json::Value;
-
 use crate::{
-    analysis::{
-        detail::{self, GameDetail},
-        list::{self, Filter, GameSummary, Page},
+    analysis::list::{self, Filter, GameSummary, Page},
+    auth::{
+        rate_limit::{self, Scope},
+        AuthUser,
     },
-    auth::AuthUser,
-    coach::facts,
     error::AppError,
+    review::live,
     state::AppState,
 };
 
@@ -46,29 +45,20 @@ fn clamp_page(page: Option<i64>) -> i64 {
     page.unwrap_or(1).clamp(1, 100_000)
 }
 
-/// `GET /v1/games/{id}`: also marks the game reviewed. Another user's game is a 404.
-pub async fn detail(
+/// `GET /v1/games/{id}/moves`: the game's moves and clocks, fetched live from chess.com. Stores nothing
+/// but `reviewed_at`. 404 when the game is not the user's or not in its archive; 502 when chess.com is
+/// unavailable; 429 past 20 a minute per client IP.
+pub async fn moves(
     State(state): State<AppState>,
     auth: AuthUser,
+    headers: HeaderMap,
     Path(id): Path<String>,
-) -> Result<Json<GameDetail>, AppError> {
+) -> Result<impl IntoResponse, AppError> {
+    rate_limit::limit(&state.db, &headers, Scope::Moves).await?;
     let not_found = || AppError::api(StatusCode::NOT_FOUND, "not_found", "Game not found.");
     let game_id = Uuid::parse_str(&id).map_err(|_| not_found())?;
-    let game = detail::load(&state.db, auth.id, game_id).await?.ok_or_else(not_found)?;
-    Ok(Json(game))
-}
-
-/// `GET /v1/games/{id}/facts/{ply}`: the facts a browser explanation of the user's move may use
-/// (contract `ExplainFacts`). 404 when the game is not the user's or the ply is not an analysed move.
-pub async fn facts(
-    State(state): State<AppState>,
-    auth: AuthUser,
-    Path((id, ply)): Path<(String, i32)>,
-) -> Result<Json<Value>, AppError> {
-    let not_found = || AppError::api(StatusCode::NOT_FOUND, "not_found", "Move not found.");
-    let game_id = Uuid::parse_str(&id).map_err(|_| not_found())?;
-    let found = facts::load(&state.db, auth.id, game_id, ply).await?.ok_or_else(not_found)?;
-    Ok(Json(found.to_json()))
+    let game = live::load(&state, auth.id, game_id).await?.ok_or_else(not_found)?;
+    Ok(([(header::CACHE_CONTROL, "private, max-age=3600")], Json(game)))
 }
 
 #[cfg(test)]

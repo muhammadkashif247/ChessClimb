@@ -3,7 +3,7 @@ import { evalText } from './format';
 import type { DebriefFacts, ExplainFacts, Explanation } from '@/lib/types';
 import type { Debrief } from './debrief';
 
-export function explainTemplate(f: ExplainFacts): Explanation {
+export function explainTemplate(f: Omit<ExplainFacts, 'tags'>): Explanation {
   return {
     summary: `You played ${f.played_san}. That changed the evaluation from ${f.eval_before} to ${f.eval_after}.`,
     what_went_wrong: `The move ${f.played_san} was a ${f.label}.`,

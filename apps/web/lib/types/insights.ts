@@ -91,14 +91,6 @@ export type MoveAnalysis = {
   time_spent: number | null;
 };
 
-export type GameDetail = GameSummary & {
-  moves_uci: string[];
-  moves_san: string[];
-  start_fen: string;
-  my_clocks: number[];
-  analysis: MoveAnalysis[];
-};
-
 // Shape of the AI explanation text (spec 03). Not an API response: the browser keeps it.
 export type Explanation = {
   summary: string;
@@ -107,7 +99,7 @@ export type Explanation = {
   habit_tip: string;
 };
 
-// GET /games/{id}/facts/{ply}: Stockfish facts only. The browser builds the explanation (spec 03/09).
+// Stockfish facts for one move, built in the browser from the live review (lib/review/facts.ts). Spec 03.
 export type ExplainFacts = {
   fen: string;
   board_ascii: string;

@@ -2,29 +2,25 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { explainMove } from '@/lib/ai/explain';
+import { explainMove, type ExplainInput } from '@/lib/ai/explain';
 import { getSettings } from '@/lib/ai/settings';
-import { clientApi } from '@/lib/client-api';
-import type { ExplainFacts, Explanation } from '@/lib/types';
+import type { Explanation } from '@/lib/types';
 
 type Result = { explanation: Explanation; source: 'ai' | 'template'; hasKey: boolean };
 
 // Explanations already made in this session, keyed by game and ply, so revisiting a move is free.
 const cache = new Map<string, Result>();
 
-async function explain(gameId: string, ply: number): Promise<Result> {
-  // Facts come from the server (Stockfish only); the explanation is written in the browser (spec 09).
-  const facts = await clientApi<ExplainFacts>(`/games/${encodeURIComponent(gameId)}/facts/${ply}`);
-  const { explanation, source } = await explainMove(facts);
-  return { explanation, source, hasKey: getSettings() !== null };
-}
-
-type Props = { gameId: string; ply: number };
+type Props = {
+  // `${gameId}:${ply}`: one explanation per move.
+  cacheKey: string;
+  // Built in the browser from the live analysis (lib/review/facts.ts). Stockfish supplies every fact.
+  facts: ExplainInput;
+};
 
 // Explains one labelled move. The tag says whether the user's AI model or the basic template wrote it.
-export function ExplainCard({ gameId, ply }: Props) {
-  const key = `${gameId}:${ply}`;
-  const [result, setResult] = useState<Result | null>(cache.get(key) ?? null);
+export function ExplainCard({ cacheKey, facts }: Props) {
+  const [result, setResult] = useState<Result | null>(cache.get(cacheKey) ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,8 +28,9 @@ export function ExplainCard({ gameId, ply }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const res = await explain(gameId, ply);
-      cache.set(key, res);
+      const { explanation, source } = await explainMove(facts);
+      const res: Result = { explanation, source, hasKey: getSettings() !== null };
+      cache.set(cacheKey, res);
       setResult(res);
     } catch {
       setError('The explanation could not load. Try again in a moment.');
@@ -58,10 +55,11 @@ export function ExplainCard({ gameId, ply }: Props) {
   }
 
   const { explanation, source, hasKey } = result;
+  const id = `explain-${cacheKey}`;
   return (
-    <section aria-labelledby={`explain-${key}`} className="card flex flex-col gap-3">
+    <section aria-labelledby={id} className="card flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`explain-${key}`} className="text-lg font-semibold">
+        <h3 id={id} className="text-lg font-semibold">
           Explanation
         </h3>
         <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold">

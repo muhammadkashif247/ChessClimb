@@ -44,10 +44,8 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 | Method | Path | Response |
 |---|---|---|
 | GET | `/games?filter=all\|losses\|analysed` 🔒 | page of `GameSummary = {id, url, end_time, time_class, color, result, my_result_code, my_rating, opp_username, opp_rating, opening, ply_count, analysis_status, tags: string[]}` |
-| GET | `/games/{id}` 🔒 | `GameDetail = GameSummary + {moves_uci, moves_san, start_fen, my_clocks, analysis: MoveAnalysis[]}`; also sets `reviewed_at` |
-| GET | `/games/{id}/facts/{ply}` 🔒 | `ExplainFacts = {fen, board_ascii, side, move_number, played_san, best_san, pv_san, eval_before, eval_after, label, tags, player_band}` (spec 03 input facts; the browser builds the explanation) |
+| GET | `/games/{id}/moves` 🔒 | `LiveGame = {id, url, color, result, end_time, white: {username, rating}, black: {username, rating}, moves_uci, clocks}`. Fetched live from the game's chess.com monthly archive (the month of `end_time`, UTC; no conditional headers), matched by `chesscom_uuid` then `url`. `color` is the user's colour, `result` the stored `games.result`, `moves_uci` every ply, `clocks` the seconds left after each ply (both sides; `[]` unless every ply has a clock). Stores nothing except setting `games.reviewed_at` (once, when the moves are served). Only `rules = 'chess'` games (other rules: 404). `Cache-Control: private, max-age=3600`. 404 `not_found` when the game is not the user's or is not in its archive; 429 `rate_limited` past 20 a minute per client IP; 502 `chesscom_unavailable` when chess.com fails after retries, with `error.url` = the game's chess.com url |
 
-`MoveAnalysis = {ply, played_san, best_san, pv_san, cp_before, mate_before, cp_after, mate_after, win_before, win_after, label, time_spent}`
 
 ## Ladder, goals, plan
 | Method | Path | Response |

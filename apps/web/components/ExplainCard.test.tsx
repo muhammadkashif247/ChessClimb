@@ -1,15 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { explainMove } from '@/lib/ai/explain';
+import { explainMove, type ExplainInput } from '@/lib/ai/explain';
 import { SETTINGS_KEY } from '@/lib/ai/settings';
-import { clientApi } from '@/lib/client-api';
-import type { ExplainFacts } from '@/lib/types';
 import { ExplainCard } from './ExplainCard';
 
-vi.mock('@/lib/client-api', () => ({ clientApi: vi.fn() }));
 vi.mock('@/lib/ai/explain', () => ({ explainMove: vi.fn() }));
 
-const facts: ExplainFacts = {
+const facts: ExplainInput = {
   fen: 'x',
   board_ascii: '',
   side: 'white',
@@ -20,7 +17,6 @@ const facts: ExplainFacts = {
   eval_before: '+0.2',
   eval_after: '-2.5',
   label: 'mistake',
-  tags: [],
   player_band: '400-1000',
 };
 const explanation = { summary: 'S', what_went_wrong: 'W', better_idea: 'B', habit_tip: 'H' };
@@ -32,24 +28,21 @@ afterEach(() => {
 
 // Each test uses its own game id: the explanation cache lives for the whole module.
 describe('ExplainCard', () => {
-  it('loads facts from the server and shows the template tag with an AI key link when there is no key', async () => {
-    vi.mocked(clientApi).mockResolvedValueOnce(facts);
+  it('explains from the given facts and shows the template tag with an AI key link when there is no key', async () => {
     vi.mocked(explainMove).mockResolvedValueOnce({ explanation, source: 'template' });
-    render(<ExplainCard gameId="g-template" ply={4} />);
+    render(<ExplainCard cacheKey="g-template:4" facts={facts} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Explain this move' }));
 
     expect(await screen.findByText('Template')).toBeInTheDocument();
-    expect(clientApi).toHaveBeenCalledWith('/games/g-template/facts/4');
     expect(explainMove).toHaveBeenCalledWith(facts);
     expect(screen.getByRole('link', { name: 'Add your AI key' })).toHaveAttribute('href', '/settings/ai');
   });
 
   it('shows the AI tag and no key link when an AI explanation came back', async () => {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ provider: 'groq', key: 'k', model: 'm' }));
-    vi.mocked(clientApi).mockResolvedValueOnce(facts);
     vi.mocked(explainMove).mockResolvedValueOnce({ explanation, source: 'ai' });
-    render(<ExplainCard gameId="g-ai" ply={4} />);
+    render(<ExplainCard cacheKey="g-ai:4" facts={facts} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Explain this move' }));
 
@@ -57,9 +50,9 @@ describe('ExplainCard', () => {
     expect(screen.queryByRole('link', { name: 'Add your AI key' })).toBeNull();
   });
 
-  it('shows an error when the facts cannot load', async () => {
-    vi.mocked(clientApi).mockRejectedValueOnce(new Error('boom'));
-    render(<ExplainCard gameId="g-error" ply={4} />);
+  it('shows an error when the explanation cannot load', async () => {
+    vi.mocked(explainMove).mockRejectedValueOnce(new Error('boom'));
+    render(<ExplainCard cacheKey="g-error:4" facts={facts} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Explain this move' }));
 

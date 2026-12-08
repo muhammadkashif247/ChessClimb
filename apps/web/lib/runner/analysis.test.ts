@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AnalysisQueue, AnalysisQueueItem, Eval } from '@/lib/types';
 import { applyUci } from '@/lib/chess';
+import { beginReview } from '@/lib/review/active';
 import { BACKOFF_MS, drainAnalysis, positionsOf, type AnalysisApi, type AnalysisDeps } from './analysis';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -134,5 +135,36 @@ describe('positionsOf', () => {
 
   it('throws on an illegal move so the game is retried, not posted', () => {
     expect(() => positionsOf(item({ moves_uci: ['e2e5'] }))).toThrow(/illegal move/);
+  });
+});
+
+describe('drainAnalysis while a live review runs', () => {
+  it('evaluates and posts nothing until the review ends, then resumes', async () => {
+    const { api, posts } = fakeApi([queue([item()]), queue([item()]), queue([])]);
+    const { d, engine } = deps(api);
+
+    const endReview = beginReview();
+    await drainAnalysis(d);
+    expect(engine.evaluate).not.toHaveBeenCalled();
+    expect(posts).toHaveLength(0);
+
+    endReview();
+    await drainAnalysis(d);
+    expect(posts.map((p) => p.path)).toEqual(['/analysis/g1']);
+  });
+
+  it('stops a game between positions when a review starts, and posts nothing for it', async () => {
+    const { api, posts } = fakeApi([queue([item()]), queue([])]);
+    const { d, engine } = deps(api);
+    let endReview = () => {};
+    vi.mocked(engine.evaluate).mockImplementationOnce(async () => {
+      endReview = beginReview();
+      return ev;
+    });
+
+    await drainAnalysis(d);
+    expect(engine.evaluate).toHaveBeenCalledTimes(1);
+    expect(posts).toHaveLength(0);
+    endReview();
   });
 });

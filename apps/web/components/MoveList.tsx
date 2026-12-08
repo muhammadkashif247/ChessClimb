@@ -1,10 +1,7 @@
 'use client';
 
 import { MOVE_DOT, MOVE_LABELS, type MoveLabel } from '@/lib/labels';
-import type { MoveAnalysis } from '@/lib/types';
-
-// Only mistakes get a badge in the list. Best and good moves are explained in the eval panel.
-const FLAGGED: MoveLabel[] = ['inaccuracy', 'mistake', 'blunder'];
+import type { LiveMove } from '@/lib/review/types';
 
 // Coloured dot plus visible text, so the label never relies on colour alone.
 export function MoveLabelBadge({ label }: { label: MoveLabel }) {
@@ -19,7 +16,8 @@ export function MoveLabelBadge({ label }: { label: MoveLabel }) {
 
 type Props = {
   sans: string[];
-  analysis: MoveAnalysis[];
+  // Analysed moves for both sides. A move without a row yet shows no label.
+  analysis: LiveMove[];
   // Plies played so far. The active move is ply `current`, the move at index current - 1.
   current: number;
   onSelect: (ply: number) => void;
@@ -68,11 +66,10 @@ function MoveCell({
 }: {
   san: string;
   index: number;
-  scored?: MoveAnalysis;
+  scored?: LiveMove;
   active: boolean;
   onSelect: (ply: number) => void;
 }) {
-  const label = scored && FLAGGED.includes(scored.label) ? scored.label : null;
   return (
     <button
       type="button"
@@ -83,7 +80,7 @@ function MoveCell({
       }`}
     >
       <span className="whitespace-nowrap font-semibold">{san}</span>
-      {label && <MoveLabelBadge label={label} />}
+      {scored && <MoveLabelBadge label={scored.label} />}
     </button>
   );
 }

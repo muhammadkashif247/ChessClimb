@@ -27,6 +27,9 @@ Free models misread boards and invent moves, so:
 ## Kinds
 
 ### 1. `explain_move` (game review, on demand, then cached)
+- **Source:** the facts come from the live review analysis in the browser (`lib/review/facts.ts`), built from the same Stockfish evals as the review page. Nothing is fetched from the server for them. Stockfish supplies every number; the mover's view is used for the evals and the rating band. `tags` are not produced live and are left out of the facts.
+- Cache: the explanation cache is keyed by game and ply (`ExplainCard`), and by facts for the grounded cache.
+
 Input facts:
 ```json
 {"fen":"…","board_ascii":"…","side":"white","move_number":8,

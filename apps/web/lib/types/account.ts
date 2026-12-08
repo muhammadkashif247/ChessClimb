@@ -1,7 +1,8 @@
 // Auth, account and sync (api-contract.md: Auth and account, Sync and analysis).
 
 // Every error response body.
-export type ErrorBody = { error: { code: string; message: string } };
+// `url` is set on chess.com 502s from the live review: the game's chess.com link.
+export type ErrorBody = { error: { code: string; message: string; url?: string } };
 
 // ---- Auth and account ----
 export type AuthStartRequest = { username: string };

@@ -1,59 +1,69 @@
 import { ExplainCard } from '@/components/ExplainCard';
 import { MoveLabelBadge } from '@/components/MoveList';
 import { formatEval } from '@/lib/format';
-import type { MoveAnalysis } from '@/lib/types';
+import { explainFacts } from '@/lib/review/facts';
+import type { LiveGame, LiveMove } from '@/lib/review/types';
 
 type Props = {
-  gameId: string;
+  game: LiveGame;
+  // Every position of the game, so the explanation can use the position before the move.
+  fens: string[];
   // The move just played, or null at the start of the game.
   san: string | null;
-  // Present only for the user's own moves.
-  analysis?: MoveAnalysis;
-  analysed: boolean;
+  // The analysed row for that move. Missing while the engine has not reached it yet.
+  move?: LiveMove;
+  complete: boolean;
 };
 
 function Note({ text }: { text: string }) {
   return <p className="card text-subtle">{text}</p>;
 }
 
-// Explains the move just played. Scores are from the user's point of view.
-export function EvalPanel({ gameId, san, analysis, analysed }: Props) {
+const FLAGGED = ['inaccuracy', 'mistake', 'blunder'];
+
+// Explains the move just played, for either side. Evals are from the mover's point of view.
+export function EvalPanel({ game, fens, san, move, complete }: Props) {
   if (san === null) {
     return <Note text="Step through the game with the buttons or the arrow keys." />;
   }
-  if (!analysed) return <Note text={`${san} was played. This game has no analysis yet.`} />;
-  if (!analysis) return <Note text={`${san} is your opponent’s move. Only your moves are scored.`} />;
+  if (!move) {
+    return <Note text={complete ? `${san} has no analysis.` : `${san} was played. Analysing this move…`} />;
+  }
 
-  const evalBefore = formatEval(analysis.cp_before, analysis.mate_before);
-  const evalAfter = formatEval(analysis.cp_after, analysis.mate_after);
-  // Only blunders, mistakes and inaccuracies get an explanation.
-  const flagged = analysis.label !== 'best' && analysis.label !== 'good';
+  const mine = move.side === game.color;
+  const evalBefore = formatEval(move.cp_before, move.mate_before);
+  const evalAfter = formatEval(move.cp_after, move.mate_after);
+  // Only inaccuracies, mistakes and blunders get an explanation.
+  const flagged = FLAGGED.includes(move.label);
+  const cacheKey = `${game.id}:${move.ply}`;
   return (
     <div className="flex flex-col gap-4">
       <section aria-labelledby="eval-title" className="card flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="eval-title" className="text-lg font-semibold">
-            Your move: {analysis.played_san}
+            {mine ? 'Your move' : 'Opponent’s move'}: {move.played_san}
           </h2>
-          <MoveLabelBadge label={analysis.label} />
+          <MoveLabelBadge label={move.label} />
         </div>
         <p>
-          Evaluation (you):{' '}
+          Evaluation (for the side that moved):{' '}
           <span className="font-semibold tabular-nums">
             {evalBefore} → {evalAfter}
           </span>
         </p>
-        {analysis.played_san === analysis.best_san ? (
-          <p>You played the best move.</p>
+        {move.played_san === move.best_san ? (
+          <p>This is the engine’s best move.</p>
         ) : (
           <p>
-            Best move: <span className="font-semibold">{analysis.best_san}</span>
+            Best move: <span className="font-semibold">{move.best_san}</span>
           </p>
         )}
-        {analysis.pv_san.length > 0 && <p className="text-sm text-subtle">Line: {analysis.pv_san.join(' ')}</p>}
+        {move.pv_san.length > 0 && <p className="text-sm text-subtle">Line: {move.pv_san.join(' ')}</p>}
       </section>
       {/* Keyed by ply so stepping to another move never shows the previous explanation. */}
-      {flagged && <ExplainCard key={analysis.ply} gameId={gameId} ply={analysis.ply} />}
+      {flagged && (
+        <ExplainCard key={cacheKey} cacheKey={cacheKey} facts={explainFacts(game, move, fens[move.ply])} />
+      )}
     </div>
   );
 }

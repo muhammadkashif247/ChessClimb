@@ -14,6 +14,10 @@ export async function clearLocalData(): Promise<void> {
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith(LOCAL_KEY_PREFIX)) localStorage.removeItem(key);
   }
+  // Live reviews cached for this tab (lib/review/review-cache.ts).
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith(LOCAL_KEY_PREFIX)) sessionStorage.removeItem(key);
+  }
 }
 
 // Explicit sign-out and delete-account only. Removes the AI chat and the explanation cache; the BYOK key

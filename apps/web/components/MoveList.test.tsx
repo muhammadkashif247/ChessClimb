@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { MoveAnalysis } from '@/lib/types';
+import type { LiveMove } from '@/lib/review/types';
 import { MoveList } from './MoveList';
 
-function analysis(ply: number, label: MoveAnalysis['label'], played: string): MoveAnalysis {
+function analysis(ply: number, label: LiveMove['label'], played: string): LiveMove {
   return {
     ply,
+    side: ply % 2 === 0 ? 'white' : 'black',
     played_san: played,
     best_san: 'd4',
     pv_san: ['d4'],
@@ -16,7 +17,7 @@ function analysis(ply: number, label: MoveAnalysis['label'], played: string): Mo
     win_before: 52,
     win_after: 30,
     label,
-    time_spent: 4,
+    accuracy: 60,
   };
 }
 
@@ -37,10 +38,23 @@ describe('MoveList', () => {
     expect(screen.getByRole('button', { name: /e5.*Inaccuracy/ })).toBeInTheDocument();
   });
 
-  it('shows no badge for moves without a flagged label', () => {
-    render(<MoveList sans={SANS} analysis={[analysis(0, 'good', 'e4')]} current={0} onSelect={() => {}} />);
+  it('shows the label of best and good moves too, for both sides', () => {
+    render(
+      <MoveList
+        sans={SANS}
+        analysis={[analysis(0, 'best', 'e4'), analysis(1, 'good', 'e5')]}
+        current={0}
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /e4.*Best/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /e5.*Good/ })).toBeInTheDocument();
+  });
+
+  it('shows no badge for a move that is not analysed yet', () => {
+    render(<MoveList sans={SANS} analysis={[]} current={0} onSelect={() => {}} />);
     expect(screen.getByRole('button', { name: 'e4' })).toBeInTheDocument();
-    expect(screen.queryByText('Good')).not.toBeInTheDocument();
+    expect(screen.queryByText('Best')).not.toBeInTheDocument();
   });
 
   it('calls onSelect with the ply (index + 1) of the clicked move', () => {

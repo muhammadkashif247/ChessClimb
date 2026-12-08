@@ -1,4 +1,4 @@
-//! Coach data over HTTP: the player context and the facts for one analysed move. No model runs here.
+//! Coach data over HTTP: the player context. No model runs here.
 mod common;
 #[path = "training/seed.rs"]
 mod seed;
@@ -48,45 +48,4 @@ async fn coach_context_is_the_player_context() {
 
     let (status, _) = call(&t.app, "GET", "/v1/coach/messages", Some(&token), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "the chat endpoints are gone");
-}
-
-#[tokio::test]
-async fn facts_describe_one_analysed_move_of_the_owner() {
-    let t = env("http://unused.invalid").await;
-    let user = seed::user(&t.pool, 750_002, Some(488)).await;
-    let other = seed::user(&t.pool, 750_003, Some(488)).await;
-    let token = seed::sign_in(&t.pool, user, "facts-token").await;
-    let other_token = seed::sign_in(&t.pool, other, "facts-other").await;
-    let game = seed::game(&t.pool, user, "white", "loss", "checkmated", &["e2e4", "e7e5"], 2).await;
-    let mate = seed::Ply {
-        ply: 2,
-        fen: seed::MATE_FEN,
-        best: "d1d8",
-        pv: &["Rd8#"],
-        label: "blunder",
-        before: 60.0,
-        after: 5.0,
-    };
-    seed::analysis(&t.pool, game, mate).await;
-    seed::tag(&t.pool, game, "missed_mate", 2).await;
-
-    let uri = format!("/v1/games/{game}/facts/2");
-    let (status, facts) = call(&t.app, "GET", &uri, Some(&token), None).await;
-    assert_eq!(status, StatusCode::OK, "{facts}");
-    assert_eq!(facts["fen"], seed::MATE_FEN);
-    assert_eq!(facts["side"], "white");
-    assert_eq!(facts["move_number"], 1, "the fen's fullmove counter");
-    assert_eq!(facts["best_san"], "Rd8#");
-    assert_eq!(facts["label"], "blunder");
-    assert_eq!(facts["tags"], json!(["missed_mate"]));
-    assert_eq!(facts["player_band"], "400-600");
-    assert!(facts["board_ascii"].as_str().unwrap().lines().count() == 8);
-    assert!(facts["eval_before"].is_string() && facts["eval_after"].is_string());
-
-    let (status, _) = call(&t.app, "GET", &uri, Some(&other_token), None).await;
-    assert_eq!(status, StatusCode::NOT_FOUND, "another user's game");
-    let (status, _) = call(&t.app, "GET", &format!("/v1/games/{game}/facts/0"), Some(&token), None).await;
-    assert_eq!(status, StatusCode::NOT_FOUND, "a ply that was not analysed");
-    let (status, _) = call(&t.app, "POST", &format!("/v1/games/{game}/explain/2"), Some(&token), None).await;
-    assert_eq!(status, StatusCode::NOT_FOUND, "the explain POST is gone");
 }

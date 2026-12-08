@@ -3,15 +3,16 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
-use serde_json::json;
+use serde_json::{json, Value};
 
-/// Every handler error. Renders as `{"error":{"code","message"}}`.
+/// Every handler error. Renders as `{"error":{"code","message"}}`, plus any fields in `extra`.
 #[derive(Debug)]
 pub enum AppError {
     Api {
         status: StatusCode,
         code: &'static str,
         message: String,
+        extra: Option<Value>,
     },
     Internal(anyhow::Error),
 }
@@ -22,6 +23,17 @@ impl AppError {
             status,
             code,
             message: message.into(),
+            extra: None,
+        }
+    }
+
+    /// An API error whose object also carries `extra`, a JSON object (e.g. `{"url": ...}`).
+    pub fn api_with(status: StatusCode, code: &'static str, message: impl Into<String>, extra: Value) -> Self {
+        Self::Api {
+            status,
+            code,
+            message: message.into(),
+            extra: Some(extra),
         }
     }
 
@@ -43,7 +55,14 @@ impl IntoResponse for AppError {
                 status,
                 code,
                 message,
-            } => (status, Json(json!({"error": {"code": code, "message": message}}))).into_response(),
+                extra,
+            } => {
+                let mut error = json!({"code": code, "message": message});
+                if let (Some(Value::Object(extra)), Some(obj)) = (extra, error.as_object_mut()) {
+                    obj.extend(extra);
+                }
+                (status, Json(json!({"error": error}))).into_response()
+            }
             Self::Internal(err) => {
                 tracing::error!(error = %err, "internal error");
                 let body = json!({"error": {"code": "internal", "message": "Something went wrong."}});

@@ -14,6 +14,15 @@ describe('clearLocalData', () => {
     expect(localStorage.getItem('theme')).toBe('dark');
   });
 
+  it('clears the live reviews cached in this tab (cc:review:*)', async () => {
+    window.sessionStorage.setItem('cc:review:g1', '{}');
+    window.sessionStorage.setItem('theme', 'dark');
+    await clearLocalData();
+    expect(window.sessionStorage.getItem('cc:review:g1')).toBeNull();
+    expect(window.sessionStorage.getItem('theme')).toBe('dark');
+    window.sessionStorage.clear();
+  });
+
   it('the 401 path (clearLocalData) never clears any ccai: key', async () => {
     const aiKeys = {
       'ccai:settings': '{"provider":"groq","key":"k","model":"m"}',

@@ -1,12 +1,14 @@
 import { readApiError } from './http';
 import { clearLocalData } from './local-data';
 
-// Client-side call to the BFF (/api/*). Errors carry the contract code and HTTP status.
+// Client-side call to the BFF (/api/*). Errors carry the contract code and HTTP status, and `url` when
+// the server names one (the live review's chess.com 502).
 export class ClientApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly url?: string,
   ) {
     super(message);
     this.name = 'ClientApiError';
@@ -31,7 +33,7 @@ export async function clientApi<T>(path: string, options: Options = {}): Promise
   }
   if (!res.ok) {
     const err = await readApiError(res);
-    throw new ClientApiError(res.status, err.code, err.message);
+    throw new ClientApiError(res.status, err.code, err.message, err.url);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

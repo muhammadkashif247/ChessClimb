@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { clientApi } from '@/lib/client-api';
 import { applyUci } from '@/lib/chess';
 import { getEngine, type Engine } from '@/lib/engine/engine';
+import { reviewActive } from '@/lib/review/active';
 import type { AnalysisQueue, AnalysisQueueItem, Eval, SyncStatusResponse } from '@/lib/types';
 
 export const BACKOFF_MS = 30_000;
@@ -41,10 +42,12 @@ export function positionsOf(item: Pick<AnalysisQueueItem, 'start_fen' | 'moves_u
   return fens;
 }
 
-async function analyseGame(item: AnalysisQueueItem, deps: AnalysisDeps): Promise<Eval[]> {
+// Null when a live review started first: the game is left for a later pass, and nothing is posted.
+async function analyseGame(item: AnalysisQueueItem, deps: AnalysisDeps): Promise<Eval[] | null> {
   const evals: Eval[] = [];
   for (const fen of positionsOf(item)) {
     await deps.waitVisible();
+    if (reviewActive()) return null;
     evals.push(await deps.engine.evaluate(fen, { nodes: item.nodes }));
   }
   return evals;
@@ -85,6 +88,7 @@ export async function drainAnalysis(deps: AnalysisDeps): Promise<void> {
     for (const item of todo) {
       try {
         const evals = await analyseGame(item, deps);
+        if (evals === null) return;
         await deps.api.post(`/analysis/${encodeURIComponent(item.game_id)}`, { evals });
       } catch {
         bad.set(item.game_id, failCount(item.game_id) + 1);

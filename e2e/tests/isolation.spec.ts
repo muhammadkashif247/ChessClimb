@@ -12,9 +12,9 @@ test('isolation: e2e_other cannot open e2e_player\'s game (404)', async ({ page,
   const me = await (await page.request.get('/api/me')).json();
   expect(me.username).toBe('e2e_other');
 
-  expect((await page.request.get(`/api/games/${gameId}`)).status()).toBe(404);
-  // The page itself streams (loading.tsx), so its HTTP status is 200; the not-found page is what shows.
+  expect((await page.request.get(`/api/games/${gameId}/moves`)).status()).toBe(404);
+  // The review loads its moves in the browser, so the page renders first and then shows the not-found state.
   await page.goto(`/review/${gameId}`);
-  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Game not found' })).toBeVisible();
   await expect(page.getByText(/Game vs/)).toHaveCount(0);
 });

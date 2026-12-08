@@ -2,21 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Board } from '@/components/Board';
+import { EvalGraph } from '@/components/EvalGraph';
 import { MoveList } from '@/components/MoveList';
-import { applyUci } from '@/lib/chess';
-import type { GameDetail } from '@/lib/types';
+import type { Analysis } from '@/lib/review/types';
 import { EvalPanel } from './EvalPanel';
-
-// FEN after each ply: index 0 is the start, index n is the position after the last move.
-function buildFens(start: string, uci: string[]): string[] {
-  const fens = [start];
-  for (const move of uci) {
-    const next = applyUci(fens[fens.length - 1], move);
-    if (next === null) break;
-    fens.push(next);
-  }
-  return fens;
-}
+import { ReviewSummary } from './ReviewSummary';
 
 // Arrow keys must keep working in the page, but typing into a field must not move the board.
 function isTyping(target: EventTarget | null): boolean {
@@ -44,12 +34,14 @@ function keyTarget(key: string, current: number, last: number): number | null {
 // Review only: a dropped piece snaps back, the board never changes the game.
 const rejectMove = () => false;
 
-export function ReviewView({ game }: { game: GameDetail }) {
-  const fens = useMemo(() => buildFens(game.start_fen, game.moves_uci), [game.start_fen, game.moves_uci]);
+// The board, the graph and the move list for one game. `analysis` fills in while the engine runs.
+export function ReviewView({ analysis }: { analysis: Analysis }) {
+  const { game, fens, sans, moves, series, complete } = analysis;
   const last = fens.length - 1;
   const [ply, setPly] = useState(0);
   const current = Math.min(ply, last);
-  const byPly = useMemo(() => new Map(game.analysis.map((a) => [a.ply, a] as const)), [game.analysis]);
+  const lastIndex = current - 1;
+  const byPly = useMemo(() => new Map(moves.map((m) => [m.ply, m] as const)), [moves]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -64,7 +56,6 @@ export function ReviewView({ game }: { game: GameDetail }) {
   }, [current, last]);
 
   const go = (target: number) => setPly(Math.min(last, Math.max(0, target)));
-  const lastMoveIndex = current - 1;
 
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8">
@@ -73,7 +64,7 @@ export function ReviewView({ game }: { game: GameDetail }) {
           fen={fens[current]}
           orientation={game.color}
           onMove={rejectMove}
-          lastMove={lastMoveIndex >= 0 ? game.moves_uci[lastMoveIndex] : null}
+          lastMove={lastIndex >= 0 ? game.moves_uci[lastIndex] : null}
         />
         <nav aria-label="Move navigation" className="grid grid-cols-4 gap-2">
           <button type="button" className="btn" onClick={() => go(0)} disabled={current === 0}>
@@ -101,19 +92,27 @@ export function ReviewView({ game }: { game: GameDetail }) {
             Last
           </button>
         </nav>
-        <p className="text-sm text-subtle" aria-live="polite">
-          Position {current} of {last}. Use the arrow keys on a keyboard.
-        </p>
+        <p className="text-sm text-subtle">Position {current} of {last}. Use the arrow keys on a keyboard.</p>
+        <EvalGraph series={series} total={fens.length} current={current} onSelect={go} />
       </div>
 
       <div className="flex flex-col gap-4">
-        <EvalPanel
-          gameId={game.id}
-          san={lastMoveIndex >= 0 ? game.moves_san[lastMoveIndex] : null}
-          analysis={lastMoveIndex >= 0 ? byPly.get(lastMoveIndex) : undefined}
-          analysed={game.analysis.length > 0}
+        <ReviewSummary
+          game={game}
+          moves={moves}
+          series={series}
+          sans={sans}
+          complete={complete}
+          onJump={go}
         />
-        <MoveList sans={game.moves_san} analysis={game.analysis} current={current} onSelect={setPly} />
+        <EvalPanel
+          game={game}
+          fens={fens}
+          san={lastIndex >= 0 ? sans[lastIndex] : null}
+          move={lastIndex >= 0 ? byPly.get(lastIndex) : undefined}
+          complete={complete}
+        />
+        <MoveList sans={sans} analysis={moves} current={current} onSelect={setPly} />
       </div>
     </div>
   );

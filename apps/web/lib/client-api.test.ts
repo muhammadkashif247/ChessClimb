@@ -27,6 +27,17 @@ describe('clientApi PUT and DELETE', () => {
     expect((err as ClientApiError).code).toBe('bad_lesson');
   });
 
+  it('exposes the url a 502 names, so the review can link to the game', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"error":{"code":"chesscom_unavailable","message":"down","url":"https://www.chess.com/game/live/1"}}', { status: 502 })),
+    );
+
+    const err = await clientApi('/games/x/moves').catch((e: unknown) => e);
+    expect((err as ClientApiError).status).toBe(502);
+    expect((err as ClientApiError).url).toBe('https://www.chess.com/game/live/1');
+  });
+
   it('sends DELETE without a body', async () => {
     const fn = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fn);

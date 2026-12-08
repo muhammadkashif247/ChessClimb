@@ -108,6 +108,15 @@ impl ChessComClient {
         }
     }
 
+    /// One monthly archive with no conditional headers, so the answer is always a full body. Used for
+    /// live single-game lookups, where a 304 would carry no games.
+    pub async fn month_games(&self, url: &str) -> Result<Vec<MonthGame>, ChessComError> {
+        match self.month(url, &Conditional::default()).await? {
+            Fetched::Modified { games, .. } => Ok(games),
+            Fetched::NotModified => Err(ChessComError::Status(StatusCode::NOT_MODIFIED.as_u16())),
+        }
+    }
+
     async fn get_json<T: serde::de::DeserializeOwned>(
         &self,
         url: &str,

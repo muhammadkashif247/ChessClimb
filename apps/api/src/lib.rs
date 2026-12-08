@@ -11,6 +11,7 @@ pub mod lessons;
 pub mod openings;
 pub mod progress;
 pub mod puzzles;
+pub mod review;
 pub mod routes;
 pub mod scenarios;
 pub mod state;

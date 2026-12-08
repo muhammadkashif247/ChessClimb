@@ -5,7 +5,7 @@ use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-/// Contract `GameSummary`. Also the head of `GameDetail`.
+/// Contract `GameSummary`.
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct GameSummary {
     pub id: Uuid,

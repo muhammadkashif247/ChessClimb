@@ -1,5 +1,5 @@
-//! The auth limiter (spec 09): per client IP and minute, 10 requests on `/auth/start` and 30 each on
-//! `/auth/verify` and device-code redeem. Each endpoint has its own bucket. One upsert per request into `auth_attempts`, keyed by the minute window.
+//! The limiter (spec 09): per client IP and minute, 10 requests on `/auth/start`, 30 each on `/auth/verify`
+//! and device-code redeem, and 20 on `/games/{id}/moves`. Each endpoint has its own bucket. One upsert per request into `auth_attempts`, keyed by the minute window.
 use std::net::{IpAddr, Ipv6Addr};
 
 use axum::http::{HeaderMap, StatusCode};
@@ -13,6 +13,7 @@ pub enum Scope {
     Start,
     Verify,
     Redeem,
+    Moves,
 }
 
 impl Scope {
@@ -21,6 +22,7 @@ impl Scope {
             Self::Start => "start",
             Self::Verify => "verify",
             Self::Redeem => "redeem",
+            Self::Moves => "moves",
         }
     }
 
@@ -28,6 +30,7 @@ impl Scope {
         match self {
             Self::Start => 10,
             Self::Verify | Self::Redeem => 30,
+            Self::Moves => 20,
         }
     }
 }
@@ -161,8 +164,10 @@ mod tests {
         assert_eq!(Scope::Start.per_minute(), 10);
         assert_eq!(Scope::Verify.per_minute(), 30);
         assert_eq!(Scope::Redeem.per_minute(), 30);
+        assert_eq!(Scope::Moves.per_minute(), 20);
         assert_ne!(Scope::Start.prefix(), Scope::Verify.prefix());
         assert_ne!(Scope::Verify.prefix(), Scope::Redeem.prefix());
+        assert_ne!(Scope::Redeem.prefix(), Scope::Moves.prefix());
     }
 
     #[test]

@@ -211,7 +211,7 @@ Docker/Oracle deploy). `api-contract.md` is updated to match.
 - **Never:** send the key or the AI response through `/api/*`; log the key; put it in a URL.
   - A unit test asserts every AI fetch targets the provider origin (or the test override).
 - **Kinds:** prompts, schemas, token limits and templates as in spec 03, ported to TypeScript:
-  - **`explain_move`:** facts come from `GET /games/{id}/facts/{ply}`.
+  - **`explain_move`:** facts come from the live review in the browser (`lib/review/facts.ts`).
   - **`scenario_debrief`:** facts come from the finish response.
   - **`coach_chat`:** context comes from `GET /coach/context` plus optional browser engine facts.
     History is the last 50 in localStorage `ccai:chat`; the prompt uses the last 6.

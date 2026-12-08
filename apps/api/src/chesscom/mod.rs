@@ -55,9 +55,11 @@ impl ChessComClient {
         }
     }
 
-    /// `fresh` sends `Cache-Control: no-cache` and skips any stored validator.
+    /// `fresh` sends `Cache-Control: no-cache` and a unique `ts` query, because chess.com's CDN ignores
+    /// the header and serves a stale copy of the bare path.
     pub async fn profile(&self, username: &str, fresh: bool) -> Result<Option<Profile>, ChessComError> {
-        let url = format!("{}/pub/player/{username}", self.base_url);
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let url = profile_url(&self.base_url, username, fresh, now_ms);
         let headers = if fresh {
             vec![(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"))]
         } else {
@@ -145,4 +147,32 @@ fn header_string(resp: &reqwest::Response, name: header::HeaderName) -> Option<S
         .get(name)
         .and_then(|v| v.to_str().ok())
         .map(str::to_owned)
+}
+
+/// The profile URL. `fresh` adds `?ts={now_ms}`: a new query string is a cache miss at the CDN.
+fn profile_url(base: &str, username: &str, fresh: bool, now_ms: i64) -> String {
+    let url = format!("{base}/pub/player/{username}");
+    if fresh {
+        format!("{url}?ts={now_ms}")
+    } else {
+        url
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::profile_url;
+
+    #[test]
+    fn fresh_profile_url_carries_a_cache_busting_ts() {
+        assert_eq!(
+            profile_url("http://m", "x", true, 1733),
+            "http://m/pub/player/x?ts=1733"
+        );
+    }
+
+    #[test]
+    fn non_fresh_profile_url_has_no_query() {
+        assert_eq!(profile_url("http://m", "x", false, 1733), "http://m/pub/player/x");
+    }
 }

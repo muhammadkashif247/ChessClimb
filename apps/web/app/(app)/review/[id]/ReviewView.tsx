@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Board } from '@/components/Board';
+import { PositionChat } from '@/components/PositionChat';
 import { EvalGraph } from '@/components/EvalGraph';
 import { MoveList } from '@/components/MoveList';
+import { ratingBand } from '@/lib/review/facts';
 import type { Analysis } from '@/lib/review/types';
 import { EvalPanel } from './EvalPanel';
 import { ReviewSummary } from './ReviewSummary';
@@ -111,6 +113,11 @@ export function ReviewView({ analysis }: { analysis: Analysis }) {
           san={lastIndex >= 0 ? sans[lastIndex] : null}
           move={lastIndex >= 0 ? byPly.get(lastIndex) : undefined}
           complete={complete}
+        />
+        <PositionChat
+          fen={fens[current]}
+          band={ratingBand(game[game.color].rating)}
+          context={`Move ${current} of your game`}
         />
         <MoveList sans={sans} analysis={moves} current={current} onSelect={setPly} />
       </div>

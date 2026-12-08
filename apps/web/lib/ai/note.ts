@@ -5,7 +5,7 @@ import { cacheGet, cachePut } from './cache';
 import { ACTIONS, isActionId, type ActionId } from './actions';
 import { factsMessage } from './prompts';
 import type { AiSettings } from './settings';
-import { allMovesAllowed } from './validate';
+import { allMovesAllowed, numbersFromFacts } from './validate';
 import { coachNoteTemplate } from './note-template';
 
 export type NoteFacts = {
@@ -27,7 +27,6 @@ export type CoachNote = {
 type StoredNote = { title: string; body: string; action_id: ActionId };
 
 const MAX_TOKENS = 300;
-const NUMBER = /\d+(?:\.\d+)?/g;
 
 /** Monday (UTC) on or before `now`, as YYYY-MM-DD. Same week start as goals (spec 11). */
 export function weekStart(now: Date = new Date()): string {
@@ -37,8 +36,9 @@ export function weekStart(now: Date = new Date()): string {
 }
 
 /** One note per week and per rating, target and top weakness, so a changed fact never shows a stale note. */
+export const NOTE_PREFIX = 'ccai:note:';
 const cacheKeyFor = (week: string, facts: NoteFacts): string =>
-  `ccai:note:${week}:${facts.rating}:${facts.target}:${facts.weakness?.key ?? 'none'}`;
+  `${NOTE_PREFIX}${week}:${facts.rating}:${facts.target}:${facts.weakness?.key ?? 'none'}`;
 
 function noteSystem(): string {
   return (
@@ -74,16 +74,11 @@ function isStored(value: unknown): value is StoredNote {
   );
 }
 
-function numbersIn(text: string): string[] {
-  return text.match(NUMBER) ?? [];
-}
-
 /** Rule zero (spec 03): no SAN-like move in the text, and every number must appear in the facts. */
 function passesChecks(note: StoredNote, facts: NoteFacts): boolean {
   const texts = [note.title, note.body];
   if (!allMovesAllowed(texts, [])) return false;
-  const allowed = new Set(numbersIn(JSON.stringify(facts)));
-  return texts.every((t) => numbersIn(t).every((n) => allowed.has(n)));
+  return numbersFromFacts(texts, facts);
 }
 
 function toCard(note: StoredNote, source: CoachNote['source']): CoachNote {

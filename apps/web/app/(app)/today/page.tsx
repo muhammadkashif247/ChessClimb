@@ -8,8 +8,10 @@ import { CoachNoteCard } from '@/components/today/CoachNoteCard';
 import { NextStepHero } from '@/components/today/NextStepHero';
 import { ProgressStrip } from '@/components/today/ProgressStrip';
 import { TrendTiles } from '@/components/today/TrendTiles';
+import { WeeklyReportCard } from '@/components/today/WeeklyReportCard';
 import { api } from '@/lib/api';
 import type { NoteFacts } from '@/lib/ai/note';
+import { reportFacts } from '@/lib/ai/report';
 import { loadOrNull } from '@/lib/load';
 import { isItemDone, isWelcomeBack, visiblePlan } from '@/lib/progress';
 import type { GoalsResponse, InsightsResponse, LadderResponse, PlanResponse, Progress } from '@/lib/types';
@@ -51,6 +53,10 @@ export default async function TodayPage() {
     })),
   };
 
+  const report = progress
+    ? reportFacts({ progress, ladder, weaknesses: insights?.weakness?.top ?? [], goals: goals?.goals ?? [] })
+    : null;
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-lg font-extrabold">Today</h1>
@@ -80,7 +86,13 @@ export default async function TodayPage() {
         <CoachNoteCard facts={facts} />
       </Enter>
 
-      <Enter i={5}>
+      {report && (
+        <Enter i={5}>
+          <WeeklyReportCard facts={report} />
+        </Enter>
+      )}
+
+      <Enter i={6}>
         <section aria-labelledby="weak-title" className="flex flex-col gap-3">
           <h2 id="weak-title" className="text-h2">
             Top weakness
@@ -103,7 +115,7 @@ export default async function TodayPage() {
         </section>
       </Enter>
 
-      <Enter i={6}>
+      <Enter i={7}>
         <AddKeyCard />
       </Enter>
     </div>

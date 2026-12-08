@@ -1,3 +1,4 @@
+import { GameStoryCard } from '@/components/GameStoryCard';
 import { MOVE_DOT, MOVE_LABELS } from '@/lib/labels';
 import { keyMoments, sideSummary, type Side } from '@/lib/review/score';
 import type { LiveGame, LiveMove } from '@/lib/review/types';
@@ -82,6 +83,7 @@ export function ReviewSummary({ game, moves, series, sans, complete, onJump }: P
           </div>
         </div>
       )}
+      {complete && <GameStoryCard game={game} moves={moves} series={series} sans={sans} />}
     </section>
   );
 }

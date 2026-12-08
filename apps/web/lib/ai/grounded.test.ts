@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExplainFacts } from '@/lib/types';
 import { explainMove } from './explain';
+import { grounded, type GroundedSpec } from './grounded';
 import { saveSettings } from './settings';
 
 const facts: ExplainFacts = {
@@ -68,5 +69,46 @@ describe('explainMove (grounded kind)', () => {
     fetchMock.mockResolvedValue({ status: 503, ok: false, text: async () => 'down' });
     const result = await explainMove(facts);
     expect(result.source).toBe('template');
+  });
+});
+
+describe('grounded cacheFacts and validCached', () => {
+  const spec = (over: Partial<GroundedSpec<{ word: string }>>): GroundedSpec<{ word: string }> => ({
+    kind: 'opt_test',
+    facts: { n: 1 },
+    system: 'sys',
+    schemaName: 'opt_test',
+    schema: {},
+    maxTokens: 10,
+    fields: ['word'],
+    valid: () => true,
+    template: () => ({ word: 'template' }),
+    ...over,
+  });
+
+  beforeEach(() => {
+    saveSettings({ provider: 'groq', key: 'gsk_test', model: 'openai/gpt-oss-20b' });
+  });
+
+  it('keys the cache on cacheFacts, so changed facts with the same cacheFacts make no request', async () => {
+    fetchMock.mockResolvedValue(aiReply({ word: 'first' }));
+    await grounded(spec({ facts: { n: 1 }, cacheFacts: { week: 'a' } }));
+    const again = await grounded(spec({ facts: { n: 2 }, cacheFacts: { week: 'a' } }));
+    expect(again).toEqual({ value: { word: 'first' }, source: 'ai' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await grounded(spec({ facts: { n: 2 }, cacheFacts: { week: 'b' } }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('checks a cached value with validCached instead of valid', async () => {
+    fetchMock.mockResolvedValue(aiReply({ word: 'stored' }));
+    await grounded(spec({ valid: () => true }));
+    const onlyCached = await grounded(spec({ valid: () => false, validCached: () => true }));
+    expect(onlyCached).toEqual({ value: { word: 'stored' }, source: 'ai' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockResolvedValue(aiReply({ word: 'fresh' }));
+    const rejected = await grounded(spec({ valid: () => true, validCached: () => false }));
+    expect(rejected).toEqual({ value: { word: 'fresh' }, source: 'ai' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -10,12 +10,16 @@ export type Grounded<T> = { value: T; source: 'ai' | 'template' };
 export type GroundedSpec<T extends Record<string, string>> = {
   kind: string;
   facts: unknown;
+  // Optional: the cache key uses these instead of `facts` (e.g. only the fields that should change the answer).
+  cacheFacts?: unknown;
   system: string;
   schemaName: string;
   schema: unknown;
   maxTokens: number;
   fields: readonly (keyof T & string)[];
   valid: (value: T) => boolean;
+  // Optional: checks a cached value instead of `valid`, for checks that do not apply to stored answers.
+  validCached?: (value: T) => boolean;
   template: () => T;
 };
 
@@ -29,9 +33,11 @@ export async function grounded<T extends Record<string, string>>(spec: GroundedS
   const template: Grounded<T> = { value: spec.template(), source: 'template' };
   if (!getSettings()) return template;
   try {
-    const key = await cacheKey(spec.kind, spec.facts);
+    const key = await cacheKey(spec.kind, spec.cacheFacts ?? spec.facts);
     const cached = cacheGet<unknown>(key);
-    if (isAnswer<T>(cached, spec.fields) && spec.valid(cached)) return { value: cached, source: 'ai' };
+    if (isAnswer<T>(cached, spec.fields) && (spec.validCached ?? spec.valid)(cached)) {
+      return { value: cached, source: 'ai' };
+    }
 
     const text = await chat({
       messages: [

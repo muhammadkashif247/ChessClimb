@@ -47,6 +47,7 @@ describe('clearAiData', () => {
     localStorage.setItem('ccai:cache-index', '["ccai:cache:a"]');
     localStorage.setItem('ccai:cache:a', '1');
     localStorage.setItem('ccai:cache:b', '2');
+    localStorage.setItem('ccai:note:2026-12-07:512:600:piece_safety', '{"title":"t"}');
     localStorage.setItem('cc:user:id', '"u1"');
     localStorage.setItem('theme', 'dark');
   }
@@ -59,6 +60,7 @@ describe('clearAiData', () => {
     expect(localStorage.getItem('ccai:cache-index')).toBeNull();
     expect(localStorage.getItem('ccai:cache:a')).toBeNull();
     expect(localStorage.getItem('ccai:cache:b')).toBeNull();
+    expect(localStorage.getItem('ccai:note:2026-12-07:512:600:piece_safety')).toBeNull();
     expect(localStorage.getItem('cc:user:id')).not.toBeNull();
     expect(localStorage.getItem('theme')).toBe('dark');
   });
@@ -69,5 +71,6 @@ describe('clearAiData', () => {
     expect(localStorage.getItem('ccai:settings')).toBeNull();
     expect(localStorage.getItem('ccai:chat')).toBeNull();
     expect(localStorage.getItem('ccai:cache:a')).toBeNull();
+    expect(localStorage.getItem('ccai:note:2026-12-07:512:600:piece_safety')).toBeNull();
   });
 });

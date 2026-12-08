@@ -7,6 +7,7 @@ import type { EngineFacts } from '@/lib/ai/coach';
 import { getEngine } from '@/lib/engine/engine';
 import { userView } from '@/lib/engine/user-view';
 import { winDrop } from '@/lib/engine/win';
+import type { Eval } from '@/lib/types/analysis';
 
 const CHECK_NODES = 200_000;
 const OPPONENT_MOVETIME_MS = 300;
@@ -47,14 +48,18 @@ export function pvToSan(fen: string, ucis: string[]): string[] {
   return out;
 }
 
-/** Coach facts for a FEN: best move, eval for the side to move, and the line in SAN. */
-export async function coachFacts(fen: string): Promise<EngineFacts> {
-  const ev = await getEngine().evaluate(fen, { nodes: CHECK_NODES });
+/** Coach facts from an eval already taken for `fen`: best move, eval for the side to move, and the line in SAN. */
+export function coachFactsFrom(fen: string, ev: Eval): EngineFacts {
   return {
     best_san: uciToSan(fen, ev.best_uci) ?? '',
     eval: evalText(ev.cp, ev.mate),
     pv_san: pvToSan(fen, ev.pv_uci),
   };
+}
+
+/** Coach facts for a FEN (one engine call). */
+export async function coachFacts(fen: string): Promise<EngineFacts> {
+  return coachFactsFrom(fen, await getEngine().evaluate(fen, { nodes: CHECK_NODES }));
 }
 
 /** Final scenario eval in the user's view (200k nodes). A checkmated side to move gives mate -1 or +1. */

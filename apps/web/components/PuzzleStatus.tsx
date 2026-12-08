@@ -21,6 +21,8 @@ type Props = {
   offline: boolean;
   loading: boolean;
   nextLabel?: string;
+  // A hint was used: a solve still shows, but it is recorded as a miss.
+  hinted?: boolean;
   onNext: () => void;
 };
 
@@ -53,7 +55,7 @@ const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
 const CROSS = 'M6 6l12 12M18 6L6 18';
 
 // Everything under the board: whose move it is, the result, rating, streak and Next.
-export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, offline, loading, nextLabel, onNext }: Props) {
+export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, offline, loading, nextLabel, hinted = false, onNext }: Props) {
   const finished = solve.status !== 'playing';
   const delta = result?.state === 'saved' ? result.delta : null;
   const message = turnMessage(puzzle, solve);
@@ -63,9 +65,12 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
         Puzzle status
       </h2>
       {solve.status === 'solved' && (
-        <div role="status" className="animate-rise flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-4 py-3 text-accent">
+        <div
+          role="status"
+          className={`animate-rise flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 ${hinted ? 'bg-surface-3 text-ink' : 'bg-accent-soft text-accent'}`}
+        >
           <Icon d={CHECK} />
-          <span className="text-lg font-bold">Solved!</span>
+          <span className="text-lg font-bold">{hinted ? 'Solved with a hint' : 'Solved!'}</span>
           {delta !== null && delta > 0 && (
             <span className="animate-pop inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold tabular-nums text-accent-ink">
               ▲ +<CountUp to={Math.round(delta)} />
@@ -73,6 +78,7 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
           )}
         </div>
       )}
+      {solve.status === 'solved' && hinted && <p className="text-subtle">Counts as a miss for your review schedule.</p>}
       {solve.status === 'failed' && (
         <div role="status" className="animate-rise flex items-center gap-3 rounded-xl bg-danger-soft px-4 py-3 text-danger-edge">
           <Icon d={CROSS} />

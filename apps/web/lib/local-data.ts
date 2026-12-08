@@ -1,5 +1,6 @@
 import { CACHE_INDEX_KEY, CACHE_PREFIX } from './ai/cache';
 import { CHAT_KEY } from './ai/chat-history';
+import { NOTE_PREFIX } from './ai/note';
 import { SETTINGS_KEY } from './ai/settings';
 
 // Cache name from public/sw.js (CACHE). Keep in sync with the service worker.
@@ -20,11 +21,11 @@ export async function clearLocalData(): Promise<void> {
   }
 }
 
-// Explicit sign-out and delete-account only. Removes the AI chat and the explanation cache; the BYOK key
-// (`ccai:settings`) stays unless `keepKey` is false (delete-account).
+// Explicit sign-out and delete-account only. Removes the AI chat and the explanation and note caches; the BYOK
+// key (`ccai:settings`) stays unless `keepKey` is false (delete-account).
 export function clearAiData({ keepKey }: { keepKey: boolean }): void {
   for (const key of Object.keys(localStorage)) {
-    const aiCache = key === CACHE_INDEX_KEY || key.startsWith(CACHE_PREFIX);
+    const aiCache = key === CACHE_INDEX_KEY || key.startsWith(CACHE_PREFIX) || key.startsWith(NOTE_PREFIX);
     if (key === CHAT_KEY || aiCache || (!keepKey && key === SETTINGS_KEY)) localStorage.removeItem(key);
   }
 }

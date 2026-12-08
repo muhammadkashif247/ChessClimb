@@ -29,3 +29,11 @@ export function allMovesAllowed(texts: string[], allowed: string[]): boolean {
     tokens(text).every((token) => spellings(token).some((spelling) => known.has(spelling))),
   );
 }
+
+const NUMBER = /\d+(?:\.\d+)?/g;
+
+/** Rule zero for numbers: every number in `texts` must also appear in the JSON of `facts`. */
+export function numbersFromFacts(texts: string[], facts: unknown): boolean {
+  const allowed = new Set(JSON.stringify(facts).match(NUMBER) ?? []);
+  return texts.every((t) => (t.match(NUMBER) ?? []).every((n) => allowed.has(n)));
+}

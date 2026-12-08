@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { clientApi } from '@/lib/client-api';
+import { applyUci } from '@/lib/chess';
 import { queueAttempt, readBatch, saveBatch, takeCached } from '@/lib/offline';
 import {
   isUserTurn,
@@ -44,6 +45,10 @@ export function useTrainer(session?: TrainerSession) {
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Any hint used on this puzzle: a hinted solve is recorded as a miss (the attempt API has no hint field).
+  const [hinted, setHinted] = useState(false);
+  // The last wrong move, a legal UCI, for the "Why didn't that work?" card.
+  const [wrongUci, setWrongUci] = useState<string | null>(null);
 
   const show = useCallback((p: Puzzle) => {
     setPuzzle(p);
@@ -51,6 +56,8 @@ export function useTrainer(session?: TrainerSession) {
     setStartedAt(Date.now());
     setSolution([]);
     setResult(null);
+    setHinted(false);
+    setWrongUci(null);
   }, []);
 
   // Online: the server picks the set. Offline (or the server is down): the saved batch. Sessions never use it.
@@ -125,13 +132,13 @@ export function useTrainer(session?: TrainerSession) {
     (next: Solve) => {
       setSolve(next);
       if (!puzzle || next.status === 'playing') return;
-      const solved = next.status === 'solved';
+      const solved = next.status === 'solved' && !hinted;
       setStreak((s) => (solved ? s + 1 : 0));
       setSolution(solved ? [] : solutionSan(puzzle));
       session?.onPuzzleEnd(puzzle, solved);
       void record(puzzle, solved, Date.now() - startedAt);
     },
-    [puzzle, startedAt, record, session],
+    [puzzle, startedAt, hinted, record, session],
   );
 
   // The lichess setup move and the opponent's replies play themselves after a short pause.
@@ -144,6 +151,8 @@ export function useTrainer(session?: TrainerSession) {
   function onUserMove(uci: string): boolean {
     if (!puzzle || solve.status !== 'playing' || !isUserTurn(puzzle, solve)) return false;
     const next = playUserMove(puzzle, solve, uci);
+    // Only a legal wrong move can be explained; an illegal one gets no card.
+    if (next.status === 'failed' && applyUci(solve.fen, uci) !== null) setWrongUci(uci);
     commit(next);
     return next.status !== 'failed';
   }
@@ -179,6 +188,9 @@ export function useTrainer(session?: TrainerSession) {
     error,
     nextLabel: session && queue.length === 0 ? 'See results' : undefined,
     retry: () => void refill(theme),
+    hinted,
+    wrongUci,
+    onHinted: () => setHinted(true),
     onUserMove,
     onNext,
     onTheme,

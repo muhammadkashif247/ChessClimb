@@ -1,2 +1,2 @@
-target/**
-!target/release
+# Remote build on Vercel: never upload local build output.
+target/

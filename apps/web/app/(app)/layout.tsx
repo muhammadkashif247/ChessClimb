@@ -15,7 +15,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </a>
       <NavBar />
       <RunnerMount />
-      <main id="main" className="mx-auto w-full max-w-[1100px] px-4 pt-6 pb-24 lg:pt-8 lg:pr-8 lg:pb-10 lg:pl-60">
+      <main id="main" className="mx-auto w-full max-w-[1100px] px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pt-8 lg:pr-8 lg:pb-10 lg:pl-60">
         <div className="flex justify-end empty:hidden">
           <AnalysisPill />
         </div>

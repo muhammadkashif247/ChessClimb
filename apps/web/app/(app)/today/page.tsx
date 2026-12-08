@@ -74,7 +74,7 @@ export default async function TodayPage() {
         {!insights || !insights.weakness ? (
           <AnalysingNote />
         ) : top ? (
-          <WeaknessCard item={top} metrics={insights.weakness.metrics} />
+          <WeaknessCard item={top} metrics={insights.weakness.metrics} lead />
         ) : (
           <p className="text-subtle">No clear weakness yet. Keep playing.</p>
         )}

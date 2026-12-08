@@ -64,8 +64,8 @@ export default async function InsightsPage() {
               <p className="text-subtle">No clear weakness yet. Keep playing.</p>
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
-                {weakness.top.map((item) => (
-                  <WeaknessCard key={item.key} item={item} metrics={weakness.metrics} />
+                {weakness.top.map((item, index) => (
+                  <WeaknessCard key={item.key} item={item} metrics={weakness.metrics} lead={index === 0} />
                 ))}
               </div>
             )}

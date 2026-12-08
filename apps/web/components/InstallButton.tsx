@@ -26,7 +26,7 @@ export function InstallButton() {
   return (
     <button
       type="button"
-      className="btn btn-primary fixed top-3 right-3 z-50 min-h-9 shadow-lg"
+      className="btn btn-primary fixed top-3 right-3 z-50 min-h-11 shadow-lg"
       onClick={async () => {
         setPrompt(null);
         await prompt.prompt();

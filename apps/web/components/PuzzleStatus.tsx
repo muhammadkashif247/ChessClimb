@@ -62,7 +62,7 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
           href={puzzle.game_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-fit font-semibold text-accent underline underline-offset-4"
+          className="inline-flex min-h-11 items-center w-fit font-semibold text-accent underline underline-offset-4"
         >
           From your game (opens in a new tab)
         </a>

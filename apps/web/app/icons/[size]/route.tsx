@@ -18,8 +18,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ size: string }
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#111418',
-          color: '#7cc37a',
+          background: '#0e1116',
+          color: '#5ee0a0',
           fontSize,
           fontWeight: 700,
         }}

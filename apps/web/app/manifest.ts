@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Free, ad-free chess training that climbs your rating one measured goal at a time.',
     start_url: '/today',
     display: 'standalone',
-    background_color: '#111418',
-    theme_color: '#111418',
+    background_color: '#0e1116',
+    theme_color: '#0e1116',
     icons: [
       { src: '/icons/192', sizes: '192x192', type: 'image/png' },
       { src: '/icons/512', sizes: '512x512', type: 'image/png' },

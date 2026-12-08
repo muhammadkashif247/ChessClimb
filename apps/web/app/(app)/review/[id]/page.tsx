@@ -25,7 +25,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             href={game.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-fit font-semibold text-accent underline underline-offset-4"
+            className="inline-flex min-h-11 items-center w-fit font-semibold text-accent underline underline-offset-4"
           >
             View on chess.com (opens in a new tab)
           </a>

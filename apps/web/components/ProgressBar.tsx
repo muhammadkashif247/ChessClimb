@@ -10,12 +10,12 @@ export function ProgressBar({ percent, label }: Props) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
-      className="h-2.5 w-full overflow-hidden rounded-full bg-line"
+      className="h-2.5 w-full rounded-full bg-line-strong"
     >
-      <div
-        className="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none"
-        style={{ width: `${value}%` }}
-      />
+      {/* Outer div sets the width; the inner div animates scaleX so the keyframe does not override the inline scale. */}
+      <div className="h-full" style={{ width: `${value}%` }}>
+        <div className="h-full w-full origin-left animate-fill rounded-full bg-accent shadow-[0_0_12px_-2px_color-mix(in_srgb,var(--color-accent)_45%,transparent)] motion-reduce:animate-none" />
+      </div>
     </div>
   );
 }

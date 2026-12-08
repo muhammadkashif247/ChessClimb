@@ -1,6 +1,4 @@
-import { ProgressBar } from '@/components/ProgressBar';
 import { WEAKNESS_LABELS } from '@/lib/labels';
-import { clampPct } from '@/lib/progress';
 import type { Weakness, WeaknessKey, WeaknessMetrics } from '@/lib/types';
 
 type Item = Weakness['top'][number];
@@ -30,18 +28,17 @@ const ROWS: Record<WeaknessKey, Row[]> = {
   transfer: [{ metric: 'puzzle_gap', label: 'Puzzle rating above game rating', format: points }],
 };
 
-export function WeaknessCard({ item, metrics }: { item: Item; metrics: WeaknessMetrics }) {
+type CardProps = { item: Item; metrics: WeaknessMetrics; lead?: boolean };
+
+export function WeaknessCard({ item, metrics, lead = false }: CardProps) {
   const title = WEAKNESS_LABELS[item.key];
   return (
     <article className="card flex flex-col gap-4">
       <header className="flex flex-col gap-1">
+        {lead && <p className="text-overline text-gold uppercase">Biggest leak</p>}
         <h3 className="text-lg font-semibold">{title}</h3>
         <p className="text-subtle">{capitalise(item.evidence)}</p>
       </header>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm text-subtle">Priority {Math.round(clampPct(item.score, 1))}%</p>
-        <ProgressBar percent={clampPct(item.score, 1)} label={`${title} priority`} />
-      </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         {(ROWS[item.key] ?? []).map((row) => (
           <div key={row.metric} className="flex flex-col">

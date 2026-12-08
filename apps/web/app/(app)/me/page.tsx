@@ -8,7 +8,7 @@ export default async function MePage() {
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <h1 className="text-2xl font-bold">Me</h1>
-      <Link href="/settings/ai" className="text-accent underline">AI coach key</Link>
+      <Link href="/settings/ai" className="inline-flex min-h-11 items-center text-accent underline">AI coach key</Link>
       <MeActions user={user} />
     </div>
   );

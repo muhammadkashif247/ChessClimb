@@ -1,4 +1,4 @@
-//! The lesson as the LLM writes it (schema `lesson`) and as it is stored after the engine checks.
+//! The lesson content (contract `LessonContent`): as the browser saves it, and as the server returns it.
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

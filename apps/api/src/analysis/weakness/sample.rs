@@ -3,7 +3,7 @@ use anyhow::Result;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::analysis::{latest::WINDOW, pending::RANKED};
+use crate::analysis::pending::{RANKED, WINDOW};
 
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct SampleGame {

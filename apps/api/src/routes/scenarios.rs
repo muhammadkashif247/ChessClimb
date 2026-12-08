@@ -9,13 +9,17 @@ use uuid::Uuid;
 use crate::{
     auth::AuthUser,
     error::AppError,
-    scenarios::{list, run::{self, Started, Turn}},
+    scenarios::{list, run::{self, Started}, run_end::{self, Verdict}, run_load},
     state::AppState,
 };
 
 #[derive(Debug, Deserialize)]
-pub struct MoveBody {
-    pub uci: String,
+pub struct FinishBody {
+    /// Both sides' moves from the run's position, user first.
+    pub moves_uci: Vec<String>,
+    /// The final evaluation from the user's view. Ignored for a checkmate or stalemate.
+    pub final_cp: Option<i32>,
+    pub final_mate: Option<i32>,
 }
 
 fn parse_id(id: &str) -> Result<Uuid, AppError> {
@@ -37,13 +41,15 @@ pub async fn start(
     Ok(Json(run::start(&state, auth.id, scenario_id).await?))
 }
 
-/// `POST /v1/scenario-runs/{id}/move`
-pub async fn play(
+/// `POST /v1/scenario-runs/{id}/finish`: judges the finished line and stores the run once.
+pub async fn finish(
     State(state): State<AppState>,
     auth: AuthUser,
     Path(id): Path<String>,
-    Json(body): Json<MoveBody>,
-) -> Result<Json<Turn>, AppError> {
+    Json(body): Json<FinishBody>,
+) -> Result<Json<Verdict>, AppError> {
     let run_id = parse_id(&id)?;
-    Ok(Json(run::play(&state, auth.id, run_id, &body.uci).await?))
+    let run = run_load::load(&state.db, auth.id, run_id).await?;
+    let verdict = run_end::finish(&state.db, &run, &body.moves_uci, body.final_cp, body.final_mate).await?;
+    Ok(Json(verdict))
 }

@@ -7,6 +7,7 @@ describe('isPublicPath', () => {
     '/login',
     '/verify',
     '/offline',
+    '/licenses',
     '/manifest.webmanifest',
     '/icons/192',
     '/icons/maskable',
@@ -19,7 +20,7 @@ describe('isPublicPath', () => {
     expect(isPublicPath(path)).toBe(true);
   });
 
-  it.each(['/today', '/me', '/onboarding', '/api/me', '/api/puzzles/batch', '/api/authx', '/login/extra'])(
+  it.each(['/today', '/me', '/onboarding', '/api/me', '/api/puzzles/batch', '/api/authx', '/login/extra', '/licenses/x'])(
     'treats %s as protected',
     (path) => {
       expect(isPublicPath(path)).toBe(false);

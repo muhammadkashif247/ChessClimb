@@ -1,43 +1,44 @@
-//! `GET /v1/lessons/{id}`: the stored lesson, or a `generate_lesson` job and "generating".
+//! `GET /v1/lessons/{id}`: the topic outline, its free tutorials, and the user's own content (null
+//! until they generate it in the browser).
 use anyhow::Result;
 use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{draft::{QuizItem, Section}, store, topics::{self, Tutorial}};
-use crate::jobs;
+use super::{draft::LessonDraft, store, topics::{self, Tutorial}};
 
-/// Contract lesson page.
 #[derive(Debug, Serialize)]
-pub struct LessonPage {
-    pub id: String,
+pub struct TopicOutline {
     pub title: String,
-    pub summary: String,
-    pub sections: Vec<Section>,
-    pub quiz: Vec<QuizItem>,
-    pub tutorials: Vec<Tutorial>,
+    pub band: String,
+    pub theme: String,
+    pub objectives: Vec<String>,
 }
 
-pub enum Detail {
-    Ready(LessonPage),
-    Generating,
+/// Contract `GET /lessons/{id}`.
+#[derive(Debug, Serialize)]
+pub struct LessonView {
+    pub id: String,
+    pub topic: TopicOutline,
+    pub tutorials: Vec<Tutorial>,
+    pub content: Option<LessonDraft>,
 }
 
 /// `None` when `id` is not a known topic.
-pub async fn detail(db: &PgPool, user_id: Uuid, id: &str) -> Result<Option<Detail>> {
+pub async fn detail(db: &PgPool, user_id: Uuid, id: &str) -> Result<Option<LessonView>> {
     let Some(topic) = topics::find(id) else {
         return Ok(None);
     };
-    let Some(draft) = store::content(db, id).await? else {
-        jobs::enqueue_with(db, "generate_lesson", user_id, serde_json::json!({"lesson_id": id})).await?;
-        return Ok(Some(Detail::Generating));
-    };
-    Ok(Some(Detail::Ready(LessonPage {
+    let content = store::content(db, user_id, id).await?;
+    Ok(Some(LessonView {
         id: topic.id.clone(),
-        title: draft.title,
-        summary: draft.summary,
-        sections: draft.sections,
-        quiz: draft.quiz,
+        topic: TopicOutline {
+            title: topic.title.clone(),
+            band: topic.band.clone(),
+            theme: topic.theme.clone(),
+            objectives: topic.objectives.clone(),
+        },
         tutorials: topic.tutorials.clone(),
-    })))
+        content,
+    }))
 }

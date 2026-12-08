@@ -1,4 +1,6 @@
-// Lessons and coach.
+// Lessons and coach (api-contract.md: Lessons, Coach; spec 09 for the BYOK lesson flow).
+
+export type Tutorial = { title: string; url: string };
 
 // ---- Lessons ----
 export type LessonsResponse = {
@@ -10,30 +12,41 @@ export type LessonsResponse = {
     theme: string;
     recommended: boolean;
     completed: boolean;
-    tutorials: { title: string; url: string }[];
+    generated: boolean;
+    tutorials: Tutorial[];
   }[];
 };
 
-// Shapes from specs/03 (lesson schema); the API stores and returns them as generated.
-export type LessonDetail = {
-  id: string;
+export type LessonSection = { heading: string; body_md: string; fen?: string };
+export type LessonQuizItem = { fen: string; prompt: string; solution_uci: string[]; explanation: string };
+
+// The user's own generated lesson. The user's first move must equal solution_uci[0].
+export type LessonContent = {
   title: string;
   summary: string;
-  sections: { heading: string; body_md: string; fen?: string }[];
-  quiz: { fen: string; prompt: string; solution_uci: string[]; explanation: string }[];
-  tutorials: { title: string; url: string }[];
+  sections: LessonSection[];
+  quiz: LessonQuizItem[];
 };
 
-// 200 returns LessonDetail; 202 returns { status: 'generating' }.
-export type LessonResponse = LessonDetail | { status: 'generating' };
+// GET /lessons/{id}: topic comes from data/lesson-topics.json; content is null until generated.
+export type LessonDetail = {
+  id: string;
+  topic: { title: string; band: string; theme: string; objectives: string[] };
+  tutorials: Tutorial[];
+  content: LessonContent | null;
+};
+
+// PUT /lessons/{id}: the server re-checks FENs, legality and size limits (400 bad_lesson).
+export type LessonPutRequest = { content: LessonContent; model: string };
 
 export type LessonCompleteRequest = { quiz_score: number };
 
-// ---- Coach ----
-export type CoachMessagesResponse = {
-  items: { role: 'user' | 'assistant'; content: string; created_at: string }[];
-  remaining_today: number;
+// ---- Coach (chat history and AI calls live in the browser) ----
+export type CoachContext = {
+  band: string;
+  rating: number | null;
+  target: number | null;
+  weakness_top: { key: string; score: number; evidence: string }[];
+  goals: { title: string; progress: number; target: number; status: string }[];
+  recent_games: { result: string; opening: string | null; tags: string[] }[];
 };
-
-export type CoachPostRequest = { content: string; fen?: string };
-export type CoachPostResponse = { reply: string; remaining_today: number };

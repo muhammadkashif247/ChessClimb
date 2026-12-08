@@ -1,5 +1,5 @@
 //! Seeding helpers for the training integration tests (puzzles, scenarios, openings). Rows are written
-//! straight into the tables, so these tests need no chess.com mock. Engine tests call `engine_available`.
+//! straight into the tables, so these tests need no chess.com mock.
 #![allow(dead_code)]
 
 use api::auth::codes::hash_token;
@@ -9,11 +9,6 @@ use uuid::Uuid;
 
 /// The starting position of the forced mate used throughout: `Rd8#` for white.
 pub const MATE_FEN: &str = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1";
-
-/// Whether a Stockfish process starts from PATH. Engine tests skip with a message when it does not.
-pub async fn engine_available() -> bool {
-    api::engine::EnginePool::new("stockfish", 1).lease().await.is_ok()
-}
 
 pub async fn user(pool: &PgPool, player_id: i64, game_rating: Option<i32>) -> Uuid {
     sqlx::query_scalar(
@@ -62,7 +57,7 @@ pub async fn game(pool: &PgPool, user: Uuid, color: &str, result: &str, code: &s
     .expect("insert game")
 }
 
-/// One analysed move of the user: its position, the engine's best line and the win chances around it.
+/// One analysed move of the user: its position, the best line and the win chances around it.
 pub struct Ply<'a> {
     pub ply: i32,
     pub fen: &'a str,

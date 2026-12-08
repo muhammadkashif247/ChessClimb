@@ -1,0 +1,167 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AiError, testKey } from '@/lib/ai/client';
+import { PROVIDERS, getSettings, removeSettings, saveSettings, type AiSettings, type Provider } from '@/lib/ai/settings';
+
+function describe(err: unknown, label: string): string {
+  if (!(err instanceof AiError)) return 'Something went wrong. Try again.';
+  if (err.code === 'http' && (err.status === 401 || err.status === 403)) return 'The provider rejected this key.';
+  if (err.code === 'timeout') return `${label} took too long to answer. Try again.`;
+  if (err.code === 'http') return `${label} answered with an error (${err.status}).`;
+  return `Could not reach ${label}. Check your connection.`;
+}
+
+export default function AiSettingsPage() {
+  const [provider, setProvider] = useState<Provider>('groq');
+  const [key, setKey] = useState('');
+  const [model, setModel] = useState('');
+  const [hasKey, setHasKey] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const saved = getSettings();
+    if (!saved) return;
+    setProvider(saved.provider);
+    setKey(saved.key);
+    setModel(saved.model);
+    setHasKey(true);
+  }, []);
+
+  const label = PROVIDERS[provider].label;
+  const current = (): AiSettings => ({
+    provider,
+    key: key.trim(),
+    model: model.trim() || PROVIDERS[provider].defaultModel,
+  });
+
+  function save() {
+    if (!key.trim()) {
+      setMessage('Paste your key first.');
+      return;
+    }
+    saveSettings(current());
+    setHasKey(true);
+    setMessage('Saved on this device.');
+  }
+
+  async function test() {
+    if (!key.trim()) {
+      setMessage('Paste your key first.');
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      await testKey(current());
+      setMessage('Key works.');
+    } catch (err) {
+      setMessage(describe(err, label));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function remove() {
+    removeSettings();
+    setKey('');
+    setModel('');
+    setHasKey(false);
+    setMessage('Key removed from this device.');
+  }
+
+  return (
+    <div className="flex max-w-xl flex-col gap-6">
+      <h1 className="text-2xl font-bold">AI coach key</h1>
+      <p className="text-subtle">
+        Bring your own free {label} key to get AI explanations. Without a key you still get the built-in
+        explanations.
+      </p>
+
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <label className="flex flex-col gap-1 font-semibold">
+          Provider
+          <select
+            name="provider"
+            value={provider}
+            onChange={(e) => {
+              // A key is only ever sent to the provider it was pasted for: switching provider clears it.
+              const next = e.target.value as Provider;
+              setProvider(next);
+              setKey('');
+              setModel(PROVIDERS[next].defaultModel);
+              setMessage(null);
+            }}
+            className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+          >
+            {(Object.keys(PROVIDERS) as Provider[]).map((p) => (
+              <option key={p} value={p}>
+                {PROVIDERS[p].label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1 font-semibold">
+          API key
+          <input
+            name="ai-key"
+            type="password"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1 font-semibold">
+          Model
+          <input
+            name="ai-model"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={PROVIDERS[provider].defaultModel}
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+          />
+        </label>
+
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            Save
+          </button>
+          <button type="button" className="btn" disabled={busy} onClick={test}>
+            {busy ? 'Testing…' : 'Test key'}
+          </button>
+          {hasKey && (
+            <button type="button" className="btn" disabled={busy} onClick={remove}>
+              Remove key
+            </button>
+          )}
+        </div>
+      </form>
+
+      <p className="text-subtle">
+        Your key stays in this browser and is sent only to {label}. ChessClimb never sees it.
+      </p>
+
+      {message && (
+        <p role="status" className="text-ink">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}

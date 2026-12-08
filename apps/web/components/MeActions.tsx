@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { clearLocalData } from '@/lib/local-data';
+import { clearAiData, clearLocalData } from '@/lib/local-data';
 import { readApiError } from '@/lib/http';
 import type { User } from '@/lib/types';
 
@@ -39,6 +39,7 @@ export function MeActions({ user }: { user: User }) {
     setMessage(null);
     const res = await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null);
     await clearLocalData();
+    clearAiData({ keepKey: true });
     if (res?.ok) {
       router.replace('/login');
       return;
@@ -54,6 +55,7 @@ export function MeActions({ user }: { user: User }) {
         // The user row is gone, so this only clears the cookie and local cache.
         await fetch('/api/auth/logout', { method: 'POST' });
         await clearLocalData();
+        clearAiData({ keepKey: false });
         router.replace('/');
       },
     );

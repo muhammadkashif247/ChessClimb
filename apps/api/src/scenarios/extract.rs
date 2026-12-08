@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::rules::MAX_SCENARIOS;
-use crate::analysis::{latest::WINDOW, pending::RANKED, san::{fen_of, replay}};
+use crate::analysis::{pending::{RANKED, WINDOW}, san::{fen_of, replay}};
 
 /// One key moment, ready to store.
 #[derive(Debug, Clone, PartialEq)]

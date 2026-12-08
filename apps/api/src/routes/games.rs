@@ -6,12 +6,15 @@ use axum::{
 use serde::Deserialize;
 use uuid::Uuid;
 
+use serde_json::Value;
+
 use crate::{
     analysis::{
         detail::{self, GameDetail},
         list::{self, Filter, GameSummary, Page},
     },
     auth::AuthUser,
+    coach::facts,
     error::AppError,
     state::AppState,
 };
@@ -48,4 +51,17 @@ pub async fn detail(
     let game_id = Uuid::parse_str(&id).map_err(|_| not_found())?;
     let game = detail::load(&state.db, auth.id, game_id).await?.ok_or_else(not_found)?;
     Ok(Json(game))
+}
+
+/// `GET /v1/games/{id}/facts/{ply}`: the facts a browser explanation of the user's move may use
+/// (contract `ExplainFacts`). 404 when the game is not the user's or the ply is not an analysed move.
+pub async fn facts(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path((id, ply)): Path<(String, i32)>,
+) -> Result<Json<Value>, AppError> {
+    let not_found = || AppError::api(StatusCode::NOT_FOUND, "not_found", "Move not found.");
+    let game_id = Uuid::parse_str(&id).map_err(|_| not_found())?;
+    let found = facts::load(&state.db, auth.id, game_id, ply).await?.ok_or_else(not_found)?;
+    Ok(Json(found.to_json()))
 }

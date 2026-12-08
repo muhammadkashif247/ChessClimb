@@ -1,12 +1,8 @@
 //! Scenario rules (spec 05): titles, the engine strength for a ladder target, the user's score for a
-//! final position, and the pass rule per objective.
+//! final position, and the pass rule per objective. The browser plays the engine, the server judges.
 
 /// User moves per run. The run ends after this many, or at mate or stalemate.
 pub const MOVES_LIMIT: i32 = 12;
-/// Engine thinking time for each reply.
-pub const ENGINE_MOVETIME_MS: u64 = 300;
-/// Depth of the final evaluation.
-pub const FINAL_DEPTH: u32 = 12;
 /// Scenarios kept per user after extraction.
 pub const MAX_SCENARIOS: usize = 30;
 /// Stand-in centipawn score for a mate. It is far beyond any threshold the pass rules use.

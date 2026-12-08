@@ -1,9 +1,9 @@
-//! Lessons: AI-written, engine-checked topics with free tutorial links (spec 05).
+//! Lessons: topics from `data/lesson-topics.json` with free tutorial links. Each user's lesson content is
+//! written in the browser with their own AI key and saved here after the server's checks (spec 09).
 pub mod band;
 pub mod detail;
 pub mod draft;
-pub mod generate;
 pub mod list;
-pub mod quiz;
 pub mod store;
 pub mod topics;
+pub mod validate;

@@ -5,7 +5,7 @@ use super::{
     san::{fen_of, pv_san, san_of},
     win::{classify, win_percent, Label},
 };
-use crate::engine::Eval;
+use crate::analysis::eval_type::Eval;
 
 /// How many plies of the engine's line are stored for each move.
 pub const PV_PLIES: usize = 6;

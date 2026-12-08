@@ -6,14 +6,14 @@ pub mod types;
 use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 pub use compute::compute;
 
-/// Job `compute_stats`: recomputes `profiles.all_games`. The weakness profile is left to W2.
-pub async fn compute_and_store(db: &PgPool, user_id: Uuid) -> Result<()> {
-    let games = input::load(db, user_id).await?;
+/// Recomputes `profiles.all_games` from the stored games. Runs at the end of a sync round.
+pub async fn compute_and_store(conn: &mut PgConnection, user_id: Uuid) -> Result<()> {
+    let games = input::load(conn, user_id).await?;
     let all_games = serde_json::to_value(compute(&games))?;
     sqlx::query(
         "insert into profiles (user_id, all_games, weakness, computed_at) \
@@ -22,7 +22,7 @@ pub async fn compute_and_store(db: &PgPool, user_id: Uuid) -> Result<()> {
     )
     .bind(user_id)
     .bind(all_games)
-    .execute(db)
+    .execute(&mut *conn)
     .await?;
     Ok(())
 }

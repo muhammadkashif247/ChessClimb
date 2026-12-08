@@ -1,12 +1,14 @@
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
+use serde::Serialize;
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{clock, pgn};
 use crate::chesscom::dto::{MonthGame, Side};
 
 /// One `games` row, built from a chess.com month entry.
+#[derive(Serialize)]
 pub struct NewGame {
     pub chesscom_uuid: String,
     pub url: String,
@@ -88,39 +90,28 @@ pub fn build(username: &str, g: &MonthGame) -> Result<NewGame> {
     })
 }
 
-/// Inserts a game; a game already stored for this user is left untouched.
-pub async fn insert(db: &PgPool, user_id: Uuid, g: &NewGame) -> Result<()> {
+/// Inserts a month's games in one statement. A game already stored for this user is left untouched.
+/// The games travel as one JSON array, so a big month needs no bind-parameter chunking.
+pub async fn insert_many(conn: &mut PgConnection, user_id: Uuid, games: &[NewGame]) -> Result<()> {
+    if games.is_empty() {
+        return Ok(());
+    }
     sqlx::query(
         "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, \
          color, my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, opening, pgn, \
          moves_uci, my_clocks, my_times, ply_count, analysis_status) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) \
+         select $1::uuid, g.* from jsonb_to_recordset($2::jsonb) as g(chesscom_uuid text, url text, \
+         time_class text, time_control text, rules text, rated bool, end_time timestamptz, color text, \
+         my_rating int, opp_rating int, opp_username text, result text, my_result_code text, \
+         opp_result_code text, opening text, pgn text, moves_uci text[], my_clocks real[], my_times real[], \
+         ply_count int, analysis_status text) \
          on conflict (user_id, chesscom_uuid) do nothing",
     )
     .bind(user_id)
-    .bind(&g.chesscom_uuid)
-    .bind(&g.url)
-    .bind(&g.time_class)
-    .bind(&g.time_control)
-    .bind(&g.rules)
-    .bind(g.rated)
-    .bind(g.end_time)
-    .bind(g.color)
-    .bind(g.my_rating)
-    .bind(g.opp_rating)
-    .bind(&g.opp_username)
-    .bind(g.result)
-    .bind(&g.my_result_code)
-    .bind(&g.opp_result_code)
-    .bind(&g.opening)
-    .bind(&g.pgn)
-    .bind(&g.moves_uci)
-    .bind(&g.my_clocks)
-    .bind(&g.my_times)
-    .bind(g.ply_count)
-    .bind(g.analysis_status)
-    .execute(db)
-    .await?;
+    .bind(serde_json::to_value(games)?)
+    .execute(&mut *conn)
+    .await
+    .context("could not store the month's games")?;
     Ok(())
 }
 

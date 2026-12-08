@@ -15,22 +15,35 @@ pub struct GameRow {
     pub moves_uci: Vec<String>,
     pub my_times: Vec<f32>,
     pub my_clocks: Vec<f32>,
+    pub analysis_status: String,
 }
 
-pub async fn load_game(db: &PgPool, game_id: Uuid) -> Result<Option<GameRow>> {
+/// The game, but only when it belongs to `user_id`, is standard chess, and is queued for analysis or
+/// already done (a repeat post is a no-op). Anything else reads as None.
+pub async fn load_game(db: &PgPool, user_id: Uuid, game_id: Uuid) -> Result<Option<GameRow>> {
     let game = sqlx::query_as::<_, GameRow>(
-        "select id, color, result, my_result_code, time_control, moves_uci, my_times, my_clocks \
-         from games where id = $1",
+        "select id, color, result, my_result_code, time_control, moves_uci, my_times, my_clocks, analysis_status \
+         from games where id = $1 and user_id = $2 and rules = 'chess' \
+         and analysis_status in ('none', 'queued', 'failed', 'done')",
     )
     .bind(game_id)
+    .bind(user_id)
     .fetch_optional(db)
     .await?;
     Ok(game)
 }
 
-/// Replaces the game's analysis rows and tags, and marks the game `done`, in one transaction.
-pub async fn save(db: &PgPool, game_id: Uuid, depth: u32, moves: &[MoveRow], tags: &[Tag]) -> Result<()> {
+/// Stores the game's analysis rows and tags and marks it `done`, in one transaction. The game row is
+/// locked first, so a game already `done` is left alone. Returns false in that case.
+pub async fn save(db: &PgPool, game_id: Uuid, moves: &[MoveRow], tags: &[Tag]) -> Result<bool> {
     let mut tx = db.begin().await?;
+    let status: Option<String> = sqlx::query_scalar("select analysis_status from games where id = $1 for update")
+        .bind(game_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if status.as_deref() == Some("done") {
+        return Ok(false);
+    }
     sqlx::query("delete from move_analysis where game_id = $1")
         .bind(game_id)
         .execute(&mut *tx)
@@ -73,19 +86,10 @@ pub async fn save(db: &PgPool, game_id: Uuid, depth: u32, moves: &[MoveRow], tag
             .execute(&mut *tx)
             .await?;
     }
-    sqlx::query("update games set analysis_status = 'done', analysis_depth = $2 where id = $1")
+    sqlx::query("update games set analysis_status = 'done', analysed_at = now() where id = $1")
         .bind(game_id)
-        .bind(depth as i32)
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    Ok(())
-}
-
-pub async fn mark_failed(db: &PgPool, game_id: Uuid) -> Result<()> {
-    sqlx::query("update games set analysis_status = 'failed' where id = $1")
-        .bind(game_id)
-        .execute(db)
-        .await?;
-    Ok(())
+    Ok(true)
 }

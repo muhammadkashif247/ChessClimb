@@ -15,7 +15,6 @@ use testcontainers_modules::postgres::Postgres;
 use tower::ServiceExt;
 
 pub mod chesscom;
-pub mod llm;
 
 /// A throwaway Postgres 16 container with migrations applied, plus the API router.
 /// The container is stopped when this value is dropped.
@@ -65,7 +64,7 @@ async fn try_start_postgres() -> Result<(ContainerAsync<Postgres>, String, PgPoo
 async fn connect_when_ready(url: &str) -> anyhow::Result<PgPool> {
     let deadline = Instant::now() + Duration::from_secs(15);
     loop {
-        match db::connect(url).await {
+        match db::connect(url, 5).await {
             Ok(pool) => return Ok(pool),
             Err(e) if Instant::now() >= deadline => return Err(e),
             Err(_) => tokio::time::sleep(Duration::from_millis(500)).await,
@@ -77,7 +76,7 @@ pub async fn env(chesscom_base_url: &str) -> TestEnv {
     env_with(chesscom_base_url, |_| {}).await
 }
 
-/// `env`, with a chance to change the config first (for example the LLM endpoints).
+/// `env`, with a chance to change the config first.
 pub async fn env_with(chesscom_base_url: &str, tweak: impl FnOnce(&mut Config)) -> TestEnv {
     let (pg, url, pool) = start_postgres().await;
     db::migrate(&pool).await.expect("apply migrations");
@@ -85,22 +84,11 @@ pub async fn env_with(chesscom_base_url: &str, tweak: impl FnOnce(&mut Config)) 
         app_env: "test".into(),
         bind_addr: "127.0.0.1:0".into(),
         database_url: url,
+        db_max_connections: 5,
         chesscom_base_url: chesscom_base_url.into(),
         chesscom_user_agent: "ChessClimb-tests".into(),
-        stockfish_path: "stockfish".into(),
-        engine_pool_size: 1,
-        analysis_depth: 6,
-        background_depth: 6,
         auth_dev_bypass: false,
         sync_interval_hours: 6,
-        llm_base_url_groq: "http://127.0.0.1:9/v1".into(),
-        llm_base_url_openrouter: "http://127.0.0.1:9/v1".into(),
-        groq_api_key: String::new(),
-        openrouter_api_key: String::new(),
-        groq_models: Vec::new(),
-        openrouter_models: Vec::new(),
-        llm_daily_budget: 800,
-        coach_daily_limit: 30,
     };
     tweak(&mut cfg);
     let state = AppState::new(pool.clone(), cfg);

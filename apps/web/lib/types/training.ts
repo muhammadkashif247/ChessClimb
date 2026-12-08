@@ -1,4 +1,4 @@
-// Ladder, goals, daily plan, puzzles, drill, scenarios and openings (spec 05).
+// Ladder, goals, daily plan, puzzles, drill and openings (spec 05).
 
 // ---- Ladder, goals, plan ----
 export type LadderResponse = {
@@ -68,48 +68,14 @@ export type DrillNextResponse = {
   options: { id: string; text: string }[];
 };
 
-export type DrillAnswerRequest = { option_id: string; move_uci: string };
+// move_ok is computed by the browser engine (200k nodes, win% drop < 10); the server checks move_uci is legal.
+export type DrillAnswerRequest = { option_id: string; move_uci: string; move_ok: boolean };
 export type DrillAnswerResponse = {
   threat_correct: boolean;
   move_ok: boolean;
   correct_option_id: string;
   best_san: string;
   passed: boolean;
-};
-
-// ---- Scenarios ----
-export type ScenarioItem = {
-  id: string;
-  game_id: string;
-  opp_username: string;
-  move_number: number;
-  objective: string;
-  start_cp: number;
-  best_status: 'none' | 'passed' | 'failed';
-};
-
-export type ScenariosResponse = {
-  groups: { theme: string; title: string; items: ScenarioItem[] }[];
-};
-
-export type ScenarioRunResponse = {
-  run_id: string;
-  fen: string;
-  orientation: 'white' | 'black';
-  objective: string;
-  moves_left: number;
-  engine_skill: number;
-};
-
-export type ScenarioMoveRequest = { uci: string };
-export type ScenarioMoveResponse = {
-  fen: string;
-  engine_uci?: string;
-  engine_san?: string;
-  moves_left: number;
-  status: 'active' | 'passed' | 'failed';
-  final_cp?: number;
-  debrief?: { verdict: string; key_moment: string; tip: string };
 };
 
 // ---- Openings ----

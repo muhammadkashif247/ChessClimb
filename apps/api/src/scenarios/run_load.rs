@@ -1,13 +1,10 @@
-//! Loading a scenario run and replaying its position (spec 05).
+//! Loading a scenario run (spec 05).
 use axum::http::StatusCode;
-use shakmaty::{Chess, Color, Position};
+use shakmaty::Color;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{
-    analysis::san::{from_fen, parse_move},
-    error::AppError,
-};
+use crate::error::AppError;
 
 /// A run with its scenario's theme, objective and start score.
 #[derive(sqlx::FromRow)]
@@ -50,14 +47,4 @@ pub fn user_color(fen: &str) -> Color {
     } else {
         Color::White
     }
-}
-
-/// The run's position: the stored fen with the moves played so far.
-pub fn position(fen: &str, moves: &[String]) -> Result<Chess, AppError> {
-    let mut pos = from_fen(fen)?;
-    for uci in moves {
-        let mv = parse_move(&pos, uci)?;
-        pos.play_unchecked(mv);
-    }
-    Ok(pos)
 }

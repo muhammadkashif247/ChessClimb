@@ -1,39 +1,10 @@
-use anyhow::Result;
+//! Terminal positions: the server scores these itself, so a posted eval cannot fake them.
 use shakmaty::{Chess, Position};
-use sqlx::PgPool;
 
-use super::san::fen_of;
-use crate::engine::{eval_cached, eval_leased, Eval, EnginePool, Lease};
+use super::eval_type::Eval;
 
-/// Evaluates every position of a game in order on one lease. Checkmate and stalemate are scored
-/// without the engine.
-pub async fn evaluate(db: &PgPool, lease: &mut Lease, positions: &[Chess], depth: u32) -> Result<Vec<Eval>> {
-    let mut evals = Vec::with_capacity(positions.len());
-    for pos in positions {
-        let eval = match terminal(pos) {
-            Some(end) => end,
-            None => eval_cached(db, lease, &fen_of(pos), depth).await?,
-        };
-        evals.push(eval);
-    }
-    Ok(evals)
-}
-
-/// `evaluate` for analysis: each engine search takes its own lease, so interactive requests can take a
-/// process between positions. Cache hits and terminal positions take none.
-pub async fn evaluate_pooled(db: &PgPool, pool: &EnginePool, positions: &[Chess], depth: u32) -> Result<Vec<Eval>> {
-    let mut evals = Vec::with_capacity(positions.len());
-    for pos in positions {
-        let eval = match terminal(pos) {
-            Some(end) => end,
-            None => eval_leased(db, pool, &fen_of(pos), depth).await?,
-        };
-        evals.push(eval);
-    }
-    Ok(evals)
-}
-
-fn terminal(pos: &Chess) -> Option<Eval> {
+/// Checkmate or stalemate, from the side to move's view. None for any other position.
+pub fn terminal(pos: &Chess) -> Option<Eval> {
     let (cp, mate) = if pos.is_checkmate() {
         (None, Some(0))
     } else if pos.is_stalemate() {

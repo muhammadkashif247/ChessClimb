@@ -39,13 +39,7 @@ pub struct MoveFacts {
 }
 
 impl MoveFacts {
-    /// The moves the text may mention: played, best and the engine line.
-    pub fn allowed(&self) -> Vec<String> {
-        let mut out = vec![self.played_san.clone(), self.best_san.clone()];
-        out.extend(self.pv_san.iter().cloned());
-        out
-    }
-
+    /// Contract `ExplainFacts`.
     pub fn to_json(&self) -> Value {
         json!({
             "fen": self.fen,
@@ -64,7 +58,7 @@ impl MoveFacts {
     }
 }
 
-/// The facts for `ply` of the user's game. `None` when the game is not the user's or the ply is not
+/// `GET /v1/games/{id}/facts/{ply}`: the facts for `ply` of the user's game. `None` when the game is not the user's or the ply is not
 /// an analysed move of theirs.
 pub async fn load(db: &PgPool, user_id: Uuid, game_id: Uuid, ply: i32) -> Result<Option<MoveFacts>> {
     let row = sqlx::query_as::<_, MoveRow>(

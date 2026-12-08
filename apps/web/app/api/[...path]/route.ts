@@ -29,4 +29,4 @@ async function forward(req: NextRequest, ctx: Ctx): Promise<Response> {
   return relay(upstream);
 }
 
-export { forward as GET, forward as POST, forward as DELETE };
+export { forward as GET, forward as POST, forward as PUT, forward as DELETE };

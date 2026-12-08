@@ -1,4 +1,4 @@
-use crate::engine::Eval;
+use crate::analysis::eval_type::Eval;
 
 /// Move quality, from the size of the win-chance drop (spec 02).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

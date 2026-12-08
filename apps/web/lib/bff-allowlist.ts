@@ -6,17 +6,19 @@
 const ID = '[\\w-]+';
 const COLON_ID = '(?:[\\w:-]|%3A)+';
 
-type Rule = { method: 'GET' | 'POST' | 'DELETE'; path: RegExp };
+type Rule = { method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: RegExp };
 
 const RULES: Rule[] = [
   { method: 'GET', path: /^\/me$/ },
   { method: 'DELETE', path: /^\/me$/ },
-  { method: 'POST', path: /^\/sync$/ },
+  { method: 'POST', path: /^\/sync\/step$/ },
   { method: 'GET', path: /^\/sync\/status$/ },
+  { method: 'GET', path: /^\/analysis\/queue$/ },
+  { method: 'POST', path: new RegExp(`^/analysis/${ID}$`) },
   { method: 'GET', path: /^\/insights$/ },
   { method: 'GET', path: /^\/games$/ },
   { method: 'GET', path: new RegExp(`^/games/${ID}$`) },
-  { method: 'POST', path: new RegExp(`^/games/${ID}/explain/\\d+$`) },
+  { method: 'GET', path: new RegExp(`^/games/${ID}/facts/\\d+$`) },
   { method: 'GET', path: /^\/ladder$/ },
   { method: 'GET', path: /^\/goals$/ },
   { method: 'GET', path: /^\/plan\/today$/ },
@@ -28,17 +30,22 @@ const RULES: Rule[] = [
   { method: 'POST', path: new RegExp(`^/drill/${COLON_ID}/answer$`) },
   { method: 'GET', path: /^\/scenarios$/ },
   { method: 'POST', path: new RegExp(`^/scenarios/${ID}/runs$`) },
-  { method: 'POST', path: new RegExp(`^/scenario-runs/${ID}/move$`) },
+  { method: 'POST', path: new RegExp(`^/scenario-runs/${ID}/finish$`) },
   { method: 'GET', path: /^\/openings\/repertoire$/ },
   { method: 'GET', path: /^\/openings\/drill$/ },
   { method: 'POST', path: new RegExp(`^/openings/drill/${COLON_ID}$`) },
   { method: 'GET', path: /^\/openings\/deviations$/ },
   { method: 'GET', path: /^\/lessons$/ },
   { method: 'GET', path: new RegExp(`^/lessons/${ID}$`) },
+  { method: 'PUT', path: new RegExp(`^/lessons/${ID}$`) },
   { method: 'POST', path: new RegExp(`^/lessons/${ID}/complete$`) },
-  { method: 'GET', path: /^\/coach\/messages$/ },
-  { method: 'POST', path: /^\/coach\/messages$/ },
+  { method: 'GET', path: /^\/coach\/context$/ },
 ];
+
+// Every method any rule uses. The route module must export a handler for each (see route.test.ts).
+export function allowedMethods(): string[] {
+  return [...new Set(RULES.map((r) => r.method))];
+}
 
 export function isAllowedPath(method: string, pathname: string): boolean {
   const m = method.toUpperCase();

@@ -16,6 +16,8 @@ use crate::{
 pub struct AnswerBody {
     pub option_id: String,
     pub move_uci: String,
+    /// The browser engine's verdict on `move_uci` (win chance drop under 10).
+    pub move_ok: bool,
 }
 
 /// `GET /v1/drill/next`: 404 `none` when the user has no drill positions.
@@ -33,6 +35,6 @@ pub async fn answer(
     Path(id): Path<String>,
     Json(body): Json<AnswerBody>,
 ) -> Result<Json<Answer>, AppError> {
-    let result = drill::answer(&state, auth.id, &id, &body.option_id, &body.move_uci).await?;
+    let result = drill::answer(&state.db, auth.id, &id, &body.option_id, &body.move_uci, body.move_ok).await?;
     Ok(Json(result))
 }

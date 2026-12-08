@@ -9,7 +9,6 @@ use super::codes::{hash_token, session_token, verification_code};
 use crate::{
     chesscom::dto::Profile,
     error::AppError,
-    jobs,
     state::AppState,
     user::{self, User},
 };
@@ -107,7 +106,7 @@ pub async fn verify(state: &AppState, verification_id: Uuid) -> Result<VerifyRes
         return Err(code_not_found());
     }
 
-    let (user_id, is_new) = upsert_user(db, &profile).await?;
+    let user_id = upsert_user(db, &profile).await?;
     let token = session_token();
     sqlx::query(
         "insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + interval '30 days')",
@@ -116,9 +115,6 @@ pub async fn verify(state: &AppState, verification_id: Uuid) -> Result<VerifyRes
     .bind(user_id)
     .execute(db)
     .await?;
-    if is_new {
-        jobs::enqueue(db, "sync_full", user_id).await?;
-    }
     let user = user::load(db, user_id)
         .await?
         .ok_or_else(|| anyhow!("user {user_id} vanished during sign-in"))?;
@@ -142,20 +138,20 @@ fn location_has_code(profile: &Profile, code: &str) -> bool {
     profile.location.as_deref().is_some_and(|loc| loc.contains(code))
 }
 
-/// Keyed by chess.com player id, so a renamed account keeps its data. Returns (id, newly created).
-async fn upsert_user(db: &PgPool, profile: &Profile) -> Result<(Uuid, bool), AppError> {
-    let row: (Uuid, bool) = sqlx::query_as(
+/// Keyed by chess.com player id, so a renamed account keeps its data. The sync starts from the web app.
+async fn upsert_user(db: &PgPool, profile: &Profile) -> Result<Uuid, AppError> {
+    let id: Uuid = sqlx::query_scalar(
         "insert into users (chesscom_player_id, username, avatar_url) values ($1, $2, $3) \
          on conflict (chesscom_player_id) do update set username = excluded.username, \
            avatar_url = excluded.avatar_url \
-         returning id, (xmax = 0)",
+         returning id",
     )
     .bind(profile.player_id)
     .bind(profile.username.to_ascii_lowercase())
     .bind(&profile.avatar)
     .fetch_one(db)
     .await?;
-    Ok(row)
+    Ok(id)
 }
 
 pub async fn logout(db: &PgPool, token_hash: &[u8]) -> Result<(), AppError> {

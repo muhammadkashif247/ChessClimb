@@ -1,24 +1,21 @@
 //! Safety-check drill (spec 05). Positions come from the user's `hung_piece` and `opening_error` moves.
-//! Step 1 asks what the opponent's last move threatens. Step 2 scores the user's move with the engine
-//! (depth 10, cached): it passes when the win chance drops by less than 10 points.
+//! Step 1 asks what the opponent's last move threatens. Step 2 is the user's move: the browser engine
+//! judges it (`move_ok`, spec 09) and the server checks the move is legal and keeps the score.
 use std::collections::{HashMap, HashSet};
 
 use axum::http::StatusCode;
 use serde::Serialize;
-use shakmaty::{Color, Position};
+use shakmaty::Color;
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{drill_options::{self, DrillOption}, srs};
 use crate::{
-    analysis::{evals, san::{from_fen, parse_move, san_of}, win::win_percent},
+    analysis::san::{from_fen, parse_move},
     error::AppError,
-    state::AppState,
 };
 
 const QUESTION: &str = "What does your opponent's last move threaten?";
-const DRILL_DEPTH: u32 = 10;
-const MAX_DROP: f64 = 10.0;
 const CANDIDATE_LIMIT: i64 = 200;
 
 /// Contract `GET /drill/next`.
@@ -118,50 +115,45 @@ async fn candidates(db: &PgPool, user_id: Uuid) -> Result<Vec<Spot>, AppError> {
     Ok(rows.into_iter().filter(|s| seen.insert((s.game_id, s.ply))).collect())
 }
 
-/// Judges both steps of an answer and records the result in the SRS queue.
+/// Judges both steps of an answer and records the result in the SRS queue. `move_ok` is the browser
+/// engine's verdict on the move (win chance drop under 10); the server only checks the move is legal.
 pub async fn answer(
-    state: &AppState,
+    db: &PgPool,
     user_id: Uuid,
     drill_id: &str,
     option_id: &str,
     uci: &str,
+    move_ok: bool,
 ) -> Result<Answer, AppError> {
     let not_found = || AppError::api(StatusCode::NOT_FOUND, "not_found", "Drill not found.");
     let (game_id, ply) = parse_id(drill_id).ok_or_else(not_found)?;
-    let spot: (String, String) = sqlx::query_as(
-        "select m.fen_before, g.color from move_analysis m join games g on g.id = m.game_id \
+    let spot: (String, String, String) = sqlx::query_as(
+        "select m.fen_before, g.color, m.best_san from move_analysis m join games g on g.id = m.game_id \
          where g.user_id = $1 and m.game_id = $2 and m.ply = $3 and exists (select 1 from game_tags t \
            where t.game_id = m.game_id and t.ply = m.ply and t.tag in ('hung_piece', 'opening_error'))",
     )
     .bind(user_id)
     .bind(game_id)
     .bind(ply)
-    .fetch_optional(&state.db)
+    .fetch_optional(db)
     .await?
     .ok_or_else(not_found)?;
     let pos = from_fen(&spot.0)?;
     let color = user_color(&spot.1);
     let correct = drill_options::build(&pos, color).correct;
-    let mv = parse_move(&pos, uci)
+    parse_move(&pos, uci)
         .map_err(|_| AppError::api(StatusCode::BAD_REQUEST, "illegal_move", "That move is not legal here."))?;
-    let mut after = pos.clone();
-    after.play_unchecked(mv);
-
-    let mut lease = state.engine_pool.lease_interactive().await?;
-    let evals = evals::evaluate(&state.db, &mut lease, &[pos.clone(), after], DRILL_DEPTH).await?;
-    let drop = win_percent(&evals[0]) - (100.0 - win_percent(&evals[1]));
-    let move_ok = drop < MAX_DROP;
     let threat_correct = option_id == correct;
     let passed = threat_correct && move_ok;
 
-    let mut tx = state.db.begin().await?;
+    let mut tx = db.begin().await?;
     srs::record(&mut tx, user_id, "drill", drill_id, passed).await?;
     tx.commit().await?;
     Ok(Answer {
         threat_correct,
         move_ok,
         correct_option_id: correct,
-        best_san: san_of(&pos, &evals[0].best_uci)?,
+        best_san: spot.2,
         passed,
     })
 }

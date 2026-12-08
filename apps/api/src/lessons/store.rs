@@ -1,15 +1,16 @@
-//! Lesson rows (`lessons`) and the user's progress (`lesson_progress`).
+//! Per-user lesson content (`lessons`) and the user's progress (`lesson_progress`).
 use std::collections::HashSet;
 
 use anyhow::{Context, Result};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{draft::LessonDraft, topics::Topic};
+use super::draft::LessonDraft;
 
-/// The stored lesson for `id`, if it has been generated.
-pub async fn content(db: &PgPool, id: &str) -> Result<Option<LessonDraft>> {
-    let raw: Option<serde_json::Value> = sqlx::query_scalar("select content from lessons where id = $1")
+/// The user's stored lesson content for topic `id`, if they have one.
+pub async fn content(db: &PgPool, user_id: Uuid, id: &str) -> Result<Option<LessonDraft>> {
+    let raw: Option<serde_json::Value> = sqlx::query_scalar("select content from lessons where user_id = $1 and id = $2")
+        .bind(user_id)
         .bind(id)
         .fetch_optional(db)
         .await?;
@@ -17,15 +18,24 @@ pub async fn content(db: &PgPool, id: &str) -> Result<Option<LessonDraft>> {
         .transpose()
 }
 
-/// Stores a generated lesson. A lesson already stored is left alone.
-pub async fn save(db: &PgPool, topic: &Topic, draft: &LessonDraft, model: &str) -> Result<()> {
+/// The ids of the topics the user has content for.
+pub async fn generated(db: &PgPool, user_id: Uuid) -> Result<HashSet<String>> {
+    let ids: Vec<String> = sqlx::query_scalar("select id from lessons where user_id = $1")
+        .bind(user_id)
+        .fetch_all(db)
+        .await?;
+    Ok(ids.into_iter().collect())
+}
+
+/// Saves the user's content for topic `id`, replacing any earlier version.
+pub async fn upsert(db: &PgPool, user_id: Uuid, id: &str, draft: &LessonDraft, model: &str) -> Result<()> {
     sqlx::query(
-        "insert into lessons (id, band, topic, content, model) values ($1, $2, $3, $4, $5) \
-         on conflict (id) do nothing",
+        "insert into lessons (user_id, id, content, model) values ($1, $2, $3, $4) \
+         on conflict (user_id, id) do update set content = excluded.content, model = excluded.model, \
+           created_at = now()",
     )
-    .bind(&topic.id)
-    .bind(&topic.band)
-    .bind(&topic.title)
+    .bind(user_id)
+    .bind(id)
     .bind(serde_json::to_value(draft)?)
     .bind(model)
     .execute(db)

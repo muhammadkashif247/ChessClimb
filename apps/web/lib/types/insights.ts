@@ -99,6 +99,7 @@ export type GameDetail = GameSummary & {
   analysis: MoveAnalysis[];
 };
 
+// Shape of the AI explanation text (spec 03). Not an API response: the browser keeps it.
 export type Explanation = {
   summary: string;
   what_went_wrong: string;
@@ -106,4 +107,18 @@ export type Explanation = {
   habit_tip: string;
 };
 
-export type ExplainResponse = { explanation: Explanation; source: 'ai' | 'template' };
+// GET /games/{id}/facts/{ply}: Stockfish facts only. The browser builds the explanation (spec 03/09).
+export type ExplainFacts = {
+  fen: string;
+  board_ascii: string;
+  side: 'white' | 'black';
+  move_number: number;
+  played_san: string;
+  best_san: string;
+  pv_san: string[];
+  eval_before: string;
+  eval_after: string;
+  label: MoveAnalysis['label'];
+  tags: string[];
+  player_band: string;
+};

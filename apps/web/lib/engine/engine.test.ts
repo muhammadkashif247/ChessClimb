@@ -1,0 +1,191 @@
+import { describe, expect, it, vi } from 'vitest';
+import { Engine, scaleNodes, terminalEval, type EngineTransport } from './engine';
+
+const STALEMATE = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1';
+const CHECKMATE = '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1';
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+type Mode = 'ok' | 'silent' | 'fail-load';
+
+// Fake stockfish: answers each command asynchronously, like a worker. `position fen X` then `go` yields
+// bestmove `best-X`, so results show which position a search ran on. 'silent' never answers a search;
+// 'fail-load' reports a worker error on the first command instead of answering.
+class FakeTransport implements EngineTransport {
+  sent: string[] = [];
+  terminated = false;
+  private readonly mode: Mode;
+  private handler: ((line: string) => void) | null = null;
+  private errorHandler: ((message: string) => void) | null = null;
+  private fen = '';
+
+  constructor(mode: Mode = 'ok') {
+    this.mode = mode;
+  }
+
+  send(line: string): void {
+    this.sent.push(line);
+    if (this.terminated) return;
+    if (this.mode === 'fail-load') {
+      Promise.resolve().then(() => this.errorHandler?.('Script error. (/engine/fake.js)'));
+      return;
+    }
+    const out: string[] = [];
+    if (line === 'uci') out.push('uciok');
+    if (line === 'isready') out.push('readyok');
+    if (line.startsWith('position fen ')) this.fen = line.slice('position fen '.length);
+    if (line.startsWith('go ') && this.mode === 'ok') out.push('info depth 9 score cp 42 pv e2e4', `bestmove best-${this.fen}`);
+    Promise.resolve().then(() => out.forEach((l) => this.handler?.(l)));
+  }
+
+  onLine(handler: (line: string) => void): void {
+    this.handler = handler;
+  }
+
+  onError(handler: (message: string) => void): void {
+    this.errorHandler = handler;
+  }
+
+  terminate(): void {
+    this.terminated = true;
+  }
+
+  // Commands that start a search or set skill, without the init handshake.
+  work(): string[] {
+    return this.sent.filter((l) => !['uci', 'isready', 'ucinewgame'].includes(l));
+  }
+}
+
+// A factory that hands out one transport per call, so tests can inspect each worker.
+function factory(...modes: Mode[]): { make: () => FakeTransport; made: FakeTransport[] } {
+  const made: FakeTransport[] = [];
+  return {
+    made,
+    make: () => {
+      const t = new FakeTransport(modes[made.length] ?? 'ok');
+      made.push(t);
+      return t;
+    },
+  };
+}
+
+describe('scaleNodes', () => {
+  it('scales by the configured factor', () => {
+    expect(scaleNodes(200_000, '0.05')).toBe(10_000);
+    expect(scaleNodes(150_000, '0.05')).toBe(7_500);
+  });
+
+  it('defaults to 1 and never goes below 1000 nodes', () => {
+    expect(scaleNodes(5_000, undefined)).toBe(5_000);
+    expect(scaleNodes(5_000, 'abc')).toBe(5_000);
+    expect(scaleNodes(10_000, '0.01')).toBe(1_000);
+  });
+});
+
+describe('terminalEval', () => {
+  it('returns null for a position with moves', () => {
+    expect(terminalEval(START)).toBeNull();
+  });
+
+  it('scores stalemate as cp 0 and checkmate as mate 0', () => {
+    expect(terminalEval(STALEMATE)).toEqual({ best_uci: '', cp: 0, mate: null, pv_uci: [] });
+    expect(terminalEval(CHECKMATE)).toEqual({ best_uci: '', cp: null, mate: 0, pv_uci: [] });
+  });
+});
+
+describe('Engine', () => {
+  it('runs jobs one at a time, in call order', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    const [a, b] = await Promise.all([
+      engine.evaluate('fen-a', { nodes: 2000 }),
+      engine.evaluate('fen-b', { nodes: 2000 }),
+    ]);
+    expect(a.best_uci).toBe('best-fen-a');
+    expect(b.best_uci).toBe('best-fen-b');
+    expect(fake.work()).toEqual(['position fen fen-a', 'go nodes 2000', 'position fen fen-b', 'go nodes 2000']);
+  });
+
+  it('sends ucinewgame once, on init', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    await engine.evaluate('fen-a', { nodes: 2000 });
+    await engine.evaluate('fen-b', { nodes: 2000 });
+    expect(fake.sent.filter((l) => l === 'ucinewgame')).toHaveLength(1);
+    expect(fake.sent.slice(0, 3)).toEqual(['uci', 'ucinewgame', 'isready']);
+  });
+
+  it('play lowers Skill Level and the next evaluate restores 20 first', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    const move = await engine.play('fen-p', { skill: 5, movetime: 300 });
+    expect(move).toEqual({ uci: 'best-fen-p' });
+    await engine.evaluate('fen-e', { nodes: 200_000 });
+    await engine.evaluate('fen-f', { nodes: 200_000 });
+    expect(fake.work()).toEqual([
+      'setoption name Skill Level value 5',
+      'position fen fen-p',
+      'go movetime 300',
+      'setoption name Skill Level value 20',
+      'position fen fen-e',
+      'go nodes 200000',
+      'position fen fen-f',
+      'go nodes 200000',
+    ]);
+  });
+
+  it('applies the node scale to evaluate', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '0.05');
+    await engine.evaluate('fen-s', { nodes: 150_000 });
+    expect(fake.work()).toEqual(['position fen fen-s', 'go nodes 7500']);
+  });
+
+  it('after a timeout, terminates the worker, rejects only that job and recovers on a fresh worker', async () => {
+    vi.useFakeTimers();
+    try {
+      const f = factory('silent');
+      const engine = new Engine(f.make, '1');
+      const stuck = engine.evaluate('fen-a', { nodes: 2000 });
+      const failed = expect(stuck).rejects.toThrow('engine timed out');
+      await vi.advanceTimersByTimeAsync(120_000);
+      await failed;
+
+      expect(f.made[0].terminated).toBe(true);
+      const ok = await engine.evaluate('fen-b', { nodes: 2000 });
+      expect(ok.best_uci).toBe('best-fen-b');
+      expect(f.made).toHaveLength(2);
+      expect(f.made[1].sent.slice(0, 3)).toEqual(['uci', 'ucinewgame', 'isready']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a worker that fails to load rejects init with a clear message, then a fresh worker recovers', async () => {
+    const f = factory('fail-load', 'ok');
+    const engine = new Engine(f.make, '1');
+    await expect(engine.evaluate('fen-a', { nodes: 2000 })).rejects.toThrow(
+      'engine failed to load: Script error. (/engine/fake.js)',
+    );
+    expect(f.made[0].terminated).toBe(true);
+    const ok = await engine.evaluate('fen-b', { nodes: 2000 });
+    expect(ok.best_uci).toBe('best-fen-b');
+  });
+
+  it('answers terminal positions without any engine work', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    await expect(engine.evaluate(STALEMATE, { nodes: 2000 })).resolves.toEqual({
+      best_uci: '',
+      cp: 0,
+      mate: null,
+      pv_uci: [],
+    });
+    await expect(engine.evaluate(CHECKMATE, { nodes: 2000 })).resolves.toEqual({
+      best_uci: '',
+      cp: null,
+      mate: 0,
+      pv_uci: [],
+    });
+    expect(fake.sent).toEqual([]);
+  });
+});

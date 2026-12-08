@@ -334,23 +334,17 @@ async fn ladder_advances_across_several_rungs_and_missing_rating_is_not_ready() 
 }
 
 #[tokio::test]
-async fn no_profile_gets_no_goals_from_the_scheduler_but_a_profile_does() {
+async fn a_profile_gets_this_weeks_goals_on_refresh() {
     let e = env(UNREACHABLE).await;
-    let (no_profile, with_profile) = (user(&e.pool, 5, Some(488)).await, user(&e.pool, 6, Some(488)).await);
+    let with_profile = user(&e.pool, 5, Some(488)).await;
     set_weakness(&e.pool, with_profile, &["piece_safety"]).await;
-    refresh::enqueue_missing(&e.pool).await.unwrap();
-    let queued = |uid: Uuid| {
-        let pool = e.pool.clone();
-        async move {
-            sqlx::query_scalar::<_, i64>("select count(*) from jobs where user_id = $1 and kind = 'refresh_goals'")
-                .bind(uid)
-                .fetch_one(&pool)
-                .await
-                .unwrap()
-        }
-    };
-    assert_eq!(queued(no_profile).await, 0);
-    assert_eq!(queued(with_profile).await, 1);
+    refresh::run(&e.pool, with_profile).await.unwrap();
+    let goals: i64 = sqlx::query_scalar("select count(*) from goals where user_id = $1")
+        .bind(with_profile)
+        .fetch_one(&e.pool)
+        .await
+        .unwrap();
+    assert!(goals > 0, "a profile gets goals");
 }
 
 #[tokio::test]

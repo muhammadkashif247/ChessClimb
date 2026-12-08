@@ -21,8 +21,10 @@ async fn build_training_makes_own_puzzles_and_scenarios_once() {
     let resigned = seed::game(&t.pool, user, "white", "loss", "resigned", &["e2e4", "e7e5"], 5).await;
     seed::tag(&t.pool, resigned, "early_resign", -1).await;
 
-    training::run(&t.state, user).await.expect("build_training");
-    training::run(&t.state, user).await.expect("a second build changes nothing");
+    training::run(&t.pool, user).await.expect("build_training");
+    training::run(&t.pool, user).await.expect("a second build changes nothing");
+    api::scenarios::extract::run(&t.pool, user).await.expect("extract scenarios");
+    api::scenarios::extract::run(&t.pool, user).await.expect("a second extract changes nothing");
 
     let own: Vec<(String, i32)> =
         sqlx::query_as("select id, rating from puzzles where user_id = $1 order by id")
@@ -135,10 +137,6 @@ async fn selection_attempts_and_due_items() {
 
 #[tokio::test]
 async fn drill_offers_the_threat_question_and_judges_both_steps() {
-    if !seed::engine_available().await {
-        eprintln!("skipping drill engine test: no stockfish on PATH");
-        return;
-    }
     let t = env("http://unused.invalid").await;
     let user = seed::user(&t.pool, 710_004, Some(1000)).await;
     let token = seed::sign_in(&t.pool, user, "drill-token").await;
@@ -163,7 +161,7 @@ async fn drill_offers_the_threat_question_and_judges_both_steps() {
         "POST",
         &answer,
         Some(&token),
-        Some(json!({"option_id": "c3", "move_uci": "a1a8"})),
+        Some(json!({"option_id": "c3", "move_uci": "a1a8", "move_ok": false})),
     )
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
@@ -174,13 +172,15 @@ async fn drill_offers_the_threat_question_and_judges_both_steps() {
         "POST",
         &answer,
         Some(&token),
-        Some(json!({"option_id": "c3", "move_uci": "c3e4"})),
+        Some(json!({"option_id": "c3", "move_uci": "c3e4", "move_ok": true})),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["threat_correct"], true);
+    assert_eq!(body["move_ok"], true);
+    assert_eq!(body["passed"], true, "both steps right");
     assert_eq!(body["correct_option_id"], "c3");
-    assert!(!body["best_san"].as_str().unwrap().is_empty());
+    assert_eq!(body["best_san"], "Ne4", "the best SAN is the stored analysis");
     let queued: i64 = sqlx::query_scalar("select count(*) from srs_items where user_id = $1 and kind = 'drill'")
         .bind(user)
         .fetch_one(&t.pool)
@@ -287,7 +287,7 @@ async fn drill_answers_only_for_the_owners_tagged_moves() {
     let game = seed::game(&t.pool, user, "white", "loss", "checkmated", &["e2e4", "e7e5"], 2).await;
     let mate = seed::Ply { ply: 2, fen: MATE_FEN, best: "d1d8", pv: &["Rd8#"], label: "blunder", before: 60.0, after: 5.0 };
     seed::analysis(&t.pool, game, mate).await;
-    let body = json!({"option_id": "x", "move_uci": "d1d8"});
+    let body = json!({"option_id": "x", "move_uci": "d1d8", "move_ok": true});
     let uri = format!("/v1/drill/{game}:2/answer");
 
     // Analysed but not a drill candidate (no hung_piece or opening_error tag): not found.

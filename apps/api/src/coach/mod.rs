@@ -1,14 +1,7 @@
-//! Coach: blunder explanations, scenario debriefs and chat. Stockfish facts go in, validated words come out (spec 03).
+//! Coach data. The server supplies the facts (stored analysis, the player context) and the browser
+//! writes the words with the user's own AI key (spec 09). No model runs here.
 pub mod board;
-pub mod chat;
-mod chat_context;
-mod chat_position;
-pub mod debrief;
-pub mod explain;
+pub mod context;
 pub mod facts;
 pub mod format;
-pub mod grounded;
 pub mod profile;
-pub mod validate;
-
-pub use debrief::{scenario_debrief, Debrief, DebriefFacts};

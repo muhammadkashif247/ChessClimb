@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use shakmaty::{Chess, Color, Position};
 
 use super::{moves::{user_view, MoveRow}, san::parse_move, win::Label};
-use crate::engine::Eval;
+use crate::analysis::eval_type::Eval;
 
 /// One `game_tags` row.
 #[derive(Debug, Clone, PartialEq)]

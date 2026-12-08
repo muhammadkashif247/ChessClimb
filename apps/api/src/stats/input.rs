@@ -1,6 +1,6 @@
 use anyhow::Result;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// The `games` columns the all-games stats need, oldest first.
@@ -17,13 +17,13 @@ pub struct StatGame {
     pub my_clocks: Vec<f32>,
 }
 
-pub async fn load(db: &PgPool, user_id: Uuid) -> Result<Vec<StatGame>> {
+pub async fn load(conn: &mut PgConnection, user_id: Uuid) -> Result<Vec<StatGame>> {
     let games = sqlx::query_as::<_, StatGame>(
         "select time_class, color, result, my_result_code, my_rating, opening, ply_count, end_time, my_clocks \
          from games where user_id = $1 and rules = 'chess' order by end_time, id",
     )
     .bind(user_id)
-    .fetch_all(db)
+    .fetch_all(&mut *conn)
     .await?;
     Ok(games)
 }

@@ -1,220 +1,298 @@
-//! End-to-end analysis: the e2e fixture player is synced through the real sync code (chess.com served
-//! by wiremock), analysed at depth 6 by the local Stockfish, then checked through the HTTP API.
-//! Needs Docker (Postgres) and a `stockfish` binary; skips with a message when Stockfish is missing.
+//! Browser-engine analysis over HTTP: the queue, the checks on posted evals, idempotency, ownership and
+//! the inline refresh at the deep milestones. Needs Docker (Postgres); no engine runs on the server.
 mod common;
+#[path = "training/seed.rs"]
+mod seed;
 
-use api::{auth::codes::hash_token, jobs, sync};
 use axum::http::StatusCode;
 use common::{call, env, TestEnv};
 use serde_json::{json, Value};
-use sqlx::PgPool;
 use uuid::Uuid;
-use wiremock::{
-    matchers::{method, path},
-    Mock, MockServer, ResponseTemplate,
-};
 
-const USER: &str = "e2e_player";
-const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../e2e/fixtures/chesscom/e2e_player");
-const LABELS: [&str; 5] = ["best", "good", "inaccuracy", "mistake", "blunder"];
-const TAGS: [&str; 9] = [
-    "hung_piece",
-    "missed_mate",
-    "missed_tactic",
-    "opening_error",
-    "fast_blunder",
-    "early_resign",
-    "failed_conversion",
-    "unused_clock_loss",
-    "early_loss",
-];
+/// The two-ply game every test analyses: 1. e4 e5. White is the user, so one row (ply 0) is stored.
+const MOVES: [&str; 2] = ["e2e4", "e7e5"];
 
-fn fixture(relative: &str) -> String {
-    std::fs::read_to_string(format!("{FIXTURES}/{relative}")).expect("fixture file")
+/// A chess game of `user` waiting for analysis, ended `hours_ago` hours back.
+async fn pending_game(t: &TestEnv, user: Uuid, hours_ago: i64) -> Uuid {
+    sqlx::query_scalar(
+        "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, color, \
+         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, pgn, moves_uci, ply_count, \
+         analysis_status) values ($1, $2, $3, 'rapid', '600', 'chess', true, now() - make_interval(hours => $4), \
+         'white', 1000, 1000, 'opp', 'loss', 'resigned', 'checkmated', '', $5, 2, 'none') returning id",
+    )
+    .bind(user)
+    .bind(Uuid::new_v4().to_string())
+    .bind(format!("https://www.chess.com/game/live/{}", Uuid::new_v4()))
+    .bind(hours_ago as i32)
+    .bind(MOVES.iter().map(|m| m.to_string()).collect::<Vec<_>>())
+    .fetch_one(&t.pool)
+    .await
+    .expect("insert pending game")
 }
 
-fn json_file(relative: &str) -> ResponseTemplate {
-    ResponseTemplate::new(200).set_body_string(fixture(relative))
+fn ev(best: &str, cp: i32) -> Value {
+    json!({"best_uci": best, "cp": cp, "mate": null, "pv_uci": [best]})
 }
 
-/// chess.com for the fixture player: archive index, stats and three monthly archives.
-async fn serve_chesscom(server: &MockServer) {
-    let routes = [
-        (format!("/pub/player/{USER}/games/archives"), "archives.json".to_string()),
-        (format!("/pub/player/{USER}/stats"), "stats.json".to_string()),
-    ];
-    for (route, file) in routes {
-        Mock::given(method("GET"))
-            .and(path(route))
-            .respond_with(json_file(&file))
-            .mount(server)
-            .await;
-    }
-    for month in ["02", "03", "04"] {
-        Mock::given(method("GET"))
-            .and(path(format!("/pub/player/{USER}/games/2025/{month}")))
-            .respond_with(json_file(&format!("games/2025/{month}.json")))
-            .mount(server)
-            .await;
-    }
+/// Evals for the three positions of the test game: start, after 1. e4, after 1... e5.
+fn good_evals() -> Value {
+    json!({"evals": [ev("e2e4", 20), ev("e7e5", -20), ev("g1f3", 30)]})
 }
 
-async fn insert_user(pool: &PgPool, player_id: i64, username: &str) -> Uuid {
-    sqlx::query_scalar("insert into users (chesscom_player_id, username) values ($1, $2) returning id")
-        .bind(player_id)
-        .bind(username)
-        .fetch_one(pool)
+async fn status_of(t: &TestEnv, game: Uuid) -> String {
+    sqlx::query_scalar("select analysis_status from games where id = $1")
+        .bind(game)
+        .fetch_one(&t.pool)
         .await
-        .expect("insert user")
-}
-
-/// Stores a session for `user` and returns its bearer token.
-async fn sign_in(pool: &PgPool, user: Uuid, token: &str) -> String {
-    sqlx::query("insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + interval '1 day')")
-        .bind(hash_token(token))
-        .bind(user)
-        .execute(pool)
-        .await
-        .expect("insert session");
-    token.to_string()
-}
-
-async fn count(pool: &PgPool, sql: &str, user: Uuid) -> i64 {
-    sqlx::query_scalar(sql).bind(user).fetch_one(pool).await.expect("count query")
-}
-
-/// Runs the sync and every job it queues, until the queue has nothing due.
-async fn sync_and_analyse(t: &TestEnv, user: Uuid) {
-    sync::sync_full(&t.state, user).await.expect("sync_full");
-    while jobs::process_next(&t.state).await.expect("job runner") {}
+        .unwrap()
 }
 
 #[tokio::test]
-async fn analysis_fills_moves_tags_and_profile_and_scopes_game_access() {
-    if api::engine::EnginePool::new("stockfish", 1).lease().await.is_err() {
-        eprintln!("skipping analysis test: no stockfish on PATH");
-        return;
-    }
-    let server = MockServer::start().await;
-    serve_chesscom(&server).await;
-    let t = env(&server.uri()).await;
-    let user = insert_user(&t.pool, 900_001, USER).await;
-    let other = insert_user(&t.pool, 900_002, "someone_else").await;
-    let token = sign_in(&t.pool, user, "owner-token").await;
-    let other_token = sign_in(&t.pool, other, "other-token").await;
-
-    sync_and_analyse(&t, user).await;
-
-    // Every chess game is analysed: the latest 100 by the foreground job, the rest by background.
-    let total = count(&t.pool, "select count(*) from games where user_id = $1 and rules = 'chess'", user).await;
-    let done = count(
-        &t.pool,
-        "select count(*) from games where user_id = $1 and rules = 'chess' and analysis_status = 'done'",
-        user,
-    )
-    .await;
-    assert_eq!(total, 113);
-    assert_eq!(done, total);
-    let latest_done = count(
-        &t.pool,
-        "with ranked as (select analysis_status, row_number() over (order by end_time desc, id) rn \
-         from games where user_id = $1 and rules = 'chess') \
-         select count(*) from ranked where rn <= 100 and analysis_status = 'done'",
-        user,
-    )
-    .await;
-    assert_eq!(latest_done, 100);
-
-    // Move rows: only the user's own plies (white on even plies, black on odd).
-    let moves = count(
-        &t.pool,
-        "select count(*) from move_analysis m join games g on g.id = m.game_id where g.user_id = $1",
-        user,
-    )
-    .await;
-    assert!(moves > 1000, "expected many user moves, got {moves}");
-    let wrong_side = count(
-        &t.pool,
-        "select count(*) from move_analysis m join games g on g.id = m.game_id where g.user_id = $1 \
-         and ((g.color = 'white') <> (m.ply % 2 = 0))",
-        user,
-    )
-    .await;
-    assert_eq!(wrong_side, 0);
-    let labels: Vec<String> = sqlx::query_scalar(
-        "select distinct m.label from move_analysis m join games g on g.id = m.game_id where g.user_id = $1",
+async fn the_queue_lists_deep_games_first_newest_first_with_their_node_budget() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_001, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "queue-token").await;
+    // 102 games: the 100 newest are deep, the 2 oldest are background.
+    sqlx::query(
+        "insert into games (user_id, chesscom_uuid, url, time_class, time_control, rules, rated, end_time, color, \
+         my_rating, opp_rating, opp_username, result, my_result_code, opp_result_code, pgn, moves_uci, ply_count, \
+         analysis_status) select $1, gen_random_uuid()::text, 'u' || i, 'rapid', '600', 'chess', true, \
+         now() - make_interval(hours => i), 'white', 1000, 1000, 'opp', 'loss', 'resigned', 'checkmated', '', $2, 2, 'none' \
+         from generate_series(0, 101) as i",
     )
     .bind(user)
-    .fetch_all(&t.pool)
+    .bind(MOVES.iter().map(|m| m.to_string()).collect::<Vec<_>>())
+    .execute(&t.pool)
     .await
     .unwrap();
-    assert!(labels.iter().all(|l| LABELS.contains(&l.as_str())), "labels {labels:?}");
-
-    // Tags: known names only, and the fixture's resignations produce some.
-    let tags: Vec<String> = sqlx::query_scalar(
-        "select distinct t.tag from game_tags t join games g on g.id = t.game_id where g.user_id = $1",
-    )
-    .bind(user)
-    .fetch_all(&t.pool)
-    .await
-    .unwrap();
-    assert!(!tags.is_empty());
-    assert!(tags.iter().all(|t| TAGS.contains(&t.as_str())), "tags {tags:?}");
-
-    // Weakness profile: the 100 latest rapid games, band 400-600 for rating 583 in stats.json.
-    let weakness: Value = sqlx::query_scalar("select weakness from profiles where user_id = $1")
+    let newest: Uuid = sqlx::query_scalar("select id from games where user_id = $1 order by end_time desc limit 1")
         .bind(user)
         .fetch_one(&t.pool)
         .await
         .unwrap();
-    assert_eq!(weakness["games"], 100);
-    assert_eq!(weakness["band"], "400-600");
-    assert!(weakness["metrics"]["hung_pieces_per_game"].is_number());
-    assert!(weakness["top"].as_array().unwrap().len() <= 3);
 
-    // API: sync status, the filtered list, and game detail with ownership.
-    let (status, body) = call(&t.app, "GET", "/v1/sync/status", Some(token.as_str()), None).await;
+    let (status, body) = call(&t.app, "GET", "/v1/analysis/queue?n=3", Some(&token), None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["analysis"], json!({"done": 100, "total": 100, "background_remaining": 0}));
+    assert_eq!(body["deep_remaining"], 100);
+    assert_eq!(body["background_remaining"], 2);
+    let items = body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3);
+    assert_eq!(items[0]["game_id"], newest.to_string().as_str(), "the newest game comes first");
+    assert_eq!(items[0]["kind"], "deep");
+    assert_eq!(items[0]["nodes"], 150_000);
+    assert_eq!(items[0]["ply_count"], 2);
+    assert_eq!(items[0]["moves_uci"], json!(MOVES));
+    assert_eq!(items[0]["start_fen"], "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
 
-    let (status, body) = call(&t.app, "GET", "/v1/games?filter=analysed&per_page=5", Some(token.as_str()), None).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["total"], total);
-    assert_eq!(body["items"].as_array().unwrap().len(), 5);
-    let game_id = body["items"][0]["id"].as_str().unwrap().to_string();
+    // Once every deep game is analysed, the two oldest are offered as background games.
+    sqlx::query(
+        "update games set analysis_status = 'done' where user_id = $1 and id not in \
+         (select id from games where user_id = $1 order by end_time asc limit 2)",
+    )
+    .bind(user)
+    .execute(&t.pool)
+        .await
+        .unwrap();
+    let (_, body) = call(&t.app, "GET", "/v1/analysis/queue?n=5", Some(&token), None).await;
+    assert_eq!(body["deep_remaining"], 0);
+    let items = body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|i| i["kind"] == "background" && i["nodes"] == 60_000), "{body}");
+}
 
-    let (status, body) = call(&t.app, "GET", &format!("/v1/games/{game_id}"), Some(token.as_str()), None).await;
+#[tokio::test]
+async fn a_post_with_the_wrong_count_or_an_illegal_best_move_is_400() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_002, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "bad-evals-token").await;
+    let game = pending_game(&t, user, 2).await;
+    let uri = format!("/v1/analysis/{game}");
+
+    let short = json!({"evals": [ev("e2e4", 20), ev("e7e5", -20)]});
+    let (status, body) = call(&t.app, "POST", &uri, Some(&token), Some(short)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"]["code"], "bad_evals");
+
+    // e2e5 is not a legal first move from the start position.
+    let illegal = json!({"evals": [ev("e2e5", 20), ev("e7e5", -20), ev("g1f3", 30)]});
+    let (status, body) = call(&t.app, "POST", &uri, Some(&token), Some(illegal)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"]["code"], "bad_evals");
+    assert_eq!(status_of(&t, game).await, "none", "nothing is stored for a refused post");
+}
+
+#[tokio::test]
+async fn a_valid_post_stores_the_users_moves_and_a_repeat_is_a_no_op() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_003, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "store-token").await;
+    let game = pending_game(&t, user, 2).await;
+    let uri = format!("/v1/analysis/{game}");
+
+    let (status, body) = call(&t.app, "POST", &uri, Some(&token), Some(good_evals())).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["moves_san"].as_array().unwrap().len(), body["ply_count"].as_u64().unwrap() as usize);
-    assert!(!body["analysis"].as_array().unwrap().is_empty());
-    assert_eq!(body["start_fen"], api::analysis::san::START_FEN);
-    let reviewed: bool = sqlx::query_scalar("select reviewed_at is not null from games where id = $1")
-        .bind(Uuid::parse_str(&game_id).unwrap())
+    // The only deep game is also the last one, so this post hits the "all deep games done" milestone.
+    assert_eq!(body, json!({"status": "done", "refreshed": true}));
+    assert_eq!(status_of(&t, game).await, "done");
+
+    let rows: Vec<(i32, String, String)> =
+        sqlx::query_as("select ply, played_san, label from move_analysis where game_id = $1 order by ply")
+            .bind(game)
+            .fetch_all(&t.pool)
+            .await
+            .unwrap();
+    assert_eq!(rows, vec![(0, "e4".to_string(), "best".to_string())], "only the user's move is stored");
+
+    // A repeat is a 200 no-op, even with evals that would now fail the checks.
+    let garbage = json!({"evals": [ev("a1a8", 0), ev("a1a8", 0), ev("a1a8", 0)]});
+    let (status, body) = call(&t.app, "POST", &uri, Some(&token), Some(garbage)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["refreshed"], false);
+    let count: i64 = sqlx::query_scalar("select count(*) from move_analysis where game_id = $1")
+        .bind(game)
         .fetch_one(&t.pool)
         .await
         .unwrap();
-    assert!(reviewed, "opening the game sets reviewed_at");
-    // A second open keeps the first review time.
-    let first_review: chrono::DateTime<chrono::Utc> = sqlx::query_scalar("select now() - interval '2 days'")
-        .fetch_one(&t.pool)
-        .await
-        .unwrap();
-    sqlx::query("update games set reviewed_at = $2 where id = $1")
-        .bind(Uuid::parse_str(&game_id).unwrap())
-        .bind(first_review)
-        .execute(&t.pool)
-        .await
-        .unwrap();
-    let (status, _) = call(&t.app, "GET", &format!("/v1/games/{game_id}"), Some(token.as_str()), None).await;
-    assert_eq!(status, StatusCode::OK);
-    let kept: chrono::DateTime<chrono::Utc> = sqlx::query_scalar("select reviewed_at from games where id = $1")
-        .bind(Uuid::parse_str(&game_id).unwrap())
-        .fetch_one(&t.pool)
-        .await
-        .unwrap();
-    assert_eq!(kept, first_review, "reviewed_at is kept on reopen");
+    assert_eq!(count, 1, "the repeat stores nothing new");
+}
 
-    let (status, body) = call(&t.app, "GET", &format!("/v1/games/{game_id}"), Some(other_token.as_str()), None).await;
+#[tokio::test]
+async fn another_users_game_is_not_found() {
+    let t = env("http://unused.invalid").await;
+    let owner = seed::user(&t.pool, 730_004, Some(488)).await;
+    let other = seed::user(&t.pool, 730_005, Some(488)).await;
+    let other_token = seed::sign_in(&t.pool, other, "intruder-token").await;
+    let game = pending_game(&t, owner, 2).await;
+    let (status, body) = call(&t.app, "POST", &format!("/v1/analysis/{game}"), Some(&other_token), Some(good_evals())).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
-    assert_eq!(body["error"]["code"], "not_found");
+    assert_eq!(status_of(&t, game).await, "none");
+}
+
+#[tokio::test]
+async fn the_twentieth_deep_game_refreshes_the_profile_and_creates_goals() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_006, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "refresh-token").await;
+    let mut games = Vec::new();
+    for hours in 0..20 {
+        games.push(pending_game(&t, user, hours + 1).await);
+    }
+    let uri = |g: &Uuid| format!("/v1/analysis/{g}");
+
+    for game in &games[..19] {
+        let (status, body) = call(&t.app, "POST", &uri(game), Some(&token), Some(good_evals())).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["refreshed"], false, "no milestone before 20");
+    }
+    let goals_before: i64 = sqlx::query_scalar("select count(*) from goals where user_id = $1")
+        .bind(user)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert_eq!(goals_before, 0);
+
+    let (status, body) = call(&t.app, "POST", &uri(&games[19]), Some(&token), Some(good_evals())).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["refreshed"], true, "the 20th deep game is a milestone");
+
+    let profile: Option<Value> = sqlx::query_scalar("select weakness from profiles where user_id = $1")
+        .bind(user)
+        .fetch_optional(&t.pool)
+        .await
+        .unwrap();
+    assert!(profile.is_some_and(|p| p.get("top").is_some()), "the weakness profile was rebuilt");
+    let goals: i64 = sqlx::query_scalar("select count(*) from goals where user_id = $1")
+        .bind(user)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert!(goals > 0, "goals were created by the inline refresh");
+    let ladder: i64 = sqlx::query_scalar("select count(*) from ladder where user_id = $1")
+        .bind(user)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert_eq!(ladder, 1, "the ladder row was created too");
+}
+
+async fn goal_count(t: &TestEnv, user: Uuid) -> i64 {
+    sqlx::query_scalar("select count(*) from goals where user_id = $1")
+        .bind(user)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn a_small_deep_window_refreshes_when_its_last_game_is_done() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_007, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "small-window-token").await;
+    let games = [pending_game(&t, user, 3).await, pending_game(&t, user, 2).await, pending_game(&t, user, 1).await];
+    for game in &games[..2] {
+        let (status, body) = call(&t.app, "POST", &format!("/v1/analysis/{game}"), Some(&token), Some(good_evals())).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["refreshed"], false, "two of three is no milestone");
+    }
+    let (status, body) = call(&t.app, "POST", &format!("/v1/analysis/{}", games[2]), Some(&token), Some(good_evals())).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body, json!({"status": "done", "refreshed": true}), "all deep games done is a milestone");
+    assert!(goal_count(&t, user).await > 0, "goals exist after the refresh");
+}
+
+#[tokio::test]
+async fn a_failed_refresh_still_answers_200_and_the_next_post_heals_it() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_008, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "heal-token").await;
+    let games = [pending_game(&t, user, 3).await, pending_game(&t, user, 2).await, pending_game(&t, user, 1).await];
+    for game in &games[..2] {
+        call(&t.app, "POST", &format!("/v1/analysis/{game}"), Some(&token), Some(good_evals())).await;
+    }
+    // Hide the goals table so the refresh fails after the profile step.
+    sqlx::query("alter table goals rename to goals_hidden").execute(&t.pool).await.unwrap();
+    let uri = format!("/v1/analysis/{}", games[2]);
+    let (status, body) = call(&t.app, "POST", &uri, Some(&token), Some(good_evals())).await;
+    assert_eq!(status, StatusCode::OK, "a failed refresh is not a 500: {body}");
+    assert_eq!(body, json!({"status": "done", "refreshed": false}));
+    assert_eq!(status_of(&t, games[2]).await, "done", "the analysis itself is kept");
+
+    sqlx::query("alter table goals_hidden rename to goals").execute(&t.pool).await.unwrap();
+    // The repeat post stores nothing new, but the milestone that was lost is refreshed now.
+    let (status, body) = call(&t.app, "POST", &uri, Some(&token), Some(good_evals())).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body, json!({"status": "done", "refreshed": true}));
+    assert!(goal_count(&t, user).await > 0, "the owed refresh ran");
+    let (_, body) = call(&t.app, "POST", &uri, Some(&token), Some(good_evals())).await;
+    assert_eq!(body["refreshed"], false, "nothing is owed once refreshed");
+}
+
+#[tokio::test]
+async fn only_standard_chess_games_waiting_for_analysis_are_found() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_009, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "scope-token").await;
+    let variant = pending_game(&t, user, 2).await;
+    sqlx::query("update games set rules = 'crazyhouse' where id = $1").bind(variant).execute(&t.pool).await.unwrap();
+    let skipped = pending_game(&t, user, 3).await;
+    sqlx::query("update games set analysis_status = 'skipped' where id = $1").bind(skipped).execute(&t.pool).await.unwrap();
+    for game in [variant, skipped] {
+        let (status, body) = call(&t.app, "POST", &format!("/v1/analysis/{game}"), Some(&token), Some(good_evals())).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    }
+    assert_eq!(status_of(&t, variant).await, "none");
+}
+
+#[tokio::test]
+async fn a_body_or_query_the_extractors_refuse_is_a_contract_400() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 730_010, Some(488)).await;
+    let token = seed::sign_in(&t.pool, user, "shape-token").await;
+    let game = pending_game(&t, user, 2).await;
+    let (status, body) = call(&t.app, "POST", &format!("/v1/analysis/{game}"), Some(&token), Some(json!("not evals"))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"]["code"], "bad_request");
+    let (status, body) = call(&t.app, "GET", "/v1/analysis/queue?n=abc", Some(&token), None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"]["code"], "bad_request");
 }

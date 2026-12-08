@@ -7,7 +7,7 @@ use crate::analysis::{
     moves,
     san::{from_fen, parse_move, replay, START_FEN},
 };
-use crate::engine::Eval;
+use crate::analysis::eval_type::Eval;
 
 fn hung(fen: &str, reply: &str) -> bool {
     let pos = from_fen(fen).unwrap();

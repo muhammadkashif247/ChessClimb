@@ -1,15 +1,31 @@
-use axum::{extract::State, http::StatusCode, Json};
-use serde::Serialize;
-use serde_json::{json, Value};
+use axum::{body::Bytes, extract::State, http::StatusCode, Json};
+use serde::{Deserialize, Serialize};
 
 use crate::{
     auth::AuthUser,
     error::AppError,
-    jobs,
     state::AppState,
-    sync::status::{analysis_counts, AnalysisCounts},
+    sync::{self, status::{analysis_counts, AnalysisCounts}, StepView},
     user::{self, SyncState},
 };
+
+#[derive(Debug, Deserialize, Default)]
+pub struct StepBody {
+    #[serde(default)]
+    pub start: bool,
+}
+
+/// `POST /v1/sync/step {start?}`: one chess.com month per call (spec 09). An empty body is `{}`.
+pub async fn step(State(state): State<AppState>, auth: AuthUser, body: Bytes) -> Result<Json<StepView>, AppError> {
+    let start = if body.iter().all(u8::is_ascii_whitespace) {
+        false
+    } else {
+        serde_json::from_slice::<StepBody>(&body)
+            .map_err(|_| AppError::api(StatusCode::BAD_REQUEST, "bad_body", "Body must be JSON: {start?: bool}."))?
+            .start
+    };
+    Ok(Json(sync::step(&state, auth.id, start).await?))
+}
 
 #[derive(Serialize)]
 pub struct SyncStatus {
@@ -17,12 +33,7 @@ pub struct SyncStatus {
     pub analysis: AnalysisCounts,
 }
 
-pub async fn trigger(State(state): State<AppState>, auth: AuthUser) -> Result<(StatusCode, Json<Value>), AppError> {
-    // A duplicate is already queued; the answer is the same either way.
-    jobs::enqueue(&state.db, "sync_incremental", auth.id).await?;
-    Ok((StatusCode::ACCEPTED, Json(json!({"queued": true}))))
-}
-
+/// `GET /v1/sync/status`.
 pub async fn status(State(state): State<AppState>, auth: AuthUser) -> Result<Json<SyncStatus>, AppError> {
     let user = user::load(&state.db, auth.id)
         .await?

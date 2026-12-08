@@ -35,8 +35,10 @@ export type User = {
   sync_state: SyncState;
 };
 
-// ---- Sync and analysis ----
-export type SyncQueuedResponse = { queued: true };
+// ---- Sync (api-contract.md: Sync and analysis; spec 09 "Sync (browser-driven)") ----
+// POST /sync/step: one chess.com month per call. `start: true` begins a round.
+export type SyncStepRequest = { start?: boolean };
+export type SyncStepResponse = { sync_state: SyncState; done: boolean; busy: boolean };
 
 export type SyncStatusResponse = {
   sync_state: SyncState;

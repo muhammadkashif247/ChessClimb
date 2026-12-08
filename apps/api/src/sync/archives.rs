@@ -1,91 +1,92 @@
+//! chess.com monthly archives, one month per sync step (spec 09). A month is fetched with no transaction
+//! open; storing it is a separate short write under the sync lock. Conditional GETs (ETag, Last-Modified)
+//! keep unchanged months cheap. A month before the current UTC month is complete once it is fetched.
 use anyhow::{Context, Result};
 use chrono::{Datelike, Utc};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
-use super::{game, set_progress};
+use super::game::{self, NewGame};
 use crate::{
     chesscom::{dto::MonthGame, Conditional, Fetched},
     state::AppState,
 };
 
-/// Fetches each monthly archive and imports its games. Returns (months_done, months_total).
-pub async fn sync_months(state: &AppState, user_id: Uuid, username: &str, full: bool) -> Result<(i32, i32)> {
+/// One fetched month, ready to store.
+pub struct Month {
+    pub url: String,
+    pub games: Vec<NewGame>,
+    pub cond: Conditional,
+    pub complete: bool,
+}
+
+/// The player's archive URLs, oldest first. chess.com URLs end in YYYY/MM, so a lexical sort is chronological.
+pub async fn urls(state: &AppState, username: &str) -> Result<Vec<String>> {
     let mut urls = state
         .chesscom
         .archives(username)
         .await?
         .with_context(|| format!("chess.com has no player {username}"))?;
-    // chess.com URLs end in YYYY/MM, so a lexical sort is chronological.
     urls.sort();
-    let total = urls.len() as i32;
-    let mut done = 0;
-    for url in &urls {
-        let stored = load(&state.db, user_id, url).await?;
-        if !full && stored.as_ref().is_some_and(|s| s.complete) {
-            done += 1;
-            continue;
-        }
-        let cond = stored.map(|s| s.cond).unwrap_or_default();
-        let complete = is_past_month(url);
-        let next = match state.chesscom.month(url, &cond).await? {
-            Fetched::Modified {
-                games,
-                etag,
-                last_modified,
-            } => {
-                import(&state.db, user_id, username, &games).await?;
-                Conditional {
-                    etag,
-                    last_modified,
-                }
-            }
-            Fetched::NotModified => cond,
-        };
-        save(&state.db, user_id, url, &next, complete).await?;
-        done += 1;
-        set_progress(&state.db, user_id, "syncing", done, total).await?;
+    Ok(urls)
+}
+
+/// Stores the archive rows not seen before, and returns how many months are unfinished.
+pub async fn add_months(conn: &mut PgConnection, user_id: Uuid, urls: &[String]) -> Result<i32> {
+    for url in urls {
+        sqlx::query("insert into archives (user_id, url, complete) values ($1, $2, false) on conflict (user_id, url) do nothing")
+            .bind(user_id)
+            .bind(url)
+            .execute(&mut *conn)
+            .await?;
     }
-    Ok((done, total))
+    let left: i64 = sqlx::query_scalar("select count(*) from archives where user_id = $1 and not complete")
+        .bind(user_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(left as i32)
 }
 
-/// Stores each game. A game that cannot be parsed is logged and skipped. A failed insert is an
-/// error, so the caller leaves the archive incomplete and the job retries.
-async fn import(db: &PgPool, user_id: Uuid, username: &str, games: &[MonthGame]) -> Result<()> {
-    for g in games {
-        match game::build(username, g) {
-            Ok(new) => game::insert(db, user_id, &new)
-                .await
-                .with_context(|| format!("could not store game {}", g.url))?,
-            Err(err) => tracing::warn!(error = %err, url = %g.url, "skipping unparseable game"),
-        }
-    }
-    Ok(())
-}
-
-struct Stored {
-    cond: Conditional,
-    complete: bool,
-}
-
-async fn load(db: &PgPool, user_id: Uuid, url: &str) -> Result<Option<Stored>> {
-    let row: Option<(Option<String>, Option<String>, bool)> = sqlx::query_as(
-        "select etag, last_modified, complete from archives where user_id = $1 and url = $2",
+/// The next unfinished month after `after`, oldest first.
+pub async fn next_month(db: impl PgExecutor<'_>, user_id: Uuid, after: &str) -> Result<Option<String>> {
+    let url = sqlx::query_scalar(
+        "select url from archives where user_id = $1 and not complete and url > $2 order by url limit 1",
     )
     .bind(user_id)
-    .bind(url)
+    .bind(after)
     .fetch_optional(db)
     .await?;
-    Ok(row.map(|(etag, last_modified, complete)| Stored {
-        cond: Conditional {
-            etag,
-            last_modified,
-        },
-        complete,
-    }))
+    Ok(url)
 }
 
-async fn save(db: &PgPool, user_id: Uuid, url: &str, cond: &Conditional, complete: bool) -> Result<()> {
+/// Fetches one month over the network and parses its games. Nothing is written. An unchanged month
+/// (304) comes back with no games and the stored validators.
+pub async fn fetch(
+    state: &AppState,
+    db: impl PgExecutor<'_>,
+    user_id: Uuid,
+    username: &str,
+    url: &str,
+) -> Result<Month> {
+    let cond = load_cond(db, user_id, url).await?;
+    let (games, cond) = match state.chesscom.month(url, &cond).await? {
+        Fetched::Modified {
+            games,
+            etag,
+            last_modified,
+        } => (build_games(username, &games), Conditional { etag, last_modified }),
+        Fetched::NotModified => (Vec::new(), cond),
+    };
+    Ok(Month {
+        url: url.to_string(),
+        games,
+        cond,
+        complete: is_past_month(url),
+    })
+}
+
+/// Stores the month's archive row: its validators and whether it is complete.
+pub async fn store(conn: &mut PgConnection, user_id: Uuid, month: &Month) -> Result<()> {
     sqlx::query(
         "insert into archives (user_id, url, etag, last_modified, fetched_at, complete) \
          values ($1, $2, $3, $4, now(), $5) \
@@ -93,13 +94,40 @@ async fn save(db: &PgPool, user_id: Uuid, url: &str, cond: &Conditional, complet
            last_modified = excluded.last_modified, fetched_at = now(), complete = excluded.complete",
     )
     .bind(user_id)
-    .bind(url)
-    .bind(&cond.etag)
-    .bind(&cond.last_modified)
-    .bind(complete)
-    .execute(db)
+    .bind(&month.url)
+    .bind(&month.cond.etag)
+    .bind(&month.cond.last_modified)
+    .bind(month.complete)
+    .execute(&mut *conn)
     .await?;
     Ok(())
+}
+
+/// Maps each game to a row. A game that cannot be parsed is logged and skipped.
+fn build_games(username: &str, games: &[MonthGame]) -> Vec<NewGame> {
+    games
+        .iter()
+        .filter_map(|g| match game::build(username, g) {
+            Ok(new) => Some(new),
+            Err(err) => {
+                tracing::warn!(error = %err, url = %g.url, "skipping unparseable game");
+                None
+            }
+        })
+        .collect()
+}
+
+async fn load_cond(db: impl PgExecutor<'_>, user_id: Uuid, url: &str) -> Result<Conditional> {
+    let row: Option<(Option<String>, Option<String>)> =
+        sqlx::query_as("select etag, last_modified from archives where user_id = $1 and url = $2")
+            .bind(user_id)
+            .bind(url)
+            .fetch_optional(db)
+            .await?;
+    Ok(row.map_or_else(Conditional::default, |(etag, last_modified)| Conditional {
+        etag,
+        last_modified,
+    }))
 }
 
 /// True when the archive month (from a `.../YYYY/MM` URL) is before the current UTC month.

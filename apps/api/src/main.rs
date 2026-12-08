@@ -1,5 +1,3 @@
-use std::net::SocketAddr;
-
 use anyhow::Result;
 use api::{config::Config, db, routes, state::AppState};
 use tokio::net::TcpListener;
@@ -20,6 +18,6 @@ async fn main() -> Result<()> {
     let app = routes::router(AppState::new(pool, cfg));
     let listener = TcpListener::bind(&bind_addr).await?;
     tracing::info!(%bind_addr, "api listening");
-    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await?;
+    axum::serve(listener, app).await?;
     Ok(())
 }

@@ -1,4 +1,4 @@
-import { OnboardingProgress } from '@/components/OnboardingProgress';
+import { OnboardingProgress } from './OnboardingProgress';
 
 export default function OnboardingPage() {
   return (

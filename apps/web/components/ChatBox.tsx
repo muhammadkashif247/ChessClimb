@@ -1,10 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { clientApi, ClientApiError } from '@/lib/client-api';
-import type { CoachMessagesResponse, CoachPostResponse } from '@/lib/types';
-
-type Message = CoachMessagesResponse['items'][number];
+import { useCallback, useEffect, useState } from 'react';
+import { validateFen } from 'chess.js';
+import { NoKeyNotice } from './NoKeyNotice';
+import { coachFacts } from './train-engine';
+import { clientApi } from '@/lib/client-api';
+import { AiError } from '@/lib/ai/client';
+import { sendCoachMessage, type EngineFacts } from '@/lib/ai/coach';
+import { loadChat, type ChatTurn } from '@/lib/ai/chat-history';
+import { getSettings } from '@/lib/ai/settings';
+import type { CoachContext } from '@/lib/types';
 
 const SUGGESTIONS = [
   'Why do I keep losing pieces?',
@@ -13,41 +18,60 @@ const SUGGESTIONS = [
 ];
 
 function errorText(err: unknown): string {
-  if (err instanceof ClientApiError && err.status === 429) {
-    return "You've used today's coach messages. Come back tomorrow.";
+  if (err instanceof RangeError) return 'Your message must be 1 to 2000 characters.';
+  if (err instanceof AiError) {
+    if (err.code === 'http' && (err.status === 401 || err.status === 403)) {
+      return 'Your AI key was rejected. Check it in AI settings.';
+    }
+    if (err.code === 'http' && err.status === 429) return 'Your AI provider is busy or out of quota. Try again later.';
+    if (err.code === 'timeout') return 'The coach took too long to answer. Try again.';
+    if (err.code === 'network') return 'Could not reach your AI provider. Check your connection.';
   }
-  if (err instanceof ClientApiError && err.status === 503) {
-    return 'The coach is unavailable right now. Try again later.';
-  }
-  return 'Your message could not be sent. Try again.';
+  return 'The coach could not answer right now. Try again.';
 }
 
-type Props = { initial: CoachMessagesResponse };
-
-export function ChatBox({ initial }: Props) {
-  const [items, setItems] = useState<Message[]>(initial.items);
-  const [remaining, setRemaining] = useState(initial.remaining_today);
+// Chat with the coach using the user's own key. Facts come from /coach/context and, optionally, the engine.
+export function ChatBox() {
+  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [ctx, setCtx] = useState<CoachContext | null>(null);
+  const [ctxFailed, setCtxFailed] = useState(false);
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState('');
   const [fen, setFen] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const loadContext = useCallback(() => {
+    setCtxFailed(false);
+    clientApi<CoachContext>('/coach/context')
+      .then(setCtx)
+      .catch(() => setCtxFailed(true));
+  }, []);
+
+  // Storage and the key are browser-only, so they are read after mount.
+  useEffect(() => {
+    const keyed = getSettings() !== null;
+    setHasKey(keyed);
+    setTurns(loadChat());
+    if (keyed) loadContext();
+  }, [loadContext]);
+
   async function send(text: string) {
     const content = text.trim();
-    if (!content || sending) return;
+    const position = fen.trim();
+    if (!content || sending || !ctx) return;
+    if (position && !validateFen(position).ok) {
+      setError('That position is not a valid FEN.');
+      return;
+    }
     setSending(true);
     setError(null);
     setDraft('');
-    const sent: Message = { role: 'user', content, created_at: new Date().toISOString() };
-    setItems((prev) => [...prev, sent]);
     try {
-      const body = { content, ...(fen.trim() ? { fen: fen.trim() } : {}) };
-      const res = await clientApi<CoachPostResponse>('/coach/messages', { method: 'POST', body });
-      const reply: Message = { role: 'assistant', content: res.reply, created_at: new Date().toISOString() };
-      setItems((prev) => [...prev, reply]);
-      setRemaining(res.remaining_today);
+      const engine: EngineFacts | undefined = position ? await coachFacts(position) : undefined;
+      await sendCoachMessage(ctx, content, engine);
+      setTurns(loadChat());
     } catch (err) {
-      setItems((prev) => prev.filter((m) => m !== sent));
       setDraft(content);
       setError(errorText(err));
     } finally {
@@ -55,17 +79,25 @@ export function ChatBox({ initial }: Props) {
     }
   }
 
-  const limitReached = remaining <= 0;
+  if (hasKey === null) return <p role="status" className="text-subtle">Loading the coach…</p>;
+  if (!hasKey) return <NoKeyNotice reason="The coach needs your AI key." />;
+  if (ctxFailed) {
+    return (
+      <section role="alert" className="card flex flex-col gap-3">
+        <p>The coach could not load your data. Check your connection.</p>
+        <button type="button" className="btn w-fit" onClick={loadContext}>
+          Try again
+        </button>
+      </section>
+    );
+  }
+  if (!ctx) return <p role="status" className="text-subtle">Loading the coach…</p>;
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-subtle" aria-live="polite">
-        {remaining} {remaining === 1 ? 'message' : 'messages'} left today
-      </p>
-
       <ol aria-label="Conversation" aria-live="polite" className="flex flex-col gap-3">
-        {items.length === 0 && <li className="text-subtle">Ask a question to start.</li>}
-        {items.map((m, i) => (
+        {turns.length === 0 && <li className="text-subtle">Ask a question to start.</li>}
+        {turns.map((m, i) => (
           <li
             key={i}
             className={`card max-w-[90%] whitespace-pre-wrap ${m.role === 'user' ? 'self-end' : 'self-start'}`}
@@ -76,6 +108,7 @@ export function ChatBox({ initial }: Props) {
         ))}
       </ol>
 
+      {sending && <p role="status" className="text-subtle">The coach is thinking…</p>}
       {error && (
         <p role="alert" className="text-danger">
           {error}
@@ -84,7 +117,7 @@ export function ChatBox({ initial }: Props) {
 
       <div className="flex flex-wrap gap-2">
         {SUGGESTIONS.map((s) => (
-          <button key={s} type="button" className="btn text-sm" onClick={() => void send(s)} disabled={sending || limitReached}>
+          <button key={s} type="button" className="btn text-sm" onClick={() => void send(s)} disabled={sending}>
             {s}
           </button>
         ))}
@@ -103,8 +136,8 @@ export function ChatBox({ initial }: Props) {
             className="min-h-24 rounded-xl border border-line bg-surface p-3 font-normal text-ink"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            maxLength={1000}
-            disabled={sending || limitReached}
+            maxLength={2000}
+            disabled={sending}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -114,13 +147,12 @@ export function ChatBox({ initial }: Props) {
             value={fen}
             onChange={(e) => setFen(e.target.value)}
             placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-            disabled={sending || limitReached}
+            disabled={sending}
           />
         </label>
-        <button type="submit" className="btn btn-primary w-fit" disabled={sending || limitReached || !draft.trim()}>
+        <button type="submit" className="btn btn-primary w-fit" disabled={sending || !draft.trim()}>
           {sending ? 'Sending…' : 'Send'}
         </button>
-        {limitReached && <p className="text-subtle">You have used today&apos;s messages. Come back tomorrow.</p>}
       </form>
     </div>
   );

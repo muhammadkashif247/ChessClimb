@@ -1,45 +1,48 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { LessonGenerate } from './LessonGenerate';
+import { LessonOutline } from './LessonOutline';
 import { LessonView } from './LessonView';
+import { NoKeyNotice } from './NoKeyNotice';
 import { clientApi } from '@/lib/client-api';
-import type { LessonDetail, LessonResponse } from '@/lib/types';
+import { getSettings } from '@/lib/ai/settings';
+import type { LessonContent, LessonDetail } from '@/lib/types';
 
-// The API answers 202 while the lesson is generated; poll until it is ready.
-const POLL_MS = 3000;
+type State =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; detail: LessonDetail; keyed: boolean };
 
-type State = { kind: 'loading' } | { kind: 'generating' } | { kind: 'ready'; lesson: LessonDetail } | { kind: 'error' };
-
+// Shows the user's own lesson. Without one: a key generates it, no key shows the outline and tutorials.
 export function LessonLoader({ lessonId }: { lessonId: string }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
     let cancelled = false;
-    let timer: number | undefined;
-
-    async function poll() {
-      try {
-        const res = await clientApi<LessonResponse>(`/lessons/${encodeURIComponent(lessonId)}`);
-        if (cancelled) return;
-        if ('status' in res) {
-          setState({ kind: 'generating' });
-          timer = window.setTimeout(poll, POLL_MS);
-        } else {
-          setState({ kind: 'ready', lesson: res });
-        }
-      } catch {
+    clientApi<LessonDetail>(`/lessons/${encodeURIComponent(lessonId)}`)
+      .then((detail) => {
+        if (!cancelled) setState({ kind: 'ready', detail, keyed: getSettings() !== null });
+      })
+      .catch(() => {
         if (!cancelled) setState({ kind: 'error' });
-      }
-    }
-
-    void poll();
+      });
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
   }, [lessonId]);
 
-  if (state.kind === 'ready') return <LessonView lesson={state.lesson} />;
+  if (state.kind === 'loading') {
+    return (
+      <div role="status" aria-label="Lesson loading" className="card flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none"
+        />
+        <p>Loading lesson…</p>
+      </div>
+    );
+  }
   if (state.kind === 'error') {
     return (
       <section role="alert" className="card">
@@ -47,13 +50,20 @@ export function LessonLoader({ lessonId }: { lessonId: string }) {
       </section>
     );
   }
+
+  const { detail, keyed } = state;
+  if (detail.content) {
+    return <LessonView id={detail.id} content={detail.content} tutorials={detail.tutorials} />;
+  }
+  const onSaved = (content: LessonContent) => setState({ kind: 'ready', detail: { ...detail, content }, keyed });
   return (
-    <div role="status" aria-label="Lesson loading" className="card flex items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none"
-      />
-      <p>{state.kind === 'generating' ? 'Writing your lesson. This takes a moment…' : 'Loading lesson…'}</p>
+    <div className="flex flex-col gap-6">
+      <LessonOutline detail={detail} />
+      {keyed ? (
+        <LessonGenerate detail={detail} onSaved={onSaved} />
+      ) : (
+        <NoKeyNotice reason="Your own lesson is written with your AI key." />
+      )}
     </div>
   );
 }

@@ -1,34 +1,42 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Board } from './Board';
+import { ScenarioEndScreen, type EndResult } from './ScenarioEndScreen';
+import { isOver, opponentReply, scenarioFinal } from './train-engine';
 import { clientApi } from '@/lib/client-api';
 import { applyUci, uciToSan } from '@/lib/chess';
-import { formatEval } from '@/lib/format';
-import { nextUnpassed } from '@/lib/next-scenario';
+import { scenarioDebrief } from '@/lib/ai/debrief';
 import { objectiveLabel } from '@/lib/training-labels';
-import type { ScenarioItem, ScenarioMoveResponse, ScenarioRunResponse, ScenariosResponse } from '@/lib/types';
+import type {
+  CoachContext,
+  DebriefFacts,
+  ScenarioFinishResponse,
+  ScenarioRunResponse,
+} from '@/lib/types';
 
 type Turn = { you: string; engine: string | null };
-type Phase = 'idle' | 'starting' | 'active' | 'busy' | 'ended' | 'error';
+type Phase = 'idle' | 'starting' | 'active' | 'engine' | 'finishing' | 'ended' | 'error';
 
+const MAX_USER_MOVES = 12;
 const noMove = () => false;
 
-// Plays one scenario: the user moves, the engine answers, and the run ends after 12 moves or mate.
+// Plays one scenario. The browser runs the opponent (spec 09): the user moves, the engine answers, and the run
+// ends after 12 user moves or game over. Then the final eval is sent and the debrief is written.
 export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
   const [run, setRun] = useState<ScenarioRunResponse | null>(null);
   const [fen, setFen] = useState('');
-  const [pendingFen, setPendingFen] = useState<string | null>(null);
+  const [moves, setMoves] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>('idle');
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [last, setLast] = useState<ScenarioMoveResponse | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [end, setEnd] = useState<EndResult | null>(null);
 
   async function start() {
     setPhase('starting');
     setTurns([]);
-    setLast(null);
+    setMoves([]);
+    setEnd(null);
     setMessage(null);
     try {
       const res = await clientApi<ScenarioRunResponse>(`/scenarios/${encodeURIComponent(scenarioId)}/runs`, {
@@ -43,32 +51,71 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
     }
   }
 
-  // Shows the user's move at once. The engine's reply arrives with the server's answer.
+  // Shows the user's move at once. The engine's reply follows, then the game is checked for its end.
   function onMove(uci: string): boolean {
     if (phase !== 'active' || !run) return false;
     const you = uciToSan(fen, uci);
     const after = applyUci(fen, uci);
     if (you === null || after === null) return false;
-    setPendingFen(after);
-    setPhase('busy');
+    const played = [...moves, uci];
+    const userMoves = turns.length + 1;
+    setFen(after);
+    setMoves(played);
+    setTurns((t) => [...t, { you, engine: null }]);
     setMessage(null);
-    clientApi<ScenarioMoveResponse>(`/scenario-runs/${encodeURIComponent(run.run_id)}/move`, {
-      method: 'POST',
-      body: { uci },
-    })
-      .then((res) => {
-        setTurns((t) => [...t, { you, engine: res.engine_san ?? null }]);
-        setFen(res.fen);
-        setPendingFen(null);
-        setLast(res);
-        setPhase(res.status === 'active' ? 'active' : 'ended');
-      })
-      .catch(() => {
-        setPendingFen(null);
-        setMessage('That move was not sent. Try again.');
-        setPhase('active');
-      });
+    if (isOver(after) || userMoves >= MAX_USER_MOVES) {
+      void finish(run, played, after);
+    } else {
+      setPhase('engine');
+      void reply(run, played, after);
+    }
     return true;
+  }
+
+  async function reply(r: ScenarioRunResponse, played: string[], position: string) {
+    try {
+      const engineUci = await opponentReply(position, r.engine_skill);
+      const next = applyUci(position, engineUci);
+      if (next === null) throw new Error('engine gave an illegal move');
+      const engineSan = uciToSan(position, engineUci);
+      const line = [...played, engineUci];
+      setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, engine: engineSan } : turn)));
+      setFen(next);
+      setMoves(line);
+      if (isOver(next)) void finish(r, line, next);
+      else setPhase('active');
+    } catch {
+      setMessage('The engine could not reply. Start the scenario again.');
+      setPhase('error');
+    }
+  }
+
+  async function finish(r: ScenarioRunResponse, played: string[], finalFen: string) {
+    setPhase('finishing');
+    try {
+      const final = await scenarioFinal(finalFen, r.orientation);
+      const res = await clientApi<ScenarioFinishResponse>(`/scenario-runs/${encodeURIComponent(r.run_id)}/finish`, {
+        method: 'POST',
+        body: { moves_uci: played, ...final },
+      });
+      setEnd({ status: res.status, finalCp: final.final_cp, finalMate: final.final_mate, debrief: 'pending' });
+      setPhase('ended');
+      void debrief(res.debrief_facts);
+    } catch {
+      setMessage('The run could not be finished. Start the scenario again.');
+      setPhase('error');
+    }
+  }
+
+  // The debrief needs the player's band from the coach context. Without it the result still shows.
+  async function debrief(facts: DebriefFacts) {
+    try {
+      const ctx = await clientApi<CoachContext>('/coach/context');
+      const { debrief: text, source } = await scenarioDebrief(facts, ctx.band);
+      setEnd((prev) => prev && { ...prev, debrief: { debrief: text, source } });
+    } catch {
+      setEnd((prev) => prev && { ...prev, debrief: 'unavailable' });
+    }
   }
 
   if (phase === 'idle' || phase === 'starting' || phase === 'error') {
@@ -84,28 +131,30 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
   }
   if (!run) return null;
 
-  const movesLeft = last?.moves_left ?? run.moves_left;
+  if (phase === 'ended' && end) {
+    return (
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <Board fen={fen} orientation={run.orientation} onMove={noMove} lastMove={null} />
+        <section className="card" aria-live="polite">
+          <ScenarioEndScreen scenarioId={scenarioId} end={end} onRetry={() => void start()} />
+        </section>
+      </div>
+    );
+  }
+
+  const movesLeft = Math.max(0, run.moves_left - turns.length);
+  const status =
+    phase === 'engine' ? 'The engine is thinking…' : phase === 'finishing' ? 'Checking the final position…' : 'Your move.';
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8">
-      <Board
-        fen={pendingFen ?? fen}
-        orientation={run.orientation}
-        onMove={phase === 'active' ? onMove : noMove}
-        lastMove={null}
-      />
+      <Board fen={fen} orientation={run.orientation} onMove={phase === 'active' ? onMove : noMove} lastMove={null} />
 
       <section className="card flex flex-col gap-4" aria-live="polite">
         <p className="rounded-lg bg-canvas p-3 font-semibold">Objective: {objectiveLabel(run.objective)}</p>
-        {phase === 'ended' && last ? (
-          <EndScreen scenarioId={scenarioId} last={last} onRetry={() => void start()} />
-        ) : (
-          <>
-            <p>
-              {phase === 'busy' ? 'The engine is thinking…' : 'Your move.'} Moves left: {movesLeft}
-            </p>
-            {message && <p role="alert">{message}</p>}
-          </>
-        )}
+        <p>
+          {status} Moves left: {movesLeft}
+        </p>
+        {message && <p role="alert">{message}</p>}
         {turns.length > 0 && (
           <ol className="flex flex-col gap-1 text-sm">
             {turns.map((t, i) => (
@@ -117,62 +166,6 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
           </ol>
         )}
       </section>
-    </div>
-  );
-}
-
-function EndScreen({
-  scenarioId,
-  last,
-  onRetry,
-}: {
-  scenarioId: string;
-  last: ScenarioMoveResponse;
-  onRetry: () => void;
-}) {
-  const [next, setNext] = useState<ScenarioItem | null>(null);
-
-  // The next unpassed scenario comes from the list, so the link goes to a real one or is left out.
-  useEffect(() => {
-    clientApi<ScenariosResponse>('/scenarios')
-      .then((data) => setNext(nextUnpassed(data, scenarioId)))
-      .catch(() => setNext(null));
-  }, [scenarioId]);
-
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-xl font-bold">{last.status === 'passed' ? 'Passed' : 'Not passed'}</p>
-      {last.final_cp !== undefined && (
-        <p>
-          Final evaluation (you): <span className="font-semibold tabular-nums">{formatEval(last.final_cp, null)}</span>
-        </p>
-      )}
-      {last.debrief && (
-        <div className="flex flex-col gap-2">
-          <p>
-            <span className="font-semibold">Verdict:</span> {last.debrief.verdict}
-          </p>
-          <p>
-            <span className="font-semibold">Key moment:</span> {last.debrief.key_moment}
-          </p>
-          <p>
-            <span className="font-semibold">Tip:</span> {last.debrief.tip}
-          </p>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className="btn btn-primary w-fit" onClick={onRetry}>
-          Try again
-        </button>
-        {next && (
-          <Link href={`/scenarios/run/${next.id}`} className="btn w-fit">
-            Next scenario
-          </Link>
-        )}
-        <Link href="/scenarios" className="btn w-fit">
-          All scenarios
-        </Link>
-      </div>
     </div>
   );
 }

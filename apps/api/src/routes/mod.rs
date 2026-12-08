@@ -1,6 +1,7 @@
 mod analysis;
 mod auth;
 mod coach;
+mod cron;
 mod drill;
 mod games;
 mod goals;
@@ -18,58 +19,28 @@ mod test_time;
 
 use axum::{
     extract::DefaultBodyLimit,
+    middleware,
     routing::{get, post},
     Router,
 };
 
-use std::{sync::Arc, time::Duration};
-
-use tower_governor::{governor::GovernorConfigBuilder, GovernorError, GovernorLayer};
-
-use crate::{auth::rate_limit::{rate_limited, ClientIp}, state::AppState};
+use crate::{auth::secret::require_secret, state::AppState};
 
 /// A lesson save is at most 64 KB (spec 09).
 const LESSON_BODY_LIMIT: usize = 64 * 1024;
 /// An analysis post is at most 256 KB (spec 09 caps the evals; this caps the body).
 const ANALYSIS_BODY_LIMIT: usize = 256 * 1024;
 
-/// Runs `retain` every minute on a background task. The limiter's `retain_recent` drops keys that
-/// have been idle long enough to be full again, so the per-key store stays bounded.
-fn retain_every_minute(retain: impl Fn() + Send + 'static) {
-    tokio::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(60));
-        loop {
-            tick.tick().await;
-            retain();
-        }
-    });
-}
-
 /// `/healthz` at the root; everything else under `/v1`.
 pub fn router(state: AppState) -> Router {
-    // Auth only: 10 requests per minute per client IP, a burst of 10. (Replaced by the Postgres window
-    // limiter in the Vercel step.)
-    let ip_config = Arc::new(
-        GovernorConfigBuilder::default()
-            .per_millisecond(6_000)
-            .burst_size(10)
-            .key_extractor(ClientIp)
-            .finish()
-            .expect("valid rate limit config"),
-    );
-    retain_every_minute({
-        let config = ip_config.clone();
-        move || config.limiter().retain_recent()
-    });
-    let rate_limit = GovernorLayer::new(ip_config).error_handler(|_: GovernorError| rate_limited());
     let auth_routes = Router::new()
         .route("/auth/start", post(auth::start))
         .route("/auth/verify", post(auth::verify))
-        .route("/auth/logout", post(auth::logout))
-        .layer(rate_limit);
+        .route("/auth/logout", post(auth::logout));
     let test_only = state.cfg.app_env == "test";
     let mut v1 = Router::new()
         .merge(auth_routes)
+        .route("/cron/daily", get(cron::daily))
         .route("/me", get(me::get).delete(me::delete))
         .route("/sync/step", post(sync::step))
         .route("/sync/status", get(sync::status))
@@ -113,5 +84,6 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/healthz", get(health::healthz))
         .nest("/v1", v1)
-        .with_state(state)
+        .with_state(state.clone())
+        .layer(middleware::from_fn_with_state(state, require_secret))
 }

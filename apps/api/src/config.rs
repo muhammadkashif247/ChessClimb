@@ -11,6 +11,10 @@ pub struct Config {
     pub chesscom_user_agent: String,
     pub auth_dev_bypass: bool,
     pub sync_interval_hours: i64,
+    /// `X-Api-Secret` the BFF sends. Empty disables the check (dev and test only).
+    pub api_shared_secret: String,
+    /// `Authorization: Bearer` secret for `GET /v1/cron/daily`. Empty means the cron always refuses.
+    pub cron_secret: String,
 }
 
 impl Config {
@@ -33,6 +37,8 @@ impl Config {
             ),
             auth_dev_bypass: or("AUTH_DEV_BYPASS", "0") == "1",
             sync_interval_hours: or("SYNC_INTERVAL_HOURS", "6").parse()?,
+            api_shared_secret: or("API_SHARED_SECRET", ""),
+            cron_secret: or("CRON_SECRET", ""),
         };
         cfg.validate()?;
         Ok(cfg)
@@ -47,6 +53,12 @@ impl Config {
         }
         if self.db_max_connections == 0 {
             bail!("DB_MAX_CONNECTIONS must be at least 1");
+        }
+        if self.app_env == "prod" && self.api_shared_secret.is_empty() {
+            bail!("API_SHARED_SECRET is required when APP_ENV=prod");
+        }
+        if self.app_env == "prod" && self.cron_secret.is_empty() {
+            bail!("CRON_SECRET is required when APP_ENV=prod");
         }
         Ok(())
     }
@@ -81,6 +93,28 @@ mod tests {
         assert_eq!(Config::from_lookup(lookup(&env)).unwrap().db_max_connections, 2);
         let zero = [("DATABASE_URL", "postgres://x"), ("DB_MAX_CONNECTIONS", "0")];
         assert!(Config::from_lookup(lookup(&zero)).is_err());
+    }
+
+    #[test]
+    fn prod_requires_both_secrets() {
+        let base = [("DATABASE_URL", "postgres://x"), ("APP_ENV", "prod")];
+        assert!(Config::from_lookup(lookup(&base)).is_err());
+        let api_only = [base[0], base[1], ("API_SHARED_SECRET", "a")];
+        assert!(Config::from_lookup(lookup(&api_only)).is_err());
+        let both = [base[0], base[1], ("API_SHARED_SECRET", "a"), ("CRON_SECRET", "c")];
+        let cfg = Config::from_lookup(lookup(&both)).unwrap();
+        assert_eq!(cfg.api_shared_secret, "a");
+        assert_eq!(cfg.cron_secret, "c");
+    }
+
+    #[test]
+    fn dev_and_test_run_without_secrets() {
+        for env in ["dev", "test"] {
+            let pairs = [("DATABASE_URL", "postgres://x"), ("APP_ENV", env)];
+            let cfg = Config::from_lookup(lookup(&pairs)).unwrap();
+            assert!(cfg.api_shared_secret.is_empty());
+            assert!(cfg.cron_secret.is_empty());
+        }
     }
 
     #[test]

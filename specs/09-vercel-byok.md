@@ -31,8 +31,16 @@ Docker/Oracle deploy). `api-contract.md` is updated to match.
     otherwise 401 `bad_secret`.
   - Required when `APP_ENV=prod`; optional (unchecked if empty) in dev and test.
   - The BFF adds the header from its own env.
-- **Client IP:** the BFF forwards `X-Forwarded-For` from Vercel's request (Vercel overwrites it). The
-  API trusts it only because the secret proves the caller is the BFF.
+- **Client IP:** the BFF reads `x-real-ip` (else the first `x-forwarded-for` hop). Vercel overwrites both
+  on inbound requests. **Never `cf-connecting-ip`**, because a client can send it.
+  - The BFF sends the value as the custom header `x-client-ip`, because Vercel rewrites
+    `x-forwarded-for` on the API project's side.
+  - The API reads `x-client-ip`, else the first `x-forwarded-for` hop in local dev. It trusts the header
+    only because the secret proves the caller is the BFF.
+  - With no valid IP, the auth limiter is skipped and a warning is logged. There is no shared "unknown"
+    bucket.
+- **Migrations on Neon:** use the direct (non-pooled) connection string for `migrate`. The deployed
+  function uses the pooled one with `DB_MAX_CONNECTIONS=2`.
 
 ## Config (API)
 - **Removed:** `STOCKFISH_PATH, ENGINE_POOL_SIZE, ANALYSIS_DEPTH, BACKGROUND_DEPTH, GROQ_*, OPENROUTER_*,

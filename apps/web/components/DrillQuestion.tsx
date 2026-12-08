@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Board } from './Board';
 import { clientApi, ClientApiError } from '@/lib/client-api';
 import { applyUci } from '@/lib/chess';
-import type { DrillAnswerResponse, DrillNextResponse } from '@/lib/types';
+import { drillMoveOk } from './train-engine';
+import type { DrillAnswerRequest, DrillAnswerResponse, DrillNextResponse } from '@/lib/types';
 
 type Phase = 'loading' | 'empty' | 'error' | 'choose' | 'move' | 'saving' | 'answered';
 
@@ -39,24 +40,29 @@ export function DrillQuestion() {
     void load();
   }, [load]);
 
-  // Board callback: the move is shown at once and saved in the background. A failed save puts the piece back.
+  // Board callback: the move is shown at once, checked by the browser engine, then saved. A failure puts the piece back.
   function onMove(uci: string): boolean {
     if (phase !== 'move' || !question || !optionId) return false;
     const after = applyUci(question.fen, uci);
     if (after === null) return false;
+    const chosen = optionId;
     setMovedFen(after);
     setPhase('saving');
-    clientApi<DrillAnswerResponse>(`/drill/${encodeURIComponent(question.id)}/answer`, {
-      method: 'POST',
-      body: { option_id: optionId, move_uci: uci },
-    })
+    drillMoveOk(question.fen, uci)
+      .then((moveOk) => {
+        const body: DrillAnswerRequest = { option_id: chosen, move_uci: uci, move_ok: moveOk };
+        return clientApi<DrillAnswerResponse>(`/drill/${encodeURIComponent(question.id)}/answer`, {
+          method: 'POST',
+          body,
+        });
+      })
       .then((res) => {
         setAnswer(res);
         setPhase('answered');
       })
       .catch(() => {
         setMovedFen(null);
-        setMessage('Your answer could not be saved. Play the move again.');
+        setMessage('Your move could not be checked or saved. Play the move again.');
         setPhase('move');
       });
     return true;

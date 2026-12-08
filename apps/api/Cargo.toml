@@ -12,6 +12,10 @@ path = "src/lib.rs"
 name = "api"
 path = "src/main.rs"
 
+[[bin]]
+name = "main"
+path = "api/main.rs"
+
 [dependencies]
 axum = "0.8"
 tokio = { version = "1", features = ["full"] }
@@ -25,15 +29,20 @@ sha2 = "0.10"
 rand = "0.8"
 base64 = "0.22"
 shakmaty = "0.30"
-tower_governor = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 thiserror = "2"
 anyhow = "1"
+tower = { version = "0.5", features = ["util"] }
+vercel_runtime = { version = "2", features = ["axum"] }
 
 [dev-dependencies]
 testcontainers = "0.23"
 testcontainers-modules = { version = "0.11", features = ["postgres"] }
 wiremock = "0.6"
-tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = 3

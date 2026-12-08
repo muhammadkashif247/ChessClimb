@@ -1,6 +1,43 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clientApi, ClientApiError } from './client-api';
 
+describe('clientApi PUT and DELETE', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends PUT with a JSON body and returns undefined on 204', async () => {
+    const fn = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fn);
+
+    await expect(clientApi('/lessons/x', { method: 'PUT', body: { model: 'm' } })).resolves.toBeUndefined();
+    const [url, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/lessons/x');
+    expect(init.method).toBe('PUT');
+    expect(init.body).toBe('{"model":"m"}');
+  });
+
+  it('keeps the contract error code on a 400 so callers can match it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"error":{"code":"bad_lesson","message":"Bad"}}', { status: 400 })),
+    );
+
+    const err = await clientApi('/lessons/x', { method: 'PUT', body: {} }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ClientApiError);
+    expect((err as ClientApiError).status).toBe(400);
+    expect((err as ClientApiError).code).toBe('bad_lesson');
+  });
+
+  it('sends DELETE without a body', async () => {
+    const fn = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fn);
+
+    await clientApi('/me', { method: 'DELETE' });
+    const [, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.method).toBe('DELETE');
+    expect(init.body).toBeUndefined();
+  });
+});
+
 describe('clientApi 401 handling', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());

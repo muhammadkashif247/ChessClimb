@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { Board } from './Board';
 import { MarkdownLite } from './MarkdownLite';
 import { applyUci, sideToMove, uciToSan } from '@/lib/chess';
-import type { LessonDetail } from '@/lib/types';
+import type { LessonQuizItem } from '@/lib/types';
 
-type Item = LessonDetail['quiz'][number];
+type Item = LessonQuizItem;
 
 type Props = {
   item: Item;

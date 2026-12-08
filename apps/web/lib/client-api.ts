@@ -13,7 +13,7 @@ export class ClientApiError extends Error {
   }
 }
 
-type Options = { method?: 'GET' | 'POST'; body?: unknown };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown };
 
 // Throws on network failure (TypeError from fetch) and on any non-2xx response.
 export async function clientApi<T>(path: string, options: Options = {}): Promise<T> {

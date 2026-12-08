@@ -89,6 +89,8 @@ pub async fn env_with(chesscom_base_url: &str, tweak: impl FnOnce(&mut Config)) 
         chesscom_user_agent: "ChessClimb-tests".into(),
         auth_dev_bypass: false,
         sync_interval_hours: 6,
+        api_shared_secret: String::new(),
+        cron_secret: String::new(),
     };
     tweak(&mut cfg);
     let state = AppState::new(pool.clone(), cfg);

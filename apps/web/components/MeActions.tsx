@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { SyncNowButton } from '@/app/(app)/today/SyncNowButton';
+import { clientApi } from '@/lib/client-api';
 import { clearAiData, clearLocalData } from '@/lib/local-data';
-import { readApiError } from '@/lib/http';
 import type { User } from '@/lib/types';
 
 export function MeActions({ user }: { user: User }) {
@@ -12,26 +13,18 @@ export function MeActions({ user }: { user: User }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function run(action: () => Promise<Response>, onOk: () => Promise<void> | void) {
+  async function run(action: () => Promise<unknown>, onOk: () => Promise<void> | void) {
     setBusy(true);
     setMessage(null);
-    const res = await action();
-    if (!res.ok) {
-      setMessage((await readApiError(res)).message);
+    try {
+      await action();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Something went wrong.');
       setBusy(false);
       return;
     }
     await onOk();
   }
-
-  const syncNow = () =>
-    run(
-      () => fetch('/api/sync', { method: 'POST' }),
-      () => {
-        setBusy(false);
-        setMessage('Sync queued. Refresh this page in a minute to see progress.');
-      },
-    );
 
   // The BFF clears the cookie even when the server call fails, so local data is cleared either way.
   const logout = async () => {
@@ -50,7 +43,7 @@ export function MeActions({ user }: { user: User }) {
 
   const deleteAccount = () =>
     run(
-      () => fetch('/api/me', { method: 'DELETE' }),
+      () => clientApi('/me', { method: 'DELETE' }),
       async () => {
         // The user row is gone, so this only clears the cookie and local cache.
         await fetch('/api/auth/logout', { method: 'POST' });
@@ -77,9 +70,7 @@ export function MeActions({ user }: { user: User }) {
       </section>
 
       <div className="flex flex-col gap-3">
-        <button type="button" className="btn btn-primary w-fit" disabled={busy} onClick={syncNow}>
-          Sync now
-        </button>
+        <SyncNowButton />
         <button type="button" className="btn w-fit" disabled={busy} onClick={logout}>
           Log out
         </button>

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { AnalysisPill } from '@/components/AnalysisPill';
 import { NavBar } from '@/components/NavBar';
+import { RunnerMount } from '@/lib/runner/RunnerMount';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -11,7 +13,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <NavBar />
+      <RunnerMount />
       <main id="main" className="mx-auto w-full max-w-[1100px] px-4 pt-6 pb-24 lg:pt-8 lg:pr-8 lg:pb-10 lg:pl-60">
+        <div className="flex justify-end empty:hidden">
+          <AnalysisPill />
+        </div>
         {children}
       </main>
     </div>

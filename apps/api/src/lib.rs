@@ -3,6 +3,7 @@ pub mod auth;
 pub mod chesscom;
 pub mod coach;
 pub mod config;
+pub mod cron;
 pub mod db;
 pub mod error;
 pub mod goals;

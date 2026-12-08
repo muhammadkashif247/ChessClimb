@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     auth::AuthUser,
     error::AppError,
-    puzzles::{attempt, model::Puzzle, select},
+    puzzles::{attempt, model::Puzzle, rush, select},
     state::AppState,
 };
 
@@ -70,6 +70,18 @@ pub async fn next(
 ) -> Result<Json<PuzzleSet>, AppError> {
     let own_only = q.source.as_deref() == Some("own");
     set(&state, auth.id, q.n.unwrap_or(10).clamp(1, 50), q.theme.as_deref(), own_only).await
+}
+
+/// Contract `{items}` for the timed rush (spec 13 §3).
+#[derive(Debug, Serialize)]
+pub struct RushSet {
+    pub items: Vec<Puzzle>,
+}
+
+/// `GET /v1/puzzles/rush`: 40 Lichess puzzles climbing in rating. Records nothing.
+pub async fn rush_run(State(state): State<AppState>, _auth: AuthUser) -> Result<Json<RushSet>, AppError> {
+    let items = rush::pick(&state.db).await?;
+    Ok(Json(RushSet { items }))
 }
 
 /// `GET /v1/puzzles/batch?n=50`, for offline play.

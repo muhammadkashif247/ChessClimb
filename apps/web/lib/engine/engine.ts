@@ -2,7 +2,7 @@
 import { Chess } from 'chess.js';
 import type { Eval } from '@/lib/types/analysis';
 import { createWorkerTransport } from './worker-transport';
-import { parseAnalysis, parseBestmove } from './uci';
+import { parseAnalysis, parseBestmove, parseMultiPv, type Line } from './uci';
 
 // Injectable so tests can drive the queue with a fake engine.
 export type EngineTransport = {
@@ -55,6 +55,7 @@ export class Engine {
   private ready: Promise<void> | null = null;
   private waiter: Waiter | null = null;
   private skillLowered = false;
+  private multiPvRaised = false;
 
   constructor(makeTransport: () => EngineTransport, nodeScale?: string) {
     this.makeTransport = makeTransport;
@@ -73,11 +74,23 @@ export class Engine {
     const nodes = scaleNodes(opts.nodes, this.nodeScale);
     return this.run(async () => {
       await this.ensureReady();
-      // The first search after play() restores full strength.
-      const reset = this.skillLowered ? [`setoption name Skill Level value ${MAX_SKILL}`] : [];
-      this.skillLowered = false;
-      const lines = await this.ask([...reset, `position fen ${fen}`, `go nodes ${nodes}`], isBestmove, SEARCH_TIMEOUT_MS);
+      const lines = await this.ask([...this.takeResets(), `position fen ${fen}`, `go nodes ${nodes}`], isBestmove, SEARCH_TIMEOUT_MS);
       return parseAnalysis(lines);
+    });
+  }
+
+  // The top `multipv` lines at a fixed depth. A terminal position, or a job already stale when it starts, has no lines.
+  async analyse(fen: string, opts: { depth: number; multipv: number; isStale?: () => boolean }): Promise<Line[]> {
+    if (terminalEval(fen)) return [];
+    const multipv = Math.max(1, Math.round(opts.multipv));
+    const depth = Math.max(1, Math.round(opts.depth));
+    return this.run(async () => {
+      if (opts.isStale?.()) return [];
+      await this.ensureReady();
+      const cmds = [...this.takeResets(), `setoption name MultiPV value ${multipv}`, `position fen ${fen}`, `go depth ${depth}`];
+      this.multiPvRaised = true;
+      const lines = await this.ask(cmds, isBestmove, SEARCH_TIMEOUT_MS);
+      return parseMultiPv(lines);
     });
   }
 
@@ -85,9 +98,10 @@ export class Engine {
     const skill = Math.min(MAX_SKILL, Math.max(0, Math.round(opts.skill)));
     return this.run(async () => {
       await this.ensureReady();
+      const resets = this.takeResets();
       this.skillLowered = true;
       const lines = await this.ask(
-        [`setoption name Skill Level value ${skill}`, `position fen ${fen}`, `go movetime ${opts.movetime}`],
+        [...resets, `setoption name Skill Level value ${skill}`, `position fen ${fen}`, `go movetime ${opts.movetime}`],
         isBestmove,
         opts.movetime + MOVE_SLACK_MS,
       );
@@ -95,6 +109,16 @@ export class Engine {
       if (uci === null) throw new Error('engine gave no move');
       return { uci };
     });
+  }
+
+  // Undoes what an earlier play() or analyse() changed, so the next search runs at full strength. Only inside a job.
+  private takeResets(): string[] {
+    const cmds: string[] = [];
+    if (this.skillLowered) cmds.push(`setoption name Skill Level value ${MAX_SKILL}`);
+    if (this.multiPvRaised) cmds.push('setoption name MultiPV value 1');
+    this.skillLowered = false;
+    this.multiPvRaised = false;
+    return cmds;
   }
 
   // Each job waits for the previous one, so commands never interleave.
@@ -143,6 +167,7 @@ export class Engine {
     this.transport = this.attach();
     this.ready = null;
     this.skillLowered = false;
+    this.multiPvRaised = false;
     const w = this.waiter;
     this.waiter = null;
     w?.reject(err);

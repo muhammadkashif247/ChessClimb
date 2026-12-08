@@ -61,6 +61,29 @@ describe('Board', () => {
     expect(onMove).toHaveBeenCalledWith('g1f3');
   });
 
+  it('sends every square click to onSquareClick instead of tap-to-move', () => {
+    const onMove = vi.fn(() => true);
+    const onSquareClick = vi.fn();
+    render(<Board fen={START} onMove={onMove} onSquareClick={onSquareClick} />);
+    act(() => (captured.options!.onSquareClick as (a: { square: string; piece: null }) => void)({ square: 'e4', piece: null }));
+    expect(onSquareClick).toHaveBeenCalledWith('e4');
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('renders a position chess.js rejects (no kings) with no moves', () => {
+    const onSquareClick = vi.fn();
+    render(<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" onMove={vi.fn(() => true)} onSquareClick={onSquareClick} />);
+    act(() => (captured.options!.onSquareClick as (a: { square: string; piece: null }) => void)({ square: 'd4', piece: null }));
+    expect(onSquareClick).toHaveBeenCalledWith('d4');
+  });
+
+  it('shows coordinates by default and hides them when showCoordinates is false', () => {
+    render(<Board fen={START} onMove={vi.fn(() => true)} />);
+    expect(captured.options!.showNotation).toBe(true);
+    render(<Board fen={START} onMove={vi.fn(() => true)} showCoordinates={false} />);
+    expect(captured.options!.showNotation).toBe(false);
+  });
+
   describe('promotion', () => {
     const PROMO = 'k7/4P3/8/8/8/8/8/4K3 w - - 0 1';
 

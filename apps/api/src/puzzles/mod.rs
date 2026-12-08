@@ -7,6 +7,7 @@ pub mod elo;
 pub mod model;
 pub mod own;
 pub mod own_build;
+pub mod rush;
 pub mod select;
 pub mod srs;
 pub mod training;

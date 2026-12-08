@@ -54,25 +54,26 @@ export type RunOptions = {
   cancelled: () => boolean;
 };
 
-export async function runReview(gameId: string, { engine, report, cancelled }: RunOptions): Promise<void> {
-  const cached = readReview(gameId);
-  if (cached) {
-    const analysis = fromCache(cached);
-    if (analysis) {
-      report({ status: 'review', analysis });
-      return;
-    }
-    dropReview(gameId);
+// Shows the finished review from the tab cache. Returns false when there is none that prepares.
+function showCached(cacheKey: string, report: RunOptions['report']): boolean {
+  const cached = readReview(cacheKey);
+  if (!cached) return false;
+  const analysis = fromCache(cached);
+  if (analysis) {
+    report({ status: 'review', analysis });
+    return true;
   }
+  dropReview(cacheKey);
+  return false;
+}
 
-  let game: LiveGame;
-  try {
-    game = await clientApi<LiveGame>(`/games/${encodeURIComponent(gameId)}/moves`);
-  } catch (err) {
-    if (!cancelled()) report(failureOf(err));
-    return;
-  }
-  if (cancelled()) return;
+// Evaluates every position of a game, reporting progress, then caches the finished review under cacheKey.
+export async function analyseGame(
+  game: LiveGame,
+  cacheKey: string,
+  { engine, report, cancelled }: RunOptions,
+): Promise<void> {
+  if (showCached(cacheKey, report)) return;
 
   let prepared: Prepared;
   try {
@@ -96,6 +97,22 @@ export async function runReview(gameId: string, { engine, report, cancelled }: R
   if (cancelled()) return;
 
   const done = analysisOf(prepared, evals);
-  if (done.complete) writeReview(gameId, { game, evals });
+  if (done.complete) writeReview(cacheKey, { game, evals });
   report({ status: 'review', analysis: done });
+}
+
+// A server game: the tab cache first, then the moves from the server, then analyseGame.
+export async function runReview(gameId: string, opts: RunOptions): Promise<void> {
+  if (showCached(gameId, opts.report)) return;
+
+  let game: LiveGame;
+  try {
+    game = await clientApi<LiveGame>(`/games/${encodeURIComponent(gameId)}/moves`);
+  } catch (err) {
+    if (!opts.cancelled()) opts.report(failureOf(err));
+    return;
+  }
+  if (opts.cancelled()) return;
+
+  await analyseGame(game, gameId, opts);
 }

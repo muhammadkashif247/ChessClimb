@@ -5,10 +5,14 @@ import { WeaknessCard } from '@/components/WeaknessCard';
 import { api } from '@/lib/api';
 import { loadOrNull } from '@/lib/load';
 import type { InsightsResponse } from '@/lib/types';
+import type { DeepInsights } from '@/lib/types/deep';
 import type { Progress } from '@/lib/types/progress';
 import { ClockHabits } from './ClockHabits';
 import { LossMethods } from './LossMethods';
 import { OpeningsTable } from './OpeningsTable';
+import { PhaseTiles } from './PhaseTiles';
+import { ResultsBreakdown } from './ResultsBreakdown';
+import { TimeOfDay } from './TimeOfDay';
 
 function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -22,9 +26,10 @@ function Panel({ id, title, children }: { id: string; title: string; children: R
 }
 
 export default async function InsightsPage() {
-  const [insights, progress] = await Promise.all([
+  const [insights, progress, deep] = await Promise.all([
     loadOrNull(api<InsightsResponse>('/insights')),
     loadOrNull(api<Progress>('/progress')),
+    loadOrNull(api<DeepInsights>('/insights/deep')),
   ]);
 
   if (!insights) {
@@ -79,6 +84,26 @@ export default async function InsightsPage() {
                 ))}
               </div>
             )}
+          </>
+        )}
+      </Panel>
+      <Panel id="deep-title" title="Under the hood">
+        {!deep ? (
+          <p className="text-subtle">Not enough games yet.</p>
+        ) : (
+          <>
+            <div className="flex flex-col gap-3">
+              <h3 className="font-semibold">Accuracy by game phase</h3>
+              <PhaseTiles phases={deep.phases} />
+            </div>
+            <div className="flex flex-col gap-3">
+              <h3 className="font-semibold">Results</h3>
+              <ResultsBreakdown byTimeClass={all.by_time_class} byColor={all.by_color} />
+            </div>
+            <div className="flex flex-col gap-3">
+              <h3 className="font-semibold">Time of day</h3>
+              <TimeOfDay hours={deep.hours} />
+            </div>
           </>
         )}
       </Panel>

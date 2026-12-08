@@ -7,6 +7,10 @@ const CARDS = [
   { href: '/drill', title: 'Safety drill', text: 'Check what your opponent threatens before you move.' },
   { href: '/scenarios', title: 'Game scenarios', text: 'Replay critical moments from your games.' },
   { href: '/openings', title: 'Openings', text: 'Your repertoire, opening drills and where games left it.' },
+  { href: '/play', title: 'Play the computer', text: 'A quick game against the engine, at the strength you pick.' },
+  { href: '/endgames', title: 'Endgame practice', text: 'Practise the endgames that decide close games.' },
+  { href: '/puzzles/rush', title: 'Puzzle rush', text: 'Solve as many puzzles as you can before the clock runs out.' },
+  { href: '/vision', title: 'Board vision', text: 'Name squares as fast as you can, on either side of the board.' },
 ];
 
 export default async function Page() {

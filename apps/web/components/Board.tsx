@@ -14,6 +14,9 @@ type Props = {
   onMove: (uci: string) => boolean;
   lastMove?: string | null;
   arrows?: BoardArrow[];
+  // When given, every square click goes here instead of tap-to-move (used by the vision trainer).
+  onSquareClick?: (square: string) => void;
+  showCoordinates?: boolean;
 };
 
 type Pending = { from: string; to: string; pieces: PromotionPiece[] };
@@ -24,10 +27,19 @@ const LAST_MOVE = { backgroundColor: 'rgb(255 194 51 / 0.45)' };
 const TARGET = { background: 'radial-gradient(circle, rgba(0,0,0,0.28) 22%, transparent 24%)' };
 const SELECTED = { backgroundColor: 'rgb(34 197 94 / 0.35)' };
 
-export function Board({ fen, orientation = 'white', onMove, lastMove, arrows }: Props) {
+// chess.js rejects some positions (the empty vision board has no kings). Those have no moves to offer.
+function movesFor(fen: string): string[] {
+  try {
+    return legalMoves(fen);
+  } catch {
+    return [];
+  }
+}
+
+export function Board({ fen, orientation = 'white', onMove, lastMove, arrows, onSquareClick, showCoordinates = true }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const legal = useMemo(() => legalMoves(fen), [fen]);
+  const legal = useMemo(() => movesFor(fen), [fen]);
   const placement = fen.split(' ')[0];
 
   // A promotion waits for the picker. The drop returns false, so the piece snaps back until a piece is chosen.
@@ -51,7 +63,11 @@ export function Board({ fen, orientation = 'white', onMove, lastMove, arrows }: 
     return playMove(sourceSquare, targetSquare);
   }
 
-  function onSquareClick({ square }: SquareHandlerArgs): void {
+  function handleSquareClick({ square }: SquareHandlerArgs): void {
+    if (onSquareClick) {
+      onSquareClick(square);
+      return;
+    }
     if (selected && square !== selected && playMove(selected, square)) {
       setSelected(null);
       return;
@@ -93,7 +109,8 @@ export function Board({ fen, orientation = 'white', onMove, lastMove, arrows }: 
           squareStyles,
           arrows: boardArrows,
           onPieceDrop,
-          onSquareClick,
+          onSquareClick: handleSquareClick,
+          showNotation: showCoordinates,
         }}
       />
       {pending && (

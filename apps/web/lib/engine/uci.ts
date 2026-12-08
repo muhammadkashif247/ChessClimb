@@ -32,3 +32,29 @@ export function parseAnalysis(lines: string[]): Eval {
     pv_uci: pv >= 0 ? tokens.slice(pv + 1) : [],
   };
 }
+
+// One line of a MultiPV search. Scores are from the side to move's view.
+export type Line = { multipv: number; cp: number | null; mate: number | null; pv_uci: string[] };
+
+// The last scored info line for each multipv index, sorted by index. A line without multipv counts as 1.
+export function parseMultiPv(lines: string[]): Line[] {
+  const byIndex = new Map<number, Line>();
+  for (const l of lines) {
+    if (!l.startsWith('info ') || !l.includes(' score ')) continue;
+    const tokens = l.trim().split(/\s+/);
+    const at = tokens.indexOf('score');
+    const value = intToken(tokens[at + 2]);
+    const kind = tokens[at + 1];
+    if (value === null || (kind !== 'cp' && kind !== 'mate')) continue;
+    const mpv = tokens.indexOf('multipv');
+    const multipv = (mpv >= 0 ? intToken(tokens[mpv + 1]) : null) ?? 1;
+    const pv = tokens.indexOf('pv');
+    byIndex.set(multipv, {
+      multipv,
+      cp: kind === 'cp' ? value : null,
+      mate: kind === 'mate' ? value : null,
+      pv_uci: pv >= 0 ? tokens.slice(pv + 1) : [],
+    });
+  }
+  return [...byIndex.values()].sort((a, b) => a.multipv - b.multipv);
+}

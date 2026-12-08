@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientApiError, clientApi } from '@/lib/client-api';
 import type { Eval } from '@/lib/types/analysis';
-import { runReview } from './run-review';
-import type { ReviewState } from './types';
+import { analyseGame, runReview } from './run-review';
+import type { LiveGame, ReviewState } from './types';
 
 vi.mock('@/lib/client-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/client-api')>()),
   clientApi: vi.fn(),
 }));
 
-const game = {
+const game: LiveGame = {
   id: 'g1',
   url: 'https://www.chess.com/game/live/1',
   color: 'white',
@@ -127,5 +127,30 @@ describe('runReview', () => {
     await runReview('g1', { engine: failing, report, cancelled: () => false });
     expect(states.at(-1)).toEqual({ status: 'error', reason: 'engine' });
     expect(window.sessionStorage.getItem('cc:review:g1')).toBeNull();
+  });
+});
+
+describe('analyseGame', () => {
+  const localKey = 'local:2026-01-01T00:00:00.000Z';
+
+  it('analyses a game the caller already has, under its own cache key, without the server', async () => {
+    const { states, report } = collect();
+    await analyseGame({ ...game, id: 'local', url: '' }, localKey, { engine, report, cancelled: () => false });
+
+    expect(clientApi).not.toHaveBeenCalled();
+    expect(engine.evaluate).toHaveBeenCalledTimes(3);
+    expect(states.at(-1)).toMatchObject({ status: 'review', analysis: { complete: true, sans: ['e4', 'e5'] } });
+    expect(window.sessionStorage.getItem('cc:review:' + localKey)).not.toBeNull();
+  });
+
+  it('shows the cached review for the same key without evaluating', async () => {
+    await analyseGame(game, localKey, { engine, report: () => {}, cancelled: () => false });
+    vi.clearAllMocks();
+
+    const { states, report } = collect();
+    await analyseGame(game, localKey, { engine, report, cancelled: () => false });
+
+    expect(engine.evaluate).not.toHaveBeenCalled();
+    expect(states).toHaveLength(1);
   });
 });

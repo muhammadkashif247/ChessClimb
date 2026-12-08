@@ -60,6 +60,7 @@ pub fn router(state: AppState) -> Router {
             post(analysis::submit).layer(DefaultBodyLimit::max(ANALYSIS_BODY_LIMIT)),
         )
         .route("/insights", get(insights::get))
+        .route("/insights/deep", get(insights::deep))
         .route("/games", get(games::list))
         .route("/games/{id}/moves", get(games::moves))
         .route("/ladder", get(ladder::get))
@@ -80,6 +81,7 @@ pub fn router(state: AppState) -> Router {
         .route("/coach/context", get(coach::context))
         .route("/puzzles/next", get(puzzles::next))
         .route("/puzzles/batch", get(puzzles::batch))
+        .route("/puzzles/rush", get(puzzles::rush_run))
         .route(
             "/puzzles/attempts/bulk",
             post(puzzles::bulk).layer(DefaultBodyLimit::max(BULK_BODY_LIMIT)),

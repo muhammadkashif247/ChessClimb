@@ -17,6 +17,7 @@ class FakeTransport implements EngineTransport {
   private handler: ((line: string) => void) | null = null;
   private errorHandler: ((message: string) => void) | null = null;
   private fen = '';
+  private multipv = 1;
 
   constructor(mode: Mode = 'ok') {
     this.mode = mode;
@@ -33,7 +34,15 @@ class FakeTransport implements EngineTransport {
     if (line === 'uci') out.push('uciok');
     if (line === 'isready') out.push('readyok');
     if (line.startsWith('position fen ')) this.fen = line.slice('position fen '.length);
-    if (line.startsWith('go ') && this.mode === 'ok') out.push('info depth 9 score cp 42 pv e2e4', `bestmove best-${this.fen}`);
+    if (line.startsWith('setoption name MultiPV value ')) this.multipv = Number(line.split(' ').pop());
+    if (line.startsWith('go ') && this.mode === 'ok') {
+      // `go depth` answers one scored line per MultiPV index, as Stockfish does.
+      const infos =
+        line.startsWith('go depth ')
+          ? Array.from({ length: this.multipv }, (_, i) => `info depth 9 multipv ${i + 1} score cp ${(i + 1) * 10} pv e2e4`)
+          : ['info depth 9 score cp 42 pv e2e4'];
+      out.push(...infos, `bestmove best-${this.fen}`);
+    }
     Promise.resolve().then(() => out.forEach((l) => this.handler?.(l)));
   }
 
@@ -93,6 +102,68 @@ describe('terminalEval', () => {
 });
 
 describe('Engine', () => {
+  it('analyse returns each MultiPV line from the search', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    const lines = await engine.analyse('fen-m', { depth: 12, multipv: 2 });
+    expect(lines).toEqual([
+      { multipv: 1, cp: 10, mate: null, pv_uci: ['e2e4'] },
+      { multipv: 2, cp: 20, mate: null, pv_uci: ['e2e4'] },
+    ]);
+    expect(fake.work()).toEqual(['setoption name MultiPV value 2', 'position fen fen-m', 'go depth 12']);
+  });
+
+  it('the next evaluate sets MultiPV back to 1 first, and play does too', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    await engine.analyse('fen-m', { depth: 12, multipv: 3 });
+    await engine.evaluate('fen-e', { nodes: 2000 });
+    await engine.analyse('fen-n', { depth: 8, multipv: 1 });
+    await engine.play('fen-p', { skill: 4, movetime: 100 });
+    expect(fake.work()).toEqual([
+      'setoption name MultiPV value 3',
+      'position fen fen-m',
+      'go depth 12',
+      'setoption name MultiPV value 1',
+      'position fen fen-e',
+      'go nodes 2000',
+      'setoption name MultiPV value 1',
+      'position fen fen-n',
+      'go depth 8',
+      'setoption name MultiPV value 1',
+      'setoption name Skill Level value 4',
+      'position fen fen-p',
+      'go movetime 100',
+    ]);
+  });
+
+  it('analyse restores full skill after play', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    await engine.play('fen-p', { skill: 4, movetime: 100 });
+    await engine.analyse('fen-a', { depth: 10, multipv: 1 });
+    expect(fake.work().slice(3, 5)).toEqual(['setoption name Skill Level value 20', 'setoption name MultiPV value 1']);
+  });
+
+  it('analyse on a terminal position returns no lines and sends nothing', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    await expect(engine.analyse(CHECKMATE, { depth: 10, multipv: 2 })).resolves.toEqual([]);
+    expect(fake.sent).toEqual([]);
+  });
+
+  it('a queued analyse that went stale before it starts sends no go command', async () => {
+    const fake = new FakeTransport();
+    const engine = new Engine(() => fake, '1');
+    let stale = false;
+    const first = engine.evaluate('fen-a', { nodes: 2000 });
+    const second = engine.analyse('fen-b', { depth: 10, multipv: 1, isStale: () => stale });
+    stale = true;
+    await first;
+    await expect(second).resolves.toEqual([]);
+    expect(fake.work()).toEqual(['position fen fen-a', 'go nodes 2000']);
+  });
+
   it('runs jobs one at a time, in call order', async () => {
     const fake = new FakeTransport();
     const engine = new Engine(() => fake, '1');

@@ -39,6 +39,7 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 | Method | Path | Response |
 |---|---|---|
 | GET | `/insights` 🔒 | `{all_games: AllGames, weakness: Weakness, computed_at}` (shapes in spec 02); 404 `not_ready` before the first analysis |
+| GET | `/insights/deep` 🔒 | `{phases: {opening, middlegame, endgame}, hours: Hour[24]}`. `PhaseStats = {moves, accuracy, mistakes, blunders}`: the user's moves from `move_analysis`; endgame when `fen_before` has at most 6 Q/R/B/N, else opening before ply 24, else middlegame; `accuracy` is the mean per-move accuracy (1 dp); `mistakes` and `blunders` are per game with a move in the phase (1 dp). A phase with no moves is `{moves: 0, accuracy: null, mistakes: null, blunders: null}`. `Hour = {hour: 0..23 (UTC), games, win, loss, draw}` from `rules = 'chess'` games. Always 200 (spec 13 §7) |
 
 ## Games and review
 | Method | Path | Response |
@@ -60,6 +61,7 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 |---|---|---|
 | GET | `/puzzles/next?n=10&theme=&source=` 🔒 (`theme` is a Lichess puzzle theme name, e.g. `fork`, `mateIn1`, `hangingPiece`; `source=own` returns only own puzzles, due first; spec 11) | `{items: Puzzle[], puzzle_rating}` |
 | GET | `/puzzles/batch?n=50` 🔒 | same, for offline |
+| GET | `/puzzles/rush` 🔒 | `{items: Puzzle[]}`: 40 Lichess puzzles, one per rating band climbing from about 600 to 2400. Records nothing (spec 13 §3) |
 | POST | `/puzzles/{id}/attempt` 🔒 | `{solved, ms}` → `{puzzle_rating, delta}` |
 | POST | `/puzzles/attempts/bulk` 🔒 | `{items:[{puzzle_id, solved, ms, at}]}` → `{puzzle_rating}` |
 | GET | `/drill/next` 🔒 | `{id, fen, orientation, last_move_uci, question, options:[{id, text}]}`; 404 `none` |

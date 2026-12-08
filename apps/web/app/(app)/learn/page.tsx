@@ -3,6 +3,7 @@ import Link from 'next/link';
 const CARDS = [
   { href: '/lessons', title: 'Lessons', text: 'Short lessons with boards, quizzes and free tutorials.' },
   { href: '/coach', title: 'AI coach', text: 'Ask questions about your games and your plan.' },
+  { href: '/analysis', title: 'Analysis board', text: 'Set up any position and see what the engine thinks.' },
 ];
 
 export default function Page() {

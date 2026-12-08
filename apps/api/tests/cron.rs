@@ -67,3 +67,47 @@ async fn right_bearer_prunes_only_expired_rows() {
     assert_eq!(count(&t, "verifications").await, 1);
     assert_eq!(count(&t, "auth_attempts").await, 1);
 }
+
+#[tokio::test]
+async fn old_puzzle_attempts_and_stale_active_runs_are_pruned() {
+    let t = env_with("http://unused.invalid", |c| c.cron_secret = "cron-s".into()).await;
+    let user: uuid::Uuid = sqlx::query_scalar(
+        "insert into users (chesscom_player_id, username) values (2, 'b') returning id",
+    )
+    .fetch_one(&t.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into puzzle_attempts (user_id, puzzle_id, solved, ms, rating_before, rating_after, created_at) \
+         values ($1, 'old', true, 1, 1500, 1500, now() - interval '91 days'), \
+                ($1, 'recent', true, 1, 1500, 1500, now() - interval '89 days')",
+    )
+    .bind(user)
+    .execute(&t.pool)
+    .await
+    .unwrap();
+    let scenario: uuid::Uuid = sqlx::query_scalar(
+        "insert into scenarios (user_id, game_id, ply, fen, theme, objective) \
+         values ($1, gen_random_uuid(), 1, 'fen', 'convert', 'win') returning id",
+    )
+    .bind(user)
+    .fetch_one(&t.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into scenario_runs (scenario_id, user_id, fen, engine_skill, status, created_at) values \
+         ($1, $2, 'fen', 3, 'active', now() - interval '2 days'), \
+         ($1, $2, 'fen', 3, 'active', now() - interval '1 hour'), \
+         ($1, $2, 'fen', 3, 'passed', now() - interval '2 days')",
+    )
+    .bind(scenario)
+    .bind(user)
+    .execute(&t.pool)
+    .await
+    .unwrap();
+
+    let (status, _) = cron(&t, Some("Bearer cron-s")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(count(&t, "puzzle_attempts").await, 1, "attempts older than 90 days go");
+    assert_eq!(count(&t, "scenario_runs").await, 2, "only the stale active run goes");
+}

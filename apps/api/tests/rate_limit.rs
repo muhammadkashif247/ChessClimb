@@ -1,4 +1,4 @@
-//! The auth limiter (spec 09): 10 requests per client IP per minute, then 429 `rate_limited`.
+//! The auth limiter (spec 09): per client IP and endpoint per minute (start 10, verify 30), then 429.
 mod common;
 
 use axum::http::StatusCode;
@@ -21,10 +21,10 @@ async fn auth_routes_allow_ten_per_minute_then_answer_429() {
 }
 
 #[tokio::test]
-async fn verify_shares_the_budget_and_clients_are_counted_apart() {
+async fn verify_has_its_own_budget_of_thirty_per_ip() {
     let t = env("http://unused.invalid").await;
     // Fill this minute's window for one IP directly, so the test does not depend on timing.
-    seed(&t.pool, "203.0.113.9", 10).await;
+    seed(&t.pool, "verify:203.0.113.9", 30).await;
     let verify = json!({"verification_id": "00000000-0000-0000-0000-000000000000"});
     let (status, body) = post_verify(&t.app, &[("x-client-ip", "203.0.113.9")], verify.clone()).await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
@@ -38,7 +38,7 @@ async fn verify_shares_the_budget_and_clients_are_counted_apart() {
 #[tokio::test]
 async fn x_client_ip_wins_over_forwarded_for() {
     let t = env("http://unused.invalid").await;
-    seed(&t.pool, "203.0.113.9", 10).await;
+    seed(&t.pool, "verify:203.0.113.9", 30).await;
     let verify = json!({"verification_id": "00000000-0000-0000-0000-000000000000"});
 
     // The limited IP is in x-client-ip, so the XFF hop (a fresh IP) does not help.
@@ -63,7 +63,7 @@ async fn x_client_ip_wins_over_forwarded_for() {
 #[tokio::test]
 async fn invalid_x_client_ip_is_ignored() {
     let t = env("http://unused.invalid").await;
-    seed(&t.pool, "203.0.113.9", 10).await;
+    seed(&t.pool, "verify:203.0.113.9", 30).await;
     let verify = json!({"verification_id": "00000000-0000-0000-0000-000000000000"});
 
     // Not an IP, so the XFF hop is used and the request is limited.

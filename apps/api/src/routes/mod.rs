@@ -30,19 +30,26 @@ use crate::{auth::secret::require_secret, state::AppState};
 const LESSON_BODY_LIMIT: usize = 64 * 1024;
 /// An analysis post is at most 256 KB (spec 09 caps the evals; this caps the body).
 const ANALYSIS_BODY_LIMIT: usize = 256 * 1024;
+/// Auth bodies are a username or a verification id.
+const AUTH_BODY_LIMIT: usize = 4 * 1024;
+/// Small JSON posts: attempts, answers, runs, finishes, completions.
+const SMALL_BODY_LIMIT: usize = 32 * 1024;
+/// An offline attempts batch (at most 200 items).
+const BULK_BODY_LIMIT: usize = 64 * 1024;
 
 /// `/healthz` at the root; everything else under `/v1`.
 pub fn router(state: AppState) -> Router {
     let auth_routes = Router::new()
         .route("/auth/start", post(auth::start))
         .route("/auth/verify", post(auth::verify))
-        .route("/auth/logout", post(auth::logout));
+        .route("/auth/logout", post(auth::logout))
+        .layer(DefaultBodyLimit::max(AUTH_BODY_LIMIT));
     let test_only = state.cfg.app_env == "test";
     let mut v1 = Router::new()
         .merge(auth_routes)
         .route("/cron/daily", get(cron::daily))
         .route("/me", get(me::get).delete(me::delete))
-        .route("/sync/step", post(sync::step))
+        .route("/sync/step", post(sync::step).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)))
         .route("/sync/status", get(sync::status))
         .route("/analysis/queue", get(analysis::queue))
         .route(
@@ -63,20 +70,38 @@ pub fn router(state: AppState) -> Router {
                 .put(lessons::put)
                 .layer(DefaultBodyLimit::max(LESSON_BODY_LIMIT)),
         )
-        .route("/lessons/{id}/complete", post(lessons::complete))
+        .route(
+            "/lessons/{id}/complete",
+            post(lessons::complete).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)),
+        )
         .route("/coach/context", get(coach::context))
         .route("/puzzles/next", get(puzzles::next))
         .route("/puzzles/batch", get(puzzles::batch))
-        .route("/puzzles/attempts/bulk", post(puzzles::bulk))
-        .route("/puzzles/{id}/attempt", post(puzzles::attempt))
+        .route(
+            "/puzzles/attempts/bulk",
+            post(puzzles::bulk).layer(DefaultBodyLimit::max(BULK_BODY_LIMIT)),
+        )
+        .route(
+            "/puzzles/{id}/attempt",
+            post(puzzles::attempt).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)),
+        )
         .route("/drill/next", get(drill::next))
-        .route("/drill/{id}/answer", post(drill::answer))
+        .route("/drill/{id}/answer", post(drill::answer).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)))
         .route("/scenarios", get(scenarios::groups))
-        .route("/scenarios/{id}/runs", post(scenarios::start))
-        .route("/scenario-runs/{id}/finish", post(scenarios::finish))
+        .route(
+            "/scenarios/{id}/runs",
+            post(scenarios::start).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)),
+        )
+        .route(
+            "/scenario-runs/{id}/finish",
+            post(scenarios::finish).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)),
+        )
         .route("/openings/repertoire", get(openings::repertoire))
         .route("/openings/drill", get(openings::drill_next))
-        .route("/openings/drill/{id}", post(openings::drill_answer))
+        .route(
+            "/openings/drill/{id}",
+            post(openings::drill_answer).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)),
+        )
         .route("/openings/deviations", get(openings::deviations));
     if test_only {
         v1 = v1.route("/__test/time-travel", post(test_time::travel));

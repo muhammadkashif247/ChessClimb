@@ -3,7 +3,7 @@ import { CHAT_KEY } from './ai/chat-history';
 import { SETTINGS_KEY } from './ai/settings';
 
 // Cache name from public/sw.js (CACHE). Keep in sync with the service worker.
-const SW_CACHE = 'cc-v1';
+const SW_CACHE = 'cc-v2';
 // Prefix for every localStorage key the app owns, so sign-out and session expiry can clear them all.
 const LOCAL_KEY_PREFIX = 'cc:';
 

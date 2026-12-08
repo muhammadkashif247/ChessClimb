@@ -25,6 +25,10 @@ impl Config {
     /// Builds the config from any key lookup; `from_env` uses the process environment.
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Self> {
         let or = |key: &str, default: &str| get(key).unwrap_or_else(|| default.to_string());
+        // Vercel sets VERCEL on every deployment. Anything but a prod env there is refused at start.
+        if get("VERCEL").is_some() && or("APP_ENV", "dev") != "prod" {
+            bail!("VERCEL is set but APP_ENV is not prod: refusing to start a non-prod API on Vercel");
+        }
         let cfg = Self {
             app_env: or("APP_ENV", "dev"),
             bind_addr: or("BIND_ADDR", "0.0.0.0:8080"),
@@ -115,6 +119,27 @@ mod tests {
             assert!(cfg.api_shared_secret.is_empty());
             assert!(cfg.cron_secret.is_empty());
         }
+    }
+
+    #[test]
+    fn vercel_refuses_non_prod_env() {
+        let dev = [("DATABASE_URL", "postgres://x"), ("VERCEL", "1")];
+        let err = Config::from_lookup(lookup(&dev)).unwrap_err();
+        assert!(err.to_string().contains("VERCEL"));
+        let test_env = [("DATABASE_URL", "postgres://x"), ("VERCEL", "1"), ("APP_ENV", "test")];
+        assert!(Config::from_lookup(lookup(&test_env)).is_err());
+    }
+
+    #[test]
+    fn vercel_allows_prod_env() {
+        let env = [
+            ("DATABASE_URL", "postgres://x"),
+            ("VERCEL", "1"),
+            ("APP_ENV", "prod"),
+            ("API_SHARED_SECRET", "a"),
+            ("CRON_SECRET", "c"),
+        ];
+        assert_eq!(Config::from_lookup(lookup(&env)).unwrap().app_env, "prod");
     }
 
     #[test]

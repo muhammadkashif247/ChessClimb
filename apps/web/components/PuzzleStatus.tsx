@@ -1,5 +1,6 @@
 import type { Puzzle } from '@/lib/types';
 import type { Solve } from '@/lib/puzzle-solve';
+import { isChessComUrl } from '@/lib/chesscom-url';
 import { isUserTurn } from '@/lib/puzzle-solve';
 
 export type AttemptView = {
@@ -53,7 +54,10 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
           <span className="font-semibold">Solution:</span> {solution.join(' ')}
         </p>
       )}
-      {puzzle.source === 'own' && puzzle.game_url && (
+      {puzzle.source === 'own' && puzzle.game_url && !isChessComUrl(puzzle.game_url) && (
+        <p className="text-subtle">From your game</p>
+      )}
+      {puzzle.source === 'own' && isChessComUrl(puzzle.game_url) && (
         <a
           href={puzzle.game_url}
           target="_blank"

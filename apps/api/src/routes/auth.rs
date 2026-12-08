@@ -3,7 +3,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{
-    auth::{rate_limit, service, service::StartResponse, service::VerifyResponse, AuthUser},
+    auth::{rate_limit::{self, Scope}, service, service::StartResponse, service::VerifyResponse, AuthUser},
     error::AppError,
     state::AppState,
 };
@@ -23,7 +23,7 @@ pub async fn start(
     headers: HeaderMap,
     Json(body): Json<StartBody>,
 ) -> Result<Json<StartResponse>, AppError> {
-    rate_limit::limit(&state.db, &headers).await?;
+    rate_limit::limit(&state.db, &headers, Scope::Start).await?;
     Ok(Json(service::start(&state, &body.username).await?))
 }
 
@@ -32,7 +32,7 @@ pub async fn verify(
     headers: HeaderMap,
     Json(body): Json<VerifyBody>,
 ) -> Result<Json<VerifyResponse>, AppError> {
-    rate_limit::limit(&state.db, &headers).await?;
+    rate_limit::limit(&state.db, &headers, Scope::Verify).await?;
     Ok(Json(service::verify(&state, body.verification_id).await?))
 }
 

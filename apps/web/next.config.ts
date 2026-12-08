@@ -12,6 +12,7 @@ const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
 
 const csp = [
   "default-src 'self'",
+  "object-src 'none'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${devEval}`,
   "worker-src 'self'",
   ['connect-src', "'self'", 'https://api.groq.com', 'https://openrouter.ai', ...testAiOrigins()].join(' '),
@@ -27,6 +28,7 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 ];
 
 const nextConfig: NextConfig = {

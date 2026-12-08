@@ -30,11 +30,17 @@ pub struct StepView {
     pub busy: bool,
 }
 
-/// One sync step. `start` begins a round when none is running; a running round simply carries on.
+/// One sync step. `start` begins a round when none is running; a running round simply carries on. A
+/// `start` within a minute of a round start, or within five minutes of a finished sync, is ignored and
+/// returns the current state. A round that ended in `error` may always restart.
 pub async fn step(state: &AppState, user_id: Uuid, start: bool) -> Result<StepView, AppError> {
     let user = user::load(&state.db, user_id).await?.ok_or_else(AppError::unauthorized)?;
     let running = user.sync_state.status == "syncing";
     if !running && !start {
+        return Ok(view(user.sync_state, false));
+    }
+    // A failed round restarts at once; the guard covers idle, done and syncing.
+    if !running && start && user.sync_state.status != "error" && progress::recently_started(&state.db, user_id).await? {
         return Ok(view(user.sync_state, false));
     }
     match advance(state, &user, start && !running).await {
@@ -91,6 +97,10 @@ async fn begin_round(state: &AppState, user: &User) -> Result<bool> {
     };
     let total = archives::add_months(&mut tx, user.id, &urls).await?;
     set_progress(&mut *tx, user.id, "syncing", 0, total, "").await?;
+    sqlx::query("update users set sync_started_at = now() where id = $1")
+        .bind(user.id)
+        .execute(&mut *tx)
+        .await?;
     tx.commit().await?;
     Ok(true)
 }

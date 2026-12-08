@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { readApiError } from '@/lib/http';
+import { clearLocalData } from '@/lib/local-data';
 import { loadVerification } from '@/lib/verification';
 import type { AuthStartResponse } from '@/lib/types';
 
@@ -50,6 +51,8 @@ export function VerifyForm() {
       setBusy(false);
       return;
     }
+    // A new account must not see the previous account's cached pages or puzzles on this device.
+    await clearLocalData();
     router.push('/onboarding');
   }
 

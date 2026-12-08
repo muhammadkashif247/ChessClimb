@@ -127,6 +127,8 @@ pub async fn answer(
 ) -> Result<Answer, AppError> {
     let not_found = || AppError::api(StatusCode::NOT_FOUND, "not_found", "Drill not found.");
     let (game_id, ply) = parse_id(drill_id).ok_or_else(not_found)?;
+    // The SRS item is the canonical id, never the raw path segment the client sent.
+    let item_id = spot_id(game_id, ply);
     let spot: (String, String, String) = sqlx::query_as(
         "select m.fen_before, g.color, m.best_san from move_analysis m join games g on g.id = m.game_id \
          where g.user_id = $1 and m.game_id = $2 and m.ply = $3 and exists (select 1 from game_tags t \
@@ -147,7 +149,7 @@ pub async fn answer(
     let passed = threat_correct && move_ok;
 
     let mut tx = db.begin().await?;
-    srs::record(&mut tx, user_id, "drill", drill_id, passed).await?;
+    srs::record(&mut tx, user_id, "drill", &item_id, passed).await?;
     tx.commit().await?;
     Ok(Answer {
         threat_correct,
@@ -156,4 +158,22 @@ pub async fn answer(
         best_san: spot.2,
         passed,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn non_canonical_ids_map_to_the_canonical_spot_id() {
+        let game = Uuid::parse_str("0F8E1C2A-1111-4222-8333-944455556666").unwrap();
+        let (parsed_game, ply) = parse_id(&format!("{}:7", game.to_string().to_uppercase())).unwrap();
+        assert_eq!(spot_id(parsed_game, ply), format!("{game}:7"));
+    }
+
+    #[test]
+    fn malformed_ids_are_rejected() {
+        assert!(parse_id("not-a-uuid:3").is_none());
+        assert!(parse_id("0f8e1c2a-1111-4222-8333-944455556666").is_none());
+    }
 }

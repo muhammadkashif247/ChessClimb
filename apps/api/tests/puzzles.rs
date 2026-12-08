@@ -330,3 +330,72 @@ async fn random_window_selection_returns_distinct_puzzles_and_skips_recent_attem
 fn attempted_recently(id: &str) -> bool {
     id.strip_prefix("lp-").and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n < 10)
 }
+
+/// Stores `n` attempts from the last day for `user`, against a placeholder puzzle id.
+async fn fill_day(pool: &sqlx::PgPool, user: uuid::Uuid, n: i64) {
+    sqlx::query(
+        "insert into puzzle_attempts (user_id, puzzle_id, solved, ms, rating_before, rating_after, created_at) \
+         select $1, 'filler-' || g, true, 1000, 1500, 1500, now() - (g * interval '1 second') \
+         from generate_series(1, $2) g",
+    )
+    .bind(user)
+    .bind(n)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn single_attempts_stop_at_the_daily_cap_and_solve_time_is_clamped() {
+    let t = env("http://unused.invalid").await;
+    seed::lichess_puzzles(&t.pool, 1, 1500).await;
+    let user = seed::user(&t.pool, 730_001, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, user, "cap-token").await;
+    let puzzle: String = sqlx::query_scalar("select id from puzzles where source = 'lichess' limit 1")
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    let path = format!("/v1/puzzles/{puzzle}/attempt");
+
+    fill_day(&t.pool, user, 1999).await;
+    let body = json!({"solved": true, "ms": 9_999_999});
+    let (status, res) = call(&t.app, "POST", &path, Some(&token), Some(body.clone())).await;
+    assert_eq!(status, StatusCode::OK, "{res}");
+    let ms: i32 = sqlx::query_scalar("select ms from puzzle_attempts where user_id = $1 order by created_at desc limit 1")
+        .bind(user)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert_eq!(ms, 600_000, "solve time is clamped to ten minutes");
+
+    let (status, res) = call(&t.app, "POST", &path, Some(&token), Some(body)).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{res}");
+    assert_eq!(res["error"]["code"], "rate_limited");
+}
+
+#[tokio::test]
+async fn bulk_items_count_toward_the_daily_cap() {
+    let t = env("http://unused.invalid").await;
+    seed::lichess_puzzles(&t.pool, 1, 1500).await;
+    let user = seed::user(&t.pool, 730_002, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, user, "bulk-cap-token").await;
+    let puzzle: String = sqlx::query_scalar("select id from puzzles where source = 'lichess' limit 1")
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    let items = |n: i64| -> serde_json::Value {
+        let now = chrono::Utc::now();
+        let items: Vec<_> = (1..=n)
+            .map(|i| json!({"puzzle_id": puzzle, "solved": true, "ms": 1000, "at": (now - chrono::Duration::minutes(i)).to_rfc3339()}))
+            .collect();
+        json!({ "items": items })
+    };
+
+    fill_day(&t.pool, user, 1995).await;
+    let (status, res) = call(&t.app, "POST", "/v1/puzzles/attempts/bulk", Some(&token), Some(items(6))).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "six items would pass 2000: {res}");
+    let (status, res) = call(&t.app, "POST", "/v1/puzzles/attempts/bulk", Some(&token), Some(items(5))).await;
+    assert_eq!(status, StatusCode::OK, "{res}");
+    let (status, _) = call(&t.app, "POST", "/v1/puzzles/attempts/bulk", Some(&token), Some(items(1))).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+}

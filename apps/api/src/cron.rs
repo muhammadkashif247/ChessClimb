@@ -1,4 +1,6 @@
 //! The daily cron (spec 09): prune expired sessions and verifications, and `auth_attempts` older than a day.
+//! It also keeps the free-tier tables small: puzzle attempts older than 90 days, and scenario runs left
+//! active for over a day.
 use axum::http::HeaderMap;
 use sqlx::PgPool;
 
@@ -18,6 +20,12 @@ pub async fn prune(db: &PgPool) -> Result<(), sqlx::Error> {
     sqlx::query("delete from sessions where expires_at < now()").execute(db).await?;
     sqlx::query("delete from verifications where expires_at < now()").execute(db).await?;
     sqlx::query("delete from auth_attempts where window_start < now() - interval '1 day'")
+        .execute(db)
+        .await?;
+    sqlx::query("delete from puzzle_attempts where created_at < now() - interval '90 days'")
+        .execute(db)
+        .await?;
+    sqlx::query("delete from scenario_runs where status = 'active' and created_at < now() - interval '1 day'")
         .execute(db)
         .await?;
     Ok(())

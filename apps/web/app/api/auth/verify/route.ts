@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { rejectCrossOrigin } from '@/lib/origin';
 import { sessionCookieOptions, SESSION_COOKIE } from '@/lib/session';
 import { clientIpHeaders, fetchRust } from '@/lib/upstream';
-import type { AuthVerifyResponse } from '@/lib/types';
+import { parseVerifyBody } from '@/lib/verify-body';
 
 export async function POST(req: Request): Promise<Response> {
+  const denied = rejectCrossOrigin(req);
+  if (denied) return denied;
   const upstream = await fetchRust('/v1/auth/verify', {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...clientIpHeaders(req) },
@@ -17,9 +20,16 @@ export async function POST(req: Request): Promise<Response> {
     });
   }
 
+  const parsed = parseVerifyBody(text);
+  if (!parsed) {
+    return Response.json(
+      { error: { code: 'bad_upstream', message: 'The ChessClimb server sent an unexpected reply.' } },
+      { status: 502 },
+    );
+  }
+
   // The token stays server-side: it goes into the HttpOnly cookie and never reaches the browser.
-  const { token, user } = JSON.parse(text) as AuthVerifyResponse;
-  const res = NextResponse.json({ user });
-  res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  const res = NextResponse.json({ user: parsed.user });
+  res.cookies.set(SESSION_COOKIE, parsed.token, sessionCookieOptions());
   return res;
 }

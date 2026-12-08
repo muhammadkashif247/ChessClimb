@@ -142,7 +142,12 @@ async fn sign_in_then_step_through_a_round_and_an_incremental_round() {
         .unwrap();
     assert_eq!(queued_analysis, 3, "the finished round marks the chess games for analysis");
 
-    // Round two (incremental): the past month is skipped, the current month sends If-None-Match.
+    // Round two (incremental): the past month is skipped, the current month sends If-None-Match. The guard
+    // ignores a start within minutes of the last round, so age the round's timestamps first.
+    sqlx::query("update users set last_synced_at = now() - interval '10 minutes', sync_started_at = now() - interval '10 minutes'")
+        .execute(&t.pool)
+        .await
+        .unwrap();
     let (status, step) = call(app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
     assert_eq!(status, StatusCode::OK, "{step}");
     assert_eq!(step["done"], true, "only the current month was left, and it answered 304: {step}");

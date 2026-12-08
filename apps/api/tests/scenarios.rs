@@ -183,3 +183,25 @@ async fn only_one_of_two_concurrent_finishes_stores_the_run() {
     let wins = [a.is_ok(), b.is_ok()].iter().filter(|won| **won).count();
     assert_eq!(wins, 1, "exactly one finish may store the run");
 }
+
+#[tokio::test]
+async fn starting_again_reuses_the_active_run() {
+    let t = env("http://unused.invalid").await;
+    let user = seed::user(&t.pool, 720_010, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, user, "scenario-reuse").await;
+    let game = seed::game(&t.pool, user, "white", "loss", "checkmated", &["e2e4", "e7e5"], 3).await;
+    let id = scenario(&t, user, game, 4, QUIET_FEN, "missed_win", "win").await;
+    let path = format!("/v1/scenarios/{id}/runs");
+
+    let (status, first) = call(&t.app, "POST", &path, Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    let (status, second) = call(&t.app, "POST", &path, Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{second}");
+    assert_eq!(first["run_id"], second["run_id"], "the active run is returned, not a new one");
+    let runs: i64 = sqlx::query_scalar("select count(*) from scenario_runs where scenario_id = $1")
+        .bind(id)
+        .fetch_one(&t.pool)
+        .await
+        .unwrap();
+    assert_eq!(runs, 1);
+}

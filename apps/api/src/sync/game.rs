@@ -43,6 +43,16 @@ pub fn outcome(code: &str) -> &'static str {
 }
 
 /// `ECOUrl` slug after `/openings/`, first four `-` tokens joined with spaces.
+/// The chess.com game link, kept only when it is an https link on www.chess.com. Anything else is stored
+/// as an empty string (the column is `not null`).
+pub fn trusted_url(url: &str) -> String {
+    if url.starts_with("https://www.chess.com/") {
+        url.to_string()
+    } else {
+        String::new()
+    }
+}
+
 pub fn opening_name(eco_url: Option<&str>) -> Option<String> {
     let slug = eco_url?.split("/openings/").nth(1)?.split(['?', '#']).next()?;
     let name = slug.split('-').take(4).collect::<Vec<_>>().join(" ");
@@ -67,7 +77,7 @@ pub fn build(username: &str, g: &MonthGame) -> Result<NewGame> {
     let ply_count = parsed.moves_uci.len() as i32;
     Ok(NewGame {
         chesscom_uuid: g.uuid.clone(),
-        url: g.url.clone(),
+        url: trusted_url(&g.url),
         time_class: g.time_class.clone(),
         time_control: g.time_control.clone(),
         rules: g.rules.clone(),
@@ -126,6 +136,14 @@ mod tests {
         assert_eq!(opening_name(None), None);
         assert_eq!(opening_name(Some("https://www.chess.com/openings/Undefined")), None);
         assert_eq!(opening_name(Some("https://www.chess.com/openings/")), None);
+    }
+
+    #[test]
+    fn only_chess_com_https_links_are_stored() {
+        assert_eq!(trusted_url("https://www.chess.com/game/live/1"), "https://www.chess.com/game/live/1");
+        assert_eq!(trusted_url("http://www.chess.com/game/live/1"), "");
+        assert_eq!(trusted_url("https://evil.example/www.chess.com/"), "");
+        assert_eq!(trusted_url("javascript:alert(1)"), "");
     }
 
     #[test]

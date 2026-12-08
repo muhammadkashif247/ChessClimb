@@ -126,6 +126,12 @@ async fn a_failed_month_records_error_and_start_recovers_the_round() {
     assert_eq!(step["done"], true);
     assert_eq!(step["busy"], false);
     assert_eq!(sync_status(&t.pool, user).await, "error");
+    // A start within a minute of the round's start is ignored, so age the round before the restart.
+    sqlx::query("update users set sync_started_at = now() - interval '10 minutes' where id = $1")
+        .bind(user)
+        .execute(&t.pool)
+        .await
+        .unwrap();
 
     let (_, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
     assert_eq!(step["sync_state"]["status"], "syncing", "start:true begins a new round: {step}");
@@ -133,4 +139,62 @@ async fn a_failed_month_records_error_and_start_recovers_the_round() {
     let (_, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({}))).await;
     assert_eq!(step["done"], true, "the round finishes: {step}");
     assert_eq!(step["sync_state"]["status"], "done");
+}
+
+#[tokio::test]
+async fn a_start_inside_the_guard_window_is_ignored() {
+    // No chess.com mocks: a real round would fail and show as `error`.
+    let server = MockServer::start().await;
+    let t = env(&server.uri()).await;
+    let user = kashif(&t.pool).await;
+    let token = sign_in(&t.pool, user, "guard-token").await;
+
+    // A sync finished under five minutes ago.
+    sqlx::query("update users set last_synced_at = now() - interval '1 minute' where id = $1")
+        .bind(user)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let (status, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
+    assert_eq!(status, StatusCode::OK, "{step}");
+    assert_eq!(step["sync_state"]["status"], "idle", "ignored, no round: {step}");
+
+    // A round started under a minute ago.
+    sqlx::query("update users set last_synced_at = null, sync_started_at = now() - interval '10 seconds' where id = $1")
+        .bind(user)
+        .execute(&t.pool)
+        .await
+        .unwrap();
+    let (_, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
+    assert_eq!(step["sync_state"]["status"], "idle", "ignored, no round: {step}");
+    assert_eq!(sync_status(&t.pool, user).await, "idle");
+}
+
+#[tokio::test]
+async fn a_failed_round_restarts_at_once_even_inside_the_guard_window() {
+    let server = MockServer::start().await;
+    let t = env(&server.uri()).await;
+    mount_archives_and_stats(&server).await;
+    let user = kashif(&t.pool).await;
+    let token = sign_in(&t.pool, user, "error-restart-token").await;
+
+    // A round failed ten seconds ago: the error state, with a recent round start.
+    sqlx::query(
+        "update users set sync_state = jsonb_build_object('status', 'error', 'months_done', 0, 'months_total', 0, \
+         'cursor', ''), sync_started_at = now() - interval '10 seconds' where id = $1",
+    )
+    .bind(user)
+    .execute(&t.pool)
+    .await
+    .unwrap();
+    let (status, step) = call(&t.app, "POST", "/v1/sync/step", Some(&token), Some(json!({"start": true}))).await;
+    assert_eq!(status, StatusCode::OK, "{step}");
+    let restarted: bool = sqlx::query_scalar(
+        "select sync_started_at > now() - interval '5 seconds' from users where id = $1",
+    )
+    .bind(user)
+    .fetch_one(&t.pool)
+    .await
+    .unwrap();
+    assert!(restarted, "the error round began again, so sync_started_at moved: {step}");
 }

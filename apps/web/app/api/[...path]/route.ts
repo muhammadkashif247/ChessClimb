@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { isAllowedPath } from '@/lib/bff-allowlist';
+import { rejectCrossOrigin } from '@/lib/origin';
 import { SESSION_COOKIE } from '@/lib/session';
 import { clientIpHeaders, fetchRust, relay } from '@/lib/upstream';
 
@@ -11,6 +12,9 @@ function json(body: unknown, status: number): Response {
 
 // Generic proxy for client components: allowlisted contract paths only, Bearer added from the cookie.
 async function forward(req: NextRequest, ctx: Ctx): Promise<Response> {
+  const denied = rejectCrossOrigin(req);
+  if (denied) return denied;
+
   const { path } = await ctx.params;
   const pathname = `/${path.join('/')}`;
   if (!isAllowedPath(req.method, pathname)) {

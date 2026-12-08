@@ -1,13 +1,34 @@
 //! The auth limiter (spec 09): at most 10 requests per client IP per minute on `/auth/start` and
 //! `/auth/verify`. One upsert per request into `auth_attempts`, keyed by the minute window.
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv6Addr};
 
 use axum::http::{HeaderMap, StatusCode};
 use sqlx::PgPool;
 
 use crate::error::AppError;
 
-const LIMIT_PER_MINUTE: i64 = 10;
+/// One limiter bucket per endpoint. Each has its own count per client IP and minute.
+#[derive(Debug, Clone, Copy)]
+pub enum Scope {
+    Start,
+    Verify,
+}
+
+impl Scope {
+    fn prefix(self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Verify => "verify",
+        }
+    }
+
+    fn per_minute(self) -> i64 {
+        match self {
+            Self::Start => 10,
+            Self::Verify => 30,
+        }
+    }
+}
 
 /// Client IP for the limiter. The BFF sends `x-client-ip` (Vercel rewrites `x-forwarded-for` on the
 /// API side), and the secret guard ensures only the BFF reaches us. Local dev falls back to the first
@@ -18,11 +39,11 @@ pub fn client_ip(headers: &HeaderMap) -> Option<String> {
         .or_else(|| header_str(headers, "x-forwarded-for").and_then(|xff| parse_ip(xff.split(',').next()?)))
 }
 
-/// Counts this request against its client IP. With no valid IP, the limiter is skipped (no shared
-/// bucket) and a warning is logged.
-pub async fn limit(db: &PgPool, headers: &HeaderMap) -> Result<(), AppError> {
+/// Counts this request against its client IP and endpoint. With no valid IP, the limiter is skipped (no
+/// shared bucket) and a warning is logged.
+pub async fn limit(db: &PgPool, headers: &HeaderMap, scope: Scope) -> Result<(), AppError> {
     match client_ip(headers) {
-        Some(ip) => check(db, &ip).await,
+        Some(ip) => check(db, &format!("{}:{}", scope.prefix(), limiter_key(&ip)), scope.per_minute()).await,
         None => {
             tracing::warn!("no valid client IP on auth request; rate limit skipped");
             Ok(())
@@ -31,16 +52,16 @@ pub async fn limit(db: &PgPool, headers: &HeaderMap) -> Result<(), AppError> {
 }
 
 /// Counts this request in the current minute and fails with 429 `rate_limited` past the limit.
-async fn check(db: &PgPool, ip: &str) -> Result<(), AppError> {
+async fn check(db: &PgPool, key: &str, per_minute: i64) -> Result<(), AppError> {
     let count: i32 = sqlx::query_scalar(
         "insert into auth_attempts (key, window_start, count) values ($1, date_trunc('minute', now()), 1) \
          on conflict (key, window_start) do update set count = auth_attempts.count + 1 \
          returning count",
     )
-    .bind(ip)
+    .bind(key)
     .fetch_one(db)
     .await?;
-    if i64::from(count) > LIMIT_PER_MINUTE {
+    if i64::from(count) > per_minute {
         return Err(rate_limited());
     }
     Ok(())
@@ -57,6 +78,18 @@ pub fn rate_limited() -> AppError {
 
 fn header_str<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name).and_then(|v| v.to_str().ok())
+}
+
+/// The bucket an address counts in: IPv4 as is; IPv6 as its /64 prefix, so one host cannot escape the
+/// limit by rotating addresses inside its own subnet.
+pub fn limiter_key(ip: &str) -> String {
+    match ip.parse::<IpAddr>() {
+        Ok(IpAddr::V6(v6)) => {
+            let s = v6.segments();
+            format!("{}/64", Ipv6Addr::new(s[0], s[1], s[2], s[3], 0, 0, 0, 0))
+        }
+        _ => ip.to_string(),
+    }
 }
 
 /// Parses a trimmed IPv4 or IPv6 address and returns its canonical form.
@@ -107,6 +140,25 @@ mod tests {
     #[test]
     fn client_ip_is_none_without_headers() {
         assert_eq!(client_ip(&HeaderMap::new()), None);
+    }
+
+    #[test]
+    fn ipv6_is_bucketed_by_slash_64() {
+        assert_eq!(limiter_key("2001:db8:1:2:aaaa:bbbb:cccc:dddd"), "2001:db8:1:2::/64");
+        assert_eq!(limiter_key("2001:db8:1:2::1"), limiter_key("2001:db8:1:2:ffff::9"));
+        assert_ne!(limiter_key("2001:db8:1:2::1"), limiter_key("2001:db8:1:3::1"));
+    }
+
+    #[test]
+    fn ipv4_keys_are_the_address() {
+        assert_eq!(limiter_key("198.51.100.4"), "198.51.100.4");
+    }
+
+    #[test]
+    fn endpoints_have_separate_limits() {
+        assert_eq!(Scope::Start.per_minute(), 10);
+        assert_eq!(Scope::Verify.per_minute(), 30);
+        assert_ne!(Scope::Start.prefix(), Scope::Verify.prefix());
     }
 
     #[test]

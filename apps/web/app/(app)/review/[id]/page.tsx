@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { api } from '@/lib/api';
+import { isChessComUrl } from '@/lib/chesscom-url';
 import { formatDate } from '@/lib/format';
 import { RESULT_LABELS } from '@/lib/labels';
 import { loadOrNull } from '@/lib/load';
@@ -19,14 +20,18 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           {formatDate(game.end_time)} · {game.time_class} · as {game.color} ·{' '}
           {RESULT_LABELS[game.result] ?? game.result}
         </p>
-        <a
-          href={game.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit font-semibold text-accent underline underline-offset-4"
-        >
-          View on chess.com (opens in a new tab)
-        </a>
+        {isChessComUrl(game.url) ? (
+          <a
+            href={game.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-fit font-semibold text-accent underline underline-offset-4"
+          >
+            View on chess.com (opens in a new tab)
+          </a>
+        ) : (
+          <p className="text-subtle">Game on chess.com</p>
+        )}
       </header>
       {game.analysis.length === 0 && (
         <p className="text-subtle">This game is not analysed yet. You can still step through the moves.</p>

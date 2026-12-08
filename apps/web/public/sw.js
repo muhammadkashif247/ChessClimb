@@ -1,7 +1,10 @@
 // ChessClimb service worker. Hand-written; see specs/04-frontend.md (PWA).
-const CACHE = 'cc-v1';
-const PRECACHE = ['/today', '/puzzles', '/offline'];
+// Only the app shell is cached: /offline, static assets, icons and the engine. Authenticated HTML pages
+// are never cached, so a shared device cannot show another account's pages offline.
+const CACHE = 'cc-v2';
+const PRECACHE = ['/offline'];
 const SWR_API = '/api/puzzles/batch';
+const SHELL_PREFIXES = ['/_next/static/', '/icons/', '/engine/'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -11,10 +14,9 @@ self.addEventListener('install', (event) => {
         PRECACHE.map(async (url) => {
           try {
             const res = await fetch(url, { credentials: 'same-origin' });
-            // A signed-out /today redirects to /login: never cache that as the page.
             if (res.ok && !res.redirected) await cache.put(url, res);
           } catch {
-            // Offline during install: the page is fetched on first visit instead.
+            // Offline during install: the offline page is fetched on first failed navigation instead.
           }
         }),
       );
@@ -37,14 +39,15 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith('/_next/static/')) {
+  if (SHELL_PREFIXES.some((p) => url.pathname.startsWith(p))) {
     event.respondWith(cacheFirst(req));
   } else if (url.pathname === SWR_API) {
+    // Keyed by URL only, not by user: clearLocalData() on login drops it so another account never sees it.
     event.respondWith(staleWhileRevalidate(req));
   } else if (url.pathname.startsWith('/api/')) {
     return; // never cached
   } else if (req.mode === 'navigate') {
-    event.respondWith(networkFirstPage(req));
+    event.respondWith(networkOnlyPage(req));
   }
 });
 
@@ -57,14 +60,13 @@ async function cacheFirst(req) {
   return res;
 }
 
-async function networkFirstPage(req) {
-  const cache = await caches.open(CACHE);
+// Pages go to the network and are never stored. Offline, only the cached /offline page is shown.
+async function networkOnlyPage(req) {
   try {
-    const res = await fetch(req);
-    if (res.ok && !res.redirected) await cache.put(req, res.clone());
-    return res;
+    return await fetch(req);
   } catch {
-    return (await cache.match(req)) || (await cache.match('/offline')) || Response.error();
+    const cache = await caches.open(CACHE);
+    return (await cache.match('/offline')) || Response.error();
   }
 }
 

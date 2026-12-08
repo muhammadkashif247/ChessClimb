@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AnalysisPill } from '@/components/AnalysisPill';
 import { NavBar } from '@/components/NavBar';
+import { SiteFooter } from '@/components/SiteFooter';
 import { RunnerMount } from '@/lib/runner/RunnerMount';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -19,6 +20,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <AnalysisPill />
         </div>
         {children}
+        <SiteFooter />
       </main>
     </div>
   );

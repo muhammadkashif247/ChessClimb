@@ -77,6 +77,18 @@ Docker/Oracle deploy). `api-contract.md` is updated to match.
 - `create table auth_attempts (key text not null, window_start timestamptz not null,
   count int not null default 0, primary key (key, window_start));`
 
+## Later migrations
+- `0005_refresh.sql`: `profiles.refreshed_at`, `games.analysed_at` (self-healing milestone refresh).
+- `0006_sync_guard.sql`: `users.sync_started_at`. A `start:true` is ignored within 60 s of the last start
+  or 5 min of the last completed sync, unless the last round ended in `error`.
+
+## Abuse caps
+- Puzzle attempts: at most 2000 per user per 24 h (429). `ms` is clamped to 0..600000.
+- Scenario start reuses the user's active run for that scenario.
+- Cron also prunes attempts older than 90 days and active runs older than 1 day.
+- Auth limiter: `start` 10/min, `verify` 30/min per IP. IPv6 is keyed by /64.
+- Body limits: auth 4 KB, small JSON 32 KB, bulk attempts 64 KB, lessons 64 KB, analysis 256 KB.
+
 ## Rate limit (auth only)
 - `POST /auth/start` and `/auth/verify`: at most 10 per client IP per minute.
 - Fixed window `date_trunc('minute', now())`, one upsert:

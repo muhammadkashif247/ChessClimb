@@ -23,7 +23,8 @@ pub struct Started {
     pub start_cp: Option<i32>,
 }
 
-/// Starts a run of the user's scenario. The engine strength follows the ladder target.
+/// Starts a run of the user's scenario. The user's active run for it is reused when one exists; otherwise
+/// a new run starts at the engine strength the ladder target gives.
 pub async fn start(state: &AppState, user_id: Uuid, scenario_id: Uuid) -> Result<Started, AppError> {
     let db = &state.db;
     let (fen, objective, start_cp): (String, String, Option<i32>) =
@@ -33,16 +34,30 @@ pub async fn start(state: &AppState, user_id: Uuid, scenario_id: Uuid) -> Result
             .fetch_optional(db)
             .await?
             .ok_or_else(run_load::not_found)?;
-    let engine_skill = rules::engine_skill(ladder_target(db, user_id).await?);
-    let run_id: Uuid = sqlx::query_scalar(
-        "insert into scenario_runs (scenario_id, user_id, fen, engine_skill) values ($1, $2, $3, $4) returning id",
+    let active: Option<(Uuid, i32)> = sqlx::query_as(
+        "select id, engine_skill from scenario_runs where scenario_id = $1 and user_id = $2 and status = 'active' \
+         order by created_at desc limit 1",
     )
     .bind(scenario_id)
     .bind(user_id)
-    .bind(&fen)
-    .bind(i32::from(engine_skill))
-    .fetch_one(db)
+    .fetch_optional(db)
     .await?;
+    let (run_id, engine_skill) = match active {
+        Some((run_id, skill)) => (run_id, u8::try_from(skill).unwrap_or(0)),
+        None => {
+            let skill = rules::engine_skill(ladder_target(db, user_id).await?);
+            let run_id: Uuid = sqlx::query_scalar(
+                "insert into scenario_runs (scenario_id, user_id, fen, engine_skill) values ($1, $2, $3, $4) returning id",
+            )
+            .bind(scenario_id)
+            .bind(user_id)
+            .bind(&fen)
+            .bind(i32::from(skill))
+            .fetch_one(db)
+            .await?;
+            (run_id, skill)
+        }
+    };
     let orientation = if user_color(&fen) == Color::White { "white" } else { "black" };
     Ok(Started {
         run_id,

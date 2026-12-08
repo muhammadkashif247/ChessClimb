@@ -59,8 +59,8 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 ## Puzzles and drill
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/puzzles/next?n=10&theme=&source=` 🔒 (`theme` is a Lichess puzzle theme name, e.g. `fork`, `mateIn1`, `hangingPiece`; `source=own` returns only own puzzles, due first; spec 11) | `{items: Puzzle[], puzzle_rating}` |
-| GET | `/puzzles/batch?n=50` 🔒 | same, for offline |
+| GET | `/puzzles/next?n=10&theme=&source=own\|library` 🔒 (`source` defaults to `own`: the user's own puzzles, due first, then never tried by common theme, newest game first; `theme` filters own puzzles and falls back to all own when none match. `library`: Lichess only, due first, then near the rating on weakness themes; `theme` is a Lichess theme name, e.g. `fork`, `mateIn1`; spec 14 §1. Other values → 400 `bad_source`) | `{items: Puzzle[], puzzle_rating}` |
+| GET | `/puzzles/batch?n=50&source=own\|library` 🔒 (`source` defaults to `own`) | same, for offline |
 | GET | `/puzzles/rush` 🔒 | `{items: Puzzle[]}`: 40 Lichess puzzles, one per rating band climbing from about 600 to 2400. Records nothing (spec 13 §3) |
 | POST | `/puzzles/{id}/attempt` 🔒 | `{solved, ms}` → `{puzzle_rating, delta}` |
 | POST | `/puzzles/attempts/bulk` 🔒 | `{items:[{puzzle_id, solved, ms, at}]}` → `{puzzle_rating}` |
@@ -68,6 +68,13 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 | POST | `/drill/{id}/answer` 🔒 | `{option_id, move_uci, move_ok}` (`move_ok` computed by the browser engine; server checks `move_uci` is legal) → `{threat_correct, move_ok, correct_option_id, best_san, passed}` |
 
 `Puzzle = {id, source:'lichess'|'own', fen, moves: string[], has_setup, rating, themes, game_url?}`
+
+## Endgames
+| Method | Path | Body → Response |
+|---|---|---|
+| GET | `/endgames` 🔒 | `{items: Endgame[]}`: the user's endgame mistakes (labelled mistake or blunder, `win_before >= 35`) in their newest 100 standard games, newest game first, at most 30 (spec 14 §2) |
+
+`Endgame = {id: "{game_id}-{ply}", game_id, ply, fen, color, goal: 'win'|'draw', played_san, best_san, end_time, opp_username}`. `goal` is `win` when `win_before >= 65`, else `draw`. `fen` is the position before the move.
 
 ## Scenarios
 | Method | Path | Body → Response |
@@ -81,10 +88,7 @@ The browser plays the opponent with its engine (Skill Level `engine_skill`, 300 
 ## Openings
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/openings/repertoire` 🔒 | `{band, white: string[][], black_vs_e4, black_vs_d4, black_vs_other}` |
-| GET | `/openings/drill` 🔒 | `{line_id, side:'white'\|'black', moves_san: string[]}` (`line_id` = `band:side:index`, e.g. `400-1000:white:3`) |
-| POST | `/openings/drill/{line_id}` 🔒 | `{passed}` → `{next_due_at}` |
-| GET | `/openings/deviations` 🔒 | `{items:[{game_id, end_time, color, ply, played_san, expected_san: string[]}]}` |
+| GET | `/openings/mine` 🔒 | `{openings:[{name, color, games, win, loss, draw}], mistakes:[{id, game_id, ply, fen, color, opening, played_san, best_san, best_uci, label, count}]}` (spec 14 §3: the newest 100 chess games; mistakes are moves before ply 24 labelled mistake or blunder, grouped by position and move) |
 
 ## Lessons
 | Method | Path | Body → Response |

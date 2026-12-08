@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { clientApi } from '@/lib/client-api';
 import { applyUci } from '@/lib/chess';
-import { queueAttempt, readBatch, saveBatch, takeCached } from '@/lib/offline';
+import { queueAttempt, readBatch, saveBatch, takeCached, type PuzzleSource } from '@/lib/offline';
 import {
   isUserTurn,
   playAutoMove,
@@ -15,12 +15,13 @@ import type { AttemptView } from './PuzzleStatus';
 import { useAttemptSync } from './useAttemptSync';
 
 export const BATCH_N = 10;
+const OWN_EMPTY_TEXT = 'No puzzles yet. Sync and let your games be analysed; each mistake becomes a puzzle.';
+const LIBRARY_EMPTY_TEXT = 'No extra puzzles for you right now. Try again later.';
 // Pause before the lichess setup move and the opponent's reply, so the user can see the last move.
 const REPLY_DELAY_MS = 600;
 
-// "Fix your mistakes": own puzzles only, a fixed set, then onFinish instead of refilling.
+// "Fix your mistakes": a fixed set, then onFinish instead of refilling.
 export type TrainerSession = {
-  source: 'own';
   size: number;
   emptyText: string;
   onPuzzleEnd: (puzzle: Puzzle, solved: boolean) => void;
@@ -29,10 +30,10 @@ export type TrainerSession = {
 };
 
 // All puzzle-trainer state and effects. The component only renders what this returns.
-export function useTrainer(session?: TrainerSession) {
+export function useTrainer(source: PuzzleSource, session?: TrainerSession) {
   const size = session?.size ?? BATCH_N;
-  const source = session?.source;
-  const emptyText = session?.emptyText ?? 'No puzzles yet. Sync and analyse more games.';
+  const fromSession = session !== undefined;
+  const emptyText = session?.emptyText ?? (source === 'own' ? OWN_EMPTY_TEXT : LIBRARY_EMPTY_TEXT);
   const [theme, setTheme] = useState('');
   const [queue, setQueue] = useState<Puzzle[]>([]);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
@@ -66,7 +67,7 @@ export function useTrainer(session?: TrainerSession) {
       setLoading(true);
       setError(null);
       const params = new URLSearchParams({ n: String(size) });
-      if (source) params.set('source', source);
+      params.set('source', source);
       if (pickedTheme) params.set('theme', pickedTheme);
       let items: Puzzle[];
       try {
@@ -75,13 +76,13 @@ export function useTrainer(session?: TrainerSession) {
         setOffline(false);
         items = res.items;
       } catch (err) {
-        items = source ? [] : takeCached(BATCH_N);
+        items = fromSession ? [] : takeCached(source, BATCH_N);
         if (items.length === 0) {
           setError(err instanceof Error ? err.message : 'Puzzles could not load.');
           setLoading(false);
           return;
         }
-        setRating(readBatch()?.puzzle_rating ?? null);
+        setRating(readBatch(source)?.puzzle_rating ?? null);
         setOffline(true);
       }
       const [first, ...rest] = items;
@@ -90,16 +91,16 @@ export function useTrainer(session?: TrainerSession) {
       else setError(emptyText);
       setLoading(false);
     },
-    [show, size, source, emptyText],
+    [show, size, source, fromSession, emptyText],
   );
 
   useEffect(() => {
     void refill('');
     // Keep the offline cache fresh while online. Failure just leaves the old cache in place.
-    clientApi<PuzzleBatchResponse>('/puzzles/batch?n=50')
-      .then(saveBatch)
+    clientApi<PuzzleBatchResponse>(`/puzzles/batch?n=50&source=${source}`)
+      .then((batch) => saveBatch(source, batch))
       .catch(() => undefined);
-  }, [refill]);
+  }, [refill, source]);
 
   const userId = useAttemptSync(setRating);
 

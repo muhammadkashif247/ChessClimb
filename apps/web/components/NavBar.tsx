@@ -10,13 +10,32 @@ type Item = { href: string; label: string; match: string[] };
 export const NAV_ITEMS: Item[] = [
   { href: '/today', label: 'Today', match: ['/today', '/ladder', '/insights', '/games', '/review'] },
   { href: '/puzzles', label: 'Puzzles', match: ['/puzzles'] },
-  { href: '/train', label: 'Train', match: ['/train', '/drill', '/scenarios', '/openings'] },
+  {
+    href: '/train',
+    label: 'Train',
+    match: ['/train', '/drill', '/scenarios', '/openings', '/practice', '/endgames', '/puzzles/rush', '/vision', '/play', '/analysis'],
+  },
   { href: '/learn', label: 'Learn', match: ['/learn', '/lessons', '/coach'] },
   { href: '/me', label: 'Me', match: ['/me', '/onboarding'] },
 ];
 
+// Longest matching prefix wins, so /puzzles/rush highlights Train while /puzzles keeps Puzzles.
+function matchLength(item: Item, pathname: string): number {
+  const hits = item.match.filter((m) => pathname === m || pathname.startsWith(`${m}/`));
+  return hits.reduce((longest, m) => Math.max(longest, m.length), 0);
+}
+
 export function isActive(item: Item, pathname: string): boolean {
-  return item.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
+  let best: Item | undefined;
+  let bestLength = 0;
+  for (const candidate of NAV_ITEMS) {
+    const length = matchLength(candidate, pathname);
+    if (length > bestLength) {
+      best = candidate;
+      bestLength = length;
+    }
+  }
+  return best === item;
 }
 
 const svgProps = {

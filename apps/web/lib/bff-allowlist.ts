@@ -1,8 +1,8 @@
 // Paths the generic BFF proxy (app/api/[...path]) may forward, mirrored from specs/api-contract.md.
 // /auth/* and /healthz are excluded: they have dedicated route handlers that manage the cookie.
 // The one exception is POST /auth/device-code (issuing a code needs the signed-in user's Bearer token).
-// Ids are `[\w-]+` so a segment can never hold a slash or a dot-dot. Opening line ids are `band:side:index`
-// and drill ids are `<uuid>:<ply>`, so those routes also allow colons (still no dots or slashes).
+// Ids are `[\w-]+` so a segment can never hold a slash or a dot-dot. Drill ids are `<uuid>:<ply>`, so those
+// routes also allow colons (still no dots or slashes).
 // Next decodes route params, so a colon usually arrives raw; a literal `%3A` (encodeURIComponent) is allowed too.
 const ID = '[\\w-]+';
 const COLON_ID = '(?:[\\w:-]|%3A)+';
@@ -21,6 +21,7 @@ const RULES: Rule[] = [
   { method: 'GET', path: /^\/insights\/deep$/ },
   { method: 'GET', path: /^\/games$/ },
   { method: 'GET', path: new RegExp(`^/games/${ID}/moves$`) },
+  { method: 'GET', path: /^\/endgames$/ },
   { method: 'GET', path: /^\/ladder$/ },
   { method: 'GET', path: /^\/goals$/ },
   { method: 'GET', path: /^\/plan\/today$/ },
@@ -34,10 +35,7 @@ const RULES: Rule[] = [
   { method: 'GET', path: /^\/scenarios$/ },
   { method: 'POST', path: new RegExp(`^/scenarios/${ID}/runs$`) },
   { method: 'POST', path: new RegExp(`^/scenario-runs/${ID}/finish$`) },
-  { method: 'GET', path: /^\/openings\/repertoire$/ },
-  { method: 'GET', path: /^\/openings\/drill$/ },
-  { method: 'POST', path: new RegExp(`^/openings/drill/${COLON_ID}$`) },
-  { method: 'GET', path: /^\/openings\/deviations$/ },
+  { method: 'GET', path: /^\/openings\/mine$/ },
   { method: 'GET', path: /^\/lessons$/ },
   { method: 'GET', path: new RegExp(`^/lessons/${ID}$`) },
   { method: 'PUT', path: new RegExp(`^/lessons/${ID}$`) },

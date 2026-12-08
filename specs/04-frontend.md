@@ -36,7 +36,7 @@ components using `useState`. No chart library: use inline SVG sparklines and bar
 | `/puzzles` | Puzzle trainer (themes picker, own/lichess mix), rating shown, streak |
 | `/drill` | Safety-check drill: step 1, multiple choice "what does their last move threaten?"; step 2, play a move |
 | `/scenarios` | List grouped by theme → `/scenarios/run/[id]`: play vs the engine, moves left, result + debrief |
-| `/openings` | Repertoire tree for the user's band, a drill button, "where your games left the repertoire" list |
+| `/openings` | Your openings from your last 100 games: what you play, where you go wrong, a drill on those positions (spec 14) |
 | `/lessons` | Topics for the band (recommended ones first), each with lesson + free tutorial links → `/lessons/[id]` (sections, boards, quiz) |
 | `/coach` | Chat with suggestions ("Why do I keep losing pieces?"), shows the remaining daily messages |
 | `/me` | Account, sync now, last synced, logout, delete account |

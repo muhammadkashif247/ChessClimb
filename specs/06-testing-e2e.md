@@ -5,7 +5,7 @@
 ## Layers
 | Layer | Tool | Where | What |
 |---|---|---|---|
-| Rust unit | `cargo test` | next to the code (`#[cfg(test)]`) | win% formula, labels, every tag rule with hand-built FENs, SAN/clock parsing, SRS, Elo, ladder target, goal templates, LLM SAN-validation, repertoire legality |
+| Rust unit | `cargo test` | next to the code (`#[cfg(test)]`) | win% formula, labels, every tag rule with hand-built FENs, SAN/clock parsing, SRS, Elo, ladder target, goal templates, LLM SAN-validation |
 | Rust integration | `cargo test --test '*'` + testcontainers Postgres | `apps/api/tests/` | migrations run; auth start→verify against a wiremock chess.com; sync with ETag/304; job claim with SKIP LOCKED in two tasks; puzzle selection SQL |
 | Engine tests | needs `stockfish` on PATH, otherwise skipped with a message | `apps/api/tests/engine.rs` | analyse the start position; mate-in-1 FEN gives mate 1; `play` returns a legal move |
 | Web unit | Vitest + Testing Library | `apps/web/**/*.test.ts(x)` | `lib/chess.ts`, Board move validation, offline queue, API types guard |
@@ -66,7 +66,7 @@ Services: `db`, `api` (APP_ENV=test, ANALYSIS_DEPTH=6), `web`, `mock-chesscom`,
 7. `drill.spec`: answer the threat question, then play a move, then see the result.
 8. `scenarios.spec`: start a scenario → play legal moves until the end → see the passed/failed result
    and the debrief.
-9. `openings.spec`: the drill line plays through; a wrong move is flagged; deviations are listed.
+9. `openings.spec`: "Your openings" shows what you play and the mistake drill (spec 14).
 10. `lessons.spec`: the list shows recommended topics first; open one → it is generating, then shows
     sections → complete the quiz.
 11. `coach.spec`: send a message → reply shown → the remaining count goes down.

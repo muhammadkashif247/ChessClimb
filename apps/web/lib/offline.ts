@@ -1,10 +1,13 @@
 import type { Puzzle, PuzzleBatchResponse, PuzzleBulkRequest } from './types';
 
 // Client-only (spec 04, offline puzzles). Keys start with `cc:` so sign-out (lib/local-data) clears them.
-export const BATCH_KEY = 'cc:puzzles:batch';
 export const QUEUE_KEY = 'cc:puzzles:queue';
 export const USER_KEY = 'cc:user:id';
 export const BATCH_SIZE = 50;
+
+// Own and library puzzles are cached apart, so offline "Your puzzles" never shows a library puzzle.
+export type PuzzleSource = 'own' | 'library';
+export const batchKey = (source: PuzzleSource): string => `cc:puzzles:batch:${source}`;
 
 export type QueuedAttempt = PuzzleBulkRequest['items'][number];
 
@@ -38,21 +41,26 @@ function remove(key: string): void {
   }
 }
 
-// Keeps the next puzzles from /api/puzzles/batch, capped at BATCH_SIZE.
-export function saveBatch(batch: PuzzleBatchResponse): void {
-  write(BATCH_KEY, { items: batch.items.slice(0, BATCH_SIZE), puzzle_rating: batch.puzzle_rating });
+// Before the own/library split, one mixed batch lived under this key. Removing it is a no-op once gone.
+const LEGACY_BATCH_KEY = 'cc:puzzles:batch';
+
+// Keeps the next puzzles from /api/puzzles/batch for one source, capped at BATCH_SIZE.
+export function saveBatch(source: PuzzleSource, batch: PuzzleBatchResponse): void {
+  remove(LEGACY_BATCH_KEY);
+  write(batchKey(source), { items: batch.items.slice(0, BATCH_SIZE), puzzle_rating: batch.puzzle_rating });
 }
 
-export function readBatch(): PuzzleBatchResponse | null {
-  const batch = read<PuzzleBatchResponse | null>(BATCH_KEY, null);
+export function readBatch(source: PuzzleSource): PuzzleBatchResponse | null {
+  remove(LEGACY_BATCH_KEY);
+  const batch = read<PuzzleBatchResponse | null>(batchKey(source), null);
   return batch && Array.isArray(batch.items) ? batch : null;
 }
 
 // Takes up to n cached puzzles off the front, so an offline session never repeats one.
-export function takeCached(n: number): Puzzle[] {
-  const batch = readBatch();
+export function takeCached(source: PuzzleSource, n: number): Puzzle[] {
+  const batch = readBatch(source);
   if (!batch) return [];
-  write(BATCH_KEY, { ...batch, items: batch.items.slice(n) });
+  write(batchKey(source), { ...batch, items: batch.items.slice(n) });
   return batch.items.slice(0, n);
 }
 

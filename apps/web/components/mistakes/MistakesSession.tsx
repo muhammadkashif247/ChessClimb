@@ -16,7 +16,6 @@ export function MistakesSession() {
   // Stable identity: the trainer's effects depend on it.
   const session = useMemo<TrainerSession>(
     () => ({
-      source: 'own',
       size: MISTAKES_SIZE,
       emptyText: 'No mistakes to fix yet — analyse more games.',
       onPuzzleEnd: (_puzzle, solved) => setSolvedFlags((flags) => [...flags, solved]),
@@ -39,7 +38,7 @@ export function MistakesSession() {
         </p>
         <ProgressBar percent={(done / MISTAKES_SIZE) * 100} label="Mistakes fixed" />
       </div>
-      <PuzzleTrainer session={session} />
+      <PuzzleTrainer source="own" session={session} />
     </div>
   );
 }

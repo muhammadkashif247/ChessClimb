@@ -8,12 +8,14 @@ import { PuzzleWhy } from './PuzzleWhy';
 import { ThemePicker } from './ThemePicker';
 import { ratingBand } from '@/lib/review/facts';
 import { userColor } from '@/lib/puzzle-solve';
+import type { PuzzleSource } from '@/lib/offline';
 import { useTrainer, type TrainerSession } from './useTrainer';
 
 export type { TrainerSession };
 
-export function PuzzleTrainer({ session }: { session?: TrainerSession }) {
-  const t = useTrainer(session);
+// source: 'own' (your games) or 'library' (other players' games, extra practice).
+export function PuzzleTrainer({ source, session }: { source: PuzzleSource; session?: TrainerSession }) {
+  const t = useTrainer(source, session);
   const { puzzle, solve } = t;
   const lastMove = puzzle && solve.next > 0 ? puzzle.moves[solve.next - 1] : null;
   const fen = solve.fen || puzzle?.fen || '';

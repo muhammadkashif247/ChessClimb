@@ -75,7 +75,7 @@ pub async fn ensure_week(db: &PgPool, user_id: Uuid, week_start: NaiveDate) -> R
     .fetch_optional(db)
     .await?;
     let time_control = time_control.unwrap_or_else(|| "600".to_string());
-    let picks = catalog::pick(&top, week_start, &time_control, catalog::repertoire_ready());
+    let picks = catalog::pick(&top, week_start, &time_control);
 
     let mut tx = db.begin().await?;
     sqlx::query("update goals set status = 'expired' where user_id = $1 and status = 'active' and week_start < $2")

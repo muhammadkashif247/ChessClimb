@@ -5,6 +5,7 @@ pub mod coach;
 pub mod config;
 pub mod cron;
 pub mod db;
+pub mod endgames;
 pub mod error;
 pub mod goals;
 pub mod lessons;

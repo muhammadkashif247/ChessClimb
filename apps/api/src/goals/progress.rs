@@ -4,8 +4,6 @@ use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::openings::{deviation, repertoire};
-
 /// Progress for one goal in `[from, to)`, counted from this user's rows only. Game-based goals count
 /// only standard games of the ladder's time class.
 pub async fn measure(
@@ -66,8 +64,16 @@ pub async fn measure(
             .fetch_one(db)
             .await?
         }
-        "repertoire_games" => {
-            repertoire_games(db, user_id, time_class, (from, to), int("plies", 6).max(0) as usize).await?
+        "clean_opening_games" => {
+            // No mistake or blunder before ply 24 (the first 12 moves). Pruned games have no moves: never count.
+            games(
+                "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
+                 and g.rules = 'chess' and g.time_class = $4 and g.analysis_status = 'done' \
+                 and g.moves_uci is not null and not exists (select 1 from move_analysis m \
+                   where m.game_id = g.id and m.ply < 24 and m.label in ('mistake', 'blunder'))",
+            )
+            .fetch_one(db)
+            .await?
         }
         "convert_wins" => {
             games(
@@ -114,37 +120,4 @@ pub async fn measure(
         _ => 0,
     };
     Ok(i32::try_from(n).unwrap_or(i32::MAX))
-}
-
-/// Games in `[from, to)` whose first `plies` plies stay in the user's repertoire for their colour (spec 05).
-/// Games with no moves recorded (pruned ones) never count.
-async fn repertoire_games(
-    db: &PgPool,
-    user_id: Uuid,
-    time_class: &str,
-    (from, to): (DateTime<Utc>, DateTime<Utc>),
-    plies: usize,
-) -> Result<i64> {
-    let Some(band) = repertoire::band(repertoire::band_of_user(db, user_id).await?) else {
-        return Ok(0);
-    };
-    let games: Vec<(bool, Option<Vec<String>>)> = sqlx::query_as(
-        "select color = 'white', moves_uci from games \
-         where user_id = $1 and end_time >= $2 and end_time < $3 and rules = 'chess' and time_class = $4",
-    )
-    .bind(user_id)
-    .bind(from)
-    .bind(to)
-    .bind(time_class)
-    .fetch_all(db)
-    .await?;
-    let stayed = games
-        .iter()
-        .filter(|(user_white, moves)| {
-            moves.as_deref().is_some_and(|m| {
-                !m.is_empty() && deviation::stays_in_repertoire(band, *user_white, m, plies).unwrap_or(false)
-            })
-        })
-        .count();
-    Ok(stayed as i64)
 }

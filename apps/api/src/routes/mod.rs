@@ -3,6 +3,7 @@ mod auth;
 mod coach;
 mod cron;
 mod drill;
+mod endgames;
 mod games;
 mod goals;
 mod health;
@@ -63,6 +64,7 @@ pub fn router(state: AppState) -> Router {
         .route("/insights/deep", get(insights::deep))
         .route("/games", get(games::list))
         .route("/games/{id}/moves", get(games::moves))
+        .route("/endgames", get(endgames::list))
         .route("/ladder", get(ladder::get))
         .route("/goals", get(goals::get))
         .route("/plan/today", get(plan::today))
@@ -101,13 +103,7 @@ pub fn router(state: AppState) -> Router {
             "/scenario-runs/{id}/finish",
             post(scenarios::finish).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)),
         )
-        .route("/openings/repertoire", get(openings::repertoire))
-        .route("/openings/drill", get(openings::drill_next))
-        .route(
-            "/openings/drill/{id}",
-            post(openings::drill_answer).layer(DefaultBodyLimit::max(SMALL_BODY_LIMIT)),
-        )
-        .route("/openings/deviations", get(openings::deviations));
+        .route("/openings/mine", get(openings::mine));
     if test_only {
         v1 = v1.route("/__test/time-travel", post(test_time::travel));
     }

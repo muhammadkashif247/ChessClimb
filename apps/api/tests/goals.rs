@@ -119,6 +119,34 @@ fn goal<'a>(body: &'a Value, kind: &str) -> &'a Value {
 
 /// Seeds user A's week: three analysed games, one unanalysed draw, a win from last week, and
 /// puzzles and scenario/lesson rows. Returns A's unreviewed blunder loss (G3).
+/// A user's own puzzle (from one of their games), with no attempts yet.
+async fn own_puzzle(pool: &PgPool, uid: Uuid, id: &str) {
+    sqlx::query(
+        "insert into puzzles (id, source, fen, moves, has_setup, rating, themes, user_id, ply) \
+         values ($1, 'own', '8/8/8/8/8/8/8/K6k w - - 0 1', array['d1d8'], false, 1200, array['mate'], $2, 4)",
+    )
+    .bind(id)
+    .bind(uid)
+    .execute(pool)
+    .await
+    .expect("insert own puzzle");
+}
+
+/// `n` solved attempts by `uid` on puzzle `id`.
+async fn own_attempts(pool: &PgPool, uid: Uuid, id: &str, n: usize) {
+    for _ in 0..n {
+        sqlx::query(
+            "insert into puzzle_attempts (user_id, puzzle_id, solved, ms, rating_before, rating_after) \
+             values ($1, $2, true, 1000, 1200, 1210)",
+        )
+        .bind(uid)
+        .bind(id)
+        .execute(pool)
+        .await
+        .expect("insert own attempt");
+    }
+}
+
 async fn seed_user_a(pool: &PgPool, a: Uuid, b: Uuid) -> Uuid {
     set_weakness(pool, a, &["piece_safety", "time_use", "resigning"]).await;
     let g1 = game(pool, a, "win", "win", vec![150.0, 150.0], 60, true).await; // 300 s, a won position
@@ -235,6 +263,11 @@ async fn ladder_and_plan_match_the_contract() {
     let (a, b) = (user(&e.pool, 1, Some(488)).await, user(&e.pool, 2, Some(900)).await);
     let token = sign_in(&e.pool, a).await;
     let g3 = seed_user_a(&e.pool, a, b).await;
+    // Two own puzzles solved today: the plan counts these, not the three Lichess solves above.
+    own_puzzle(&e.pool, a, "own-plan-1").await;
+    own_puzzle(&e.pool, a, "own-plan-2").await;
+    own_attempts(&e.pool, a, "own-plan-1", 1).await;
+    own_attempts(&e.pool, a, "own-plan-2", 1).await;
     refresh::run(&e.pool, a).await.unwrap();
 
     let (status, ladder) = call(&e.app, "GET", "/v1/ladder", Some(&token), None).await;
@@ -255,7 +288,7 @@ async fn ladder_and_plan_match_the_contract() {
     let items = plan["items"].as_array().expect("items");
     let kinds: Vec<&str> = items.iter().filter_map(|i| i["kind"].as_str()).collect();
     assert_eq!(kinds, ["puzzles", "lesson", "scenario", "review", "play", "tutorial"]);
-    assert_eq!(items[0], json!({"kind": "puzzles", "title": "Solve 10 puzzles", "done": 3, "target": 10, "href": "/puzzles"}));
+    assert_eq!(items[0], json!({"kind": "puzzles", "title": "Solve 10 puzzles", "done": 2, "target": 10, "href": "/puzzles"}));
     // The first uncompleted topic of the 400-600 band, recommended first: L1 and L2 are not topics.
     let lesson_id = items[1]["lesson_id"].as_str().expect("lesson id");
     assert_eq!(items[1]["done"], 1, "two lessons completed today, capped at the target of 1");
@@ -277,31 +310,23 @@ async fn ladder_and_plan_match_the_contract() {
     assert_eq!(items[4]["href"], "https://www.chess.com/play/online");
 }
 
-/// Replaces a game's recorded moves (UCI, space separated).
-async fn set_moves(pool: &PgPool, game: Uuid, uci: &str) {
-    let moves: Vec<String> = uci.split_whitespace().map(str::to_string).collect();
-    sqlx::query("update games set moves_uci = $2 where id = $1")
-        .bind(game)
-        .bind(moves)
-        .execute(pool)
-        .await
-        .expect("set moves");
-}
-
 #[tokio::test]
-async fn repertoire_games_count_only_games_that_stay_in_book_for_six_plies() {
+async fn clean_opening_games_count_only_games_without_an_early_mistake() {
     let e = env(UNREACHABLE).await;
     let a = user(&e.pool, 9, Some(488)).await;
     let this_week = week::week_start(Utc::now().date_naive());
-    // The first white line of the 400-1000 band (the Italian). Six plies in book.
-    let book = game(&e.pool, a, "win", "win", vec![100.0], 6, true).await;
-    set_moves(&e.pool, book, "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6").await;
-    // Bb5 on ply 4 leaves every white line.
-    let left = game(&e.pool, a, "loss", "checkmated", vec![100.0], 6, true).await;
-    set_moves(&e.pool, left, "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6").await;
-    // No moves recorded: never counts.
-    game(&e.pool, a, "draw", "agreed", vec![100.0], 6, true).await;
-    let n = progress::measure(&e.pool, a, "rapid", "repertoire_games", &json!({"plies": 6}), week::bounds(this_week))
+    // Clean: a blunder at ply 30 is after the opening, so it does not count against the game.
+    let clean = game(&e.pool, a, "win", "win", vec![100.0], 60, true).await;
+    move_row(&e.pool, clean, 30, "blunder", Some(-300)).await;
+    // A mistake at ply 10 in the opening: not clean.
+    let early = game(&e.pool, a, "loss", "checkmated", vec![100.0], 60, true).await;
+    move_row(&e.pool, early, 10, "mistake", Some(10)).await;
+    // Pruned (no moves recorded): never counts.
+    let pruned = game(&e.pool, a, "draw", "agreed", vec![100.0], 60, true).await;
+    sqlx::query("update games set moves_uci = null where id = $1").bind(pruned).execute(&e.pool).await.unwrap();
+    // Not analysed: never counts.
+    game(&e.pool, a, "win", "win", vec![100.0], 60, false).await;
+    let n = progress::measure(&e.pool, a, "rapid", "clean_opening_games", &json!({}), week::bounds(this_week))
         .await
         .unwrap();
     assert_eq!(n, 1);
@@ -398,4 +423,25 @@ async fn a_pruned_done_game_is_not_counted_by_analysis_goals() {
         .unwrap();
     assert_eq!(low_blunder, 1, "only the game with moves counts");
     assert_eq!(no_hung, 1, "only the game with moves counts");
+}
+
+#[tokio::test]
+async fn plan_puzzles_item_is_own_only_and_left_out_without_own_puzzles() {
+    let e = env(UNREACHABLE).await;
+    let a = user(&e.pool, 30, Some(900)).await;
+    let token = sign_in(&e.pool, a).await;
+    // Lichess-only solves: no own puzzles, so the "Solve N puzzles" item is left out.
+    puzzles(&e.pool, a, true, 4).await;
+    let (status, plan) = call(&e.app, "GET", "/v1/plan/today", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let kinds: Vec<&str> = plan["items"].as_array().unwrap().iter().filter_map(|i| i["kind"].as_str()).collect();
+    assert!(!kinds.contains(&"puzzles"), "{plan}");
+
+    // With an own puzzle, the item shows and counts only own attempts (the four Lichess solves do not count).
+    own_puzzle(&e.pool, a, "own-only-1").await;
+    own_attempts(&e.pool, a, "own-only-1", 1).await;
+    let (_, plan) = call(&e.app, "GET", "/v1/plan/today", Some(&token), None).await;
+    let item = &plan["items"][0];
+    assert_eq!(item["kind"], "puzzles", "{plan}");
+    assert_eq!(item["done"], 1, "{plan}");
 }

@@ -58,12 +58,15 @@ async fn selection_attempts_and_due_items() {
     let other_token = seed::sign_in(&t.pool, other, "other-puzzle-token").await;
     seed::lichess_puzzles(&t.pool, 12, 1000).await;
     seed::own_puzzle(&t.pool, user, "own-test-1", 1200).await;
+    // Own puzzles come from a game, and only the newest 100 games count for unattempted ones.
+    let game = seed::game(&t.pool, user, "white", "loss", "checkmated", &["e2e4", "e7e5"], 2).await;
+    sqlx::query("update puzzles set game_id = $1 where id = 'own-test-1'").bind(game).execute(&t.pool).await.unwrap();
 
-    let (status, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10", Some(&token), None).await;
+    let (status, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10&source=library", Some(&token), None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["items"].as_array().unwrap().len(), 10);
     assert_eq!(body["puzzle_rating"].as_f64(), Some(1000.0));
-    // Own puzzles come before Lichess ones, so pick a rating-1000 Lichess puzzle for the Elo checks.
+    // Pick a rating-1000 Lichess puzzle for the Elo checks.
     let first = ids(&body).into_iter().find(|id| id.starts_with("lp-")).unwrap();
 
     // A miss at equal rating costs 16 points and enters the SRS queue, due tomorrow.
@@ -78,13 +81,13 @@ async fn selection_attempts_and_due_items() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["puzzle_rating"].as_f64(), Some(984.0));
     assert_eq!(body["delta"].as_f64(), Some(-16.0));
-    let (_, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10", Some(&token), None).await;
+    let (_, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10&source=library", Some(&token), None).await;
     assert!(!ids(&body).contains(&first), "a fresh miss is not due yet");
 
     // Two days later the miss is due and comes first.
     let (status, _) = call(&t.app, "POST", "/v1/__test/time-travel", Some(&token), Some(json!({"days": 2}))).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (_, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10", Some(&token), None).await;
+    let (_, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10&source=library", Some(&token), None).await;
     assert_eq!(body["items"][0]["id"].as_str(), Some(first.as_str()));
 
     // Solving it now raises the rating.
@@ -317,7 +320,7 @@ async fn random_window_selection_returns_distinct_puzzles_and_skips_recent_attem
 
     // The random pivot sometimes runs out above it and wraps round, so repeat to cover both paths.
     for _ in 0..30 {
-        let (puzzles, _) = select::pick(&t.pool, user, 10, None, false).await.unwrap();
+        let (puzzles, _) = select::pick(&t.pool, user, 10, None, select::Source::Library).await.unwrap();
         let mut ids: Vec<&str> = puzzles.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids.len(), 10, "{ids:?}");
         ids.sort_unstable();

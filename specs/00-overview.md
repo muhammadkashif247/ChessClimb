@@ -37,7 +37,7 @@ no fixed openings.
 | 8 | Puzzles: Lichess + own blunders, spaced repetition, puzzle rating | 05 | W3 |
 | 9 | Safety-check drill | 05 | W3 |
 | 10 | Game scenarios: play on vs Stockfish from your key moments | 05 | W3 |
-| 11 | Opening trainer + repertoire deviation flags | 05 | W3 |
+| 11 | Your openings: what you play and where you go wrong (replaced the band repertoire) | 14 | W3 |
 | 12 | Lessons (AI-written, engine-verified) + free tutorial links | 03, 05 | W3 |
 | 13 | AI coach chat | 03 | W3 |
 | 14 | PWA, offline puzzles, mobile-first + desktop | 04 | W1–W3 |
@@ -83,7 +83,7 @@ apps/api/                  Rust crate "api" (bins: api, import_puzzles)
   src/auth/ chesscom/ sync/ stats/ analysis/ engine/ goals/ puzzles/ scenarios/ openings/ lessons/ coach/ llm/ routes/
   tests/                   integration tests (testcontainers)
 apps/web/                  Next.js app
-data/                      repertoire.json, lesson-topics.json, band-benchmarks.json
+data/                      lesson-topics.json, band-benchmarks.json
 e2e/                       playwright.config.ts, tests/, mock-chesscom/, mock-llm/, fixtures/
 deploy/                    docker-compose.prod.yml, Caddyfile, deploy.sh, backup.sh
 docker-compose.yml         dev + test profile

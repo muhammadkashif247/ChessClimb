@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Puzzle } from './types';
 import {
-  BATCH_KEY,
   BATCH_SIZE,
+  batchKey,
   QUEUE_KEY,
   flushQueue,
   queueAttempt,
@@ -30,32 +30,40 @@ describe('offline puzzle cache', () => {
   beforeEach(() => localStorage.clear());
 
   it('keeps at most 50 puzzles and the rating', () => {
-    saveBatch({ items: Array.from({ length: 60 }, (_, i) => puzzle(i)), puzzle_rating: 1234 });
-    const batch = readBatch();
+    saveBatch('own', { items: Array.from({ length: 60 }, (_, i) => puzzle(i)), puzzle_rating: 1234 });
+    const batch = readBatch('own');
     expect(batch?.items).toHaveLength(BATCH_SIZE);
     expect(batch?.puzzle_rating).toBe(1234);
   });
 
   it('takeCached removes the puzzles it returns so they are not repeated', () => {
-    saveBatch({ items: [puzzle(1), puzzle(2), puzzle(3)], puzzle_rating: 1000 });
-    expect(takeCached(2).map((p) => p.id)).toEqual(['p1', 'p2']);
-    expect(takeCached(5).map((p) => p.id)).toEqual(['p3']);
-    expect(takeCached(5)).toEqual([]);
+    saveBatch('own', { items: [puzzle(1), puzzle(2), puzzle(3)], puzzle_rating: 1000 });
+    expect(takeCached('own', 2).map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(takeCached('own', 5).map((p) => p.id)).toEqual(['p3']);
+    expect(takeCached('own', 5)).toEqual([]);
+  });
+
+  it('keeps own and library caches apart', () => {
+    saveBatch('own', { items: [puzzle(1)], puzzle_rating: 1000 });
+    saveBatch('library', { items: [puzzle(2)], puzzle_rating: 1500 });
+    expect(takeCached('own', 5).map((p) => p.id)).toEqual(['p1']);
+    expect(readBatch('library')?.puzzle_rating).toBe(1500);
+    expect(readBatch('library')?.items.map((p) => p.id)).toEqual(['p2']);
   });
 
   it('stores under cc: keys so sign-out clears them', () => {
-    saveBatch({ items: [puzzle(1)], puzzle_rating: 1000 });
+    saveBatch('own', { items: [puzzle(1)], puzzle_rating: 1000 });
     queueAttempt(ME, attempt('p1'));
-    expect(BATCH_KEY.startsWith('cc:')).toBe(true);
+    expect(batchKey('own').startsWith('cc:')).toBe(true);
     expect(QUEUE_KEY.startsWith('cc:')).toBe(true);
-    expect(localStorage.getItem(BATCH_KEY)).not.toBeNull();
+    expect(localStorage.getItem(batchKey('own'))).not.toBeNull();
   });
 
   it('ignores corrupt storage instead of throwing', () => {
-    localStorage.setItem(BATCH_KEY, '{not json');
+    localStorage.setItem(batchKey('own'), '{not json');
     localStorage.setItem(QUEUE_KEY, '"oops"');
-    expect(readBatch()).toBeNull();
-    expect(takeCached(1)).toEqual([]);
+    expect(readBatch('own')).toBeNull();
+    expect(takeCached('own', 1)).toEqual([]);
     expect(readQueue(ME)).toEqual([]);
   });
 
@@ -158,5 +166,29 @@ describe('offline attempt queue', () => {
     expect(result).toBeNull();
     expect(localStorage.getItem(QUEUE_KEY)).toBeNull();
     expect(readQueue(OTHER)).toEqual([]);
+  });
+});
+
+describe('legacy mixed puzzle batch', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('removes the old mixed batch key when reading a batch', () => {
+    localStorage.setItem('cc:puzzles:batch', JSON.stringify({ items: [puzzle(9)], puzzle_rating: 1000 }));
+    readBatch('own');
+    expect(localStorage.getItem('cc:puzzles:batch')).toBeNull();
+  });
+
+  it('removes the old mixed batch key when writing a batch', () => {
+    localStorage.setItem('cc:puzzles:batch', JSON.stringify({ items: [puzzle(9)], puzzle_rating: 1000 }));
+    saveBatch('library', { items: [puzzle(1)], puzzle_rating: 1000 });
+    expect(localStorage.getItem('cc:puzzles:batch')).toBeNull();
+  });
+
+  it('does not throw when storage refuses the removal', () => {
+    const spy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(() => readBatch('own')).not.toThrow();
+    spy.mockRestore();
   });
 });

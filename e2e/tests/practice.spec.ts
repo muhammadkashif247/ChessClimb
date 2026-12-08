@@ -70,14 +70,17 @@ test('rush: picking 3 minutes shows the clock and a board', async ({ page }) => 
   await expect(page.locator('[data-square="e4"]').first()).toBeVisible();
 });
 
-test('endgames: 12 in the list, opening one shows a board and its goal', async ({ page }) => {
+test('endgames: your endgames list (or its empty state); an item opens a board and the engine move', async ({ page }) => {
   await page.goto('/endgames');
-  const items = page.locator('main ul > li').filter({ has: page.locator('a[href^="/endgames/"]') });
-  await expect(items).toHaveCount(12);
-  await items.first().getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Your endgames' })).toBeVisible();
+  const links = page.locator('a[href^="/endgames/"]');
+  await expect(links.first().or(page.getByText('No endgame mistakes in your last 100 games. Nice.'))).toBeVisible();
+  if ((await links.count()) === 0) return;
+  await expect(page.getByText(/You played /).first()).toBeVisible();
+  await links.first().click();
   await expect(page).toHaveURL(/\/endgames\/.+/);
   await expect(page.locator('[data-square="e4"]').first()).toBeVisible();
-  await expect(page.getByText(/^Goal: /)).toBeVisible();
+  await page.getByRole('button', { name: "Show the engine's move" }).click();
 });
 
 test('insights: Under the hood phase tiles render', async ({ page }) => {
@@ -88,10 +91,19 @@ test('insights: Under the hood phase tiles render', async ({ page }) => {
   }
 });
 
-test('train shows the 4 new cards and learn shows Analysis board', async ({ page }) => {
+test('train has both sections with their links, and learn shows Analysis board', async ({ page }) => {
   await page.goto('/train');
-  for (const name of ['Play the computer', 'Endgame practice', 'Puzzle rush', 'Board vision']) {
-    await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveCount(1);
+  const own = page.getByRole('region', { name: 'From your games', exact: true });
+  const extra = page.getByRole('region', { name: 'Extra practice (not from your games)' });
+  const links: [typeof own, Record<string, string>][] = [
+    [own, { 'Your puzzles': '/puzzles', 'Game scenarios': '/scenarios', 'Your endgames': '/endgames', 'Your openings': '/openings', 'Safety drill': '/drill' }],
+    [extra, { 'Puzzle practice': '/practice', 'Puzzle rush': '/puzzles/rush', 'Board vision': '/vision', 'Play the computer': '/play' }],
+  ];
+  for (const [section, map] of links) {
+    await expect(section).toBeVisible();
+    for (const [name, href] of Object.entries(map)) {
+      await expect(section.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute('href', href);
+    }
   }
   await page.goto('/learn');
   await expect(page.getByRole('link', { name: /^Analysis board/ })).toHaveCount(1);

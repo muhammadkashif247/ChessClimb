@@ -1,6 +1,5 @@
-//! Puzzle selection for `/puzzles/next` and `/batch` (spec 05): due SRS items first, then own puzzles
-//! not yet attempted (about 30%), then Lichess puzzles near the user's rating on the weakness themes,
-//! then any Lichess puzzle in range.
+//! Puzzle selection for `/puzzles/next` and `/batch` (spec 14 §1). `own` picks the user's own puzzles from
+//! their games; `library` picks Lichess puzzles only. Neither source ever returns the other.
 use anyhow::Result;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -10,26 +9,63 @@ use super::model::{Puzzle, COLUMNS};
 /// Lichess puzzles are taken within this many rating points of the user's puzzle rating.
 const RATING_WINDOW: i32 = 150;
 
-/// Picks `n` puzzles. Returns them with the user's current puzzle rating. `own_only` (`source=own`) returns
-/// only own puzzles: due first, then never tried, most recent game first.
-pub async fn pick(db: &PgPool, user_id: Uuid, n: usize, theme: Option<&str>, own_only: bool) -> Result<(Vec<Puzzle>, f32)> {
-    let (rating, themes) = rating_and_themes(db, user_id, theme).await?;
-    if own_only {
-        let mut out = due(db, user_id, n, true).await?;
-        out.extend(own(db, user_id, n.saturating_sub(out.len()), &taken(&out), true).await?);
-        return Ok((out, rating));
+/// Which puzzles to pick: the user's own (`source=own`, the default) or the Lichess library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    Own,
+    Library,
+}
+
+impl Source {
+    /// Absent or `own` is own, `library` is library. Anything else is not a source.
+    pub fn parse(raw: Option<&str>) -> Option<Self> {
+        match raw {
+            None | Some("own") => Some(Self::Own),
+            Some("library") => Some(Self::Library),
+            Some(_) => None,
+        }
     }
-    let mut out = due(db, user_id, n / 2, false).await?;
-    out.extend(own(db, user_id, n * 3 / 10, &taken(&out), false).await?);
+}
+
+/// Picks `n` puzzles from `source`. Returns them with the user's current puzzle rating.
+/// `theme` filters own puzzles (all own puzzles when none match) and overrides the weakness themes for
+/// Lichess puzzles.
+pub async fn pick(db: &PgPool, user_id: Uuid, n: usize, theme: Option<&str>, source: Source) -> Result<(Vec<Puzzle>, f32)> {
+    let (rating, themes) = rating_and_themes(db, user_id, theme).await?;
+    let out = match source {
+        Source::Own => {
+            let out = own_set(db, user_id, n, theme).await?;
+            if out.is_empty() && theme.is_some() {
+                own_set(db, user_id, n, None).await?
+            } else {
+                out
+            }
+        }
+        Source::Library => library_set(db, user_id, n, rating, &themes).await?,
+    };
+    Ok((out, rating))
+}
+
+/// Own puzzles: due first, then never tried, most common theme first, newest game first.
+async fn own_set(db: &PgPool, user_id: Uuid, n: usize, theme: Option<&str>) -> Result<Vec<Puzzle>> {
+    let mut out = due(db, user_id, n, "own", theme).await?;
+    let want = n.saturating_sub(out.len());
+    out.extend(own(db, user_id, want, &taken(&out), theme).await?);
+    Ok(out)
+}
+
+/// Lichess puzzles: due first (half the slots), then near the rating on the weakness themes, then any theme.
+async fn library_set(db: &PgPool, user_id: Uuid, n: usize, rating: f32, themes: &[String]) -> Result<Vec<Puzzle>> {
+    let mut out = due(db, user_id, n / 2, "lichess", None).await?;
     let center = rating.round() as i32;
     let range = (center - RATING_WINDOW, center + RATING_WINDOW);
     if !themes.is_empty() {
         let want = n.saturating_sub(out.len());
-        out.extend(lichess(db, user_id, range, Some(&themes), &taken(&out), want).await?);
+        out.extend(lichess(db, user_id, range, Some(themes), &taken(&out), want).await?);
     }
     let want = n.saturating_sub(out.len());
     out.extend(lichess(db, user_id, range, None, &taken(&out), want).await?);
-    Ok((out, rating))
+    Ok(out)
 }
 
 /// The user's puzzle rating and the themes to train: the `theme` override, else the weakness themes.
@@ -52,36 +88,49 @@ fn taken(puzzles: &[Puzzle]) -> Vec<String> {
     puzzles.iter().map(|p| p.id.clone()).collect()
 }
 
-/// Due SRS puzzles, soonest first. `own_only` keeps just the user's own puzzles.
-async fn due(db: &PgPool, user_id: Uuid, limit: usize, own_only: bool) -> Result<Vec<Puzzle>> {
+/// Due SRS puzzles of `source` (`own` or `lichess`), soonest first, optionally on `theme`.
+async fn due(db: &PgPool, user_id: Uuid, limit: usize, source: &str, theme: Option<&str>) -> Result<Vec<Puzzle>> {
     let sql = format!(
         "select {COLUMNS} from srs_items s join puzzles p on p.id = s.item_id \
          left join games g on g.id = p.game_id \
-         where s.user_id = $1 and s.kind = 'puzzle' and s.due_at <= now() \
-         and (not $3 or p.source = 'own') order by s.due_at limit $2"
+         where s.user_id = $1 and s.kind = 'puzzle' and s.due_at <= now() and p.source = $3 \
+         and ($4::text is null or $4 = any(p.themes)) order by s.due_at limit $2"
     );
     let rows = sqlx::query_as::<_, Puzzle>(&sql)
         .bind(user_id)
         .bind(limit as i64)
-        .bind(own_only)
+        .bind(source)
+        .bind(theme.map(str::to_owned))
         .fetch_all(db)
         .await?;
     Ok(rows)
 }
 
-/// Own puzzles the user has never attempted: in random order, or newest game first when `newest`.
-async fn own(db: &PgPool, user_id: Uuid, limit: usize, exclude: &[String], newest: bool) -> Result<Vec<Puzzle>> {
-    let order = if newest { "g.end_time desc nulls last, p.id" } else { "random()" };
+/// Own puzzles the user has never attempted, from the newest 100 standard games, optionally on `theme`.
+/// Ordered by how many of the user's own puzzles share the puzzle's most common theme (most common first),
+/// then newest game first.
+async fn own(db: &PgPool, user_id: Uuid, limit: usize, exclude: &[String], theme: Option<&str>) -> Result<Vec<Puzzle>> {
     let sql = format!(
-        "select {COLUMNS} from puzzles p left join games g on g.id = p.game_id \
+        "with recent as (select id from games where user_id = $1 and rules = 'chess' \
+           order by end_time desc, id desc limit 100), \
+         theme_counts as (select t.theme, count(*) as n from puzzles q cross join unnest(q.themes) as t(theme) \
+           where q.user_id = $1 and q.source = 'own' group by t.theme), \
+         puzzle_top as (select p2.id, max(tc.n) as top from puzzles p2 cross join unnest(p2.themes) as t(theme) \
+           join theme_counts tc on tc.theme = t.theme where p2.user_id = $1 and p2.source = 'own' group by p2.id) \
+         select {COLUMNS} from puzzles p left join games g on g.id = p.game_id \
+         left join puzzle_top pt on pt.id = p.id \
          where p.user_id = $1 and p.source = 'own' and not (p.id = any($2)) \
+         and p.game_id in (select id from recent) \
+         and ($4::text is null or $4 = any(p.themes)) \
          and not exists (select 1 from puzzle_attempts a where a.user_id = $1 and a.puzzle_id = p.id) \
-         order by {order} limit $3"
+         order by pt.top desc nulls last, g.end_time desc nulls last, p.id \
+         limit $3"
     );
     let rows = sqlx::query_as::<_, Puzzle>(&sql)
         .bind(user_id)
         .bind(exclude)
         .bind(limit as i64)
+        .bind(theme.map(str::to_owned))
         .fetch_all(db)
         .await?;
     Ok(rows)

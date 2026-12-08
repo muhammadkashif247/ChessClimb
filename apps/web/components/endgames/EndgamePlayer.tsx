@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { Board } from '@/components/Board';
-import { endgameVerdict, type Endgame } from '@/lib/endgames';
 import { describeOutcome, scoreFor, userMoveCount } from '@/lib/play/game';
+import { endgameVerdict } from '@/lib/play/endgame-verdict';
 import { useEngineGame } from '@/lib/play/useEngineGame';
-import { sideToMove } from '@/lib/chess';
+import type { Endgame } from '@/lib/types/endgames';
 import { markDone } from './doneStore';
 
 const SKILL = 20;
@@ -24,8 +24,8 @@ export function EndgamePlayer({ endgame }: { endgame: Endgame }) {
 }
 
 function EndgameRun({ endgame, onRestart }: { endgame: Endgame; onRestart: () => void }) {
-  // The user always moves first from the FEN.
-  const userColor = sideToMove(endgame.fen);
+  // The user is to move from the FEN.
+  const userColor = endgame.color;
   const limit = MOVE_LIMIT[endgame.goal];
   const { game, error, makeMove, retry } = useEngineGame({
     startFen: endgame.fen,
@@ -34,7 +34,7 @@ function EndgameRun({ endgame, onRestart }: { endgame: Endgame; onRestart: () =>
     movetime: MOVETIME_MS,
     moveLimit: limit,
   });
-  const [showTip, setShowTip] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const { moves_uci: moves, status, outcome } = game;
   const score = outcome ? scoreFor(outcome, userColor) : null;
   const verdict = endgameVerdict(endgame.goal, score);
@@ -77,14 +77,20 @@ function EndgameRun({ endgame, onRestart }: { endgame: Endgame; onRestart: () =>
             </button>
           </p>
         )}
-        {showTip && <p className="rounded-md bg-surface-2 p-3">{endgame.tip}</p>}
+        {revealed && (
+          <p className="rounded-md bg-surface-2 p-3">
+            The engine&apos;s move: <strong>{endgame.best_san}</strong>
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" onClick={onRestart}>
             Restart
           </button>
-          <button type="button" className="btn" aria-expanded={showTip} onClick={() => setShowTip((v) => !v)}>
-            {showTip ? 'Hide tip' : 'Show tip'}
-          </button>
+          {!revealed && (
+            <button type="button" className="btn" onClick={() => setRevealed(true)}>
+              Show the engine&apos;s move
+            </button>
+          )}
         </div>
       </section>
     </div>

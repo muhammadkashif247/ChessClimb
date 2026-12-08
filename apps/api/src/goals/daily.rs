@@ -34,8 +34,14 @@ pub struct PlanItem {
 /// play, tutorial. An item with nothing to show is left out.
 pub async fn today(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Vec<PlanItem>> {
     let start = now.date_naive().and_time(NaiveTime::MIN).and_utc();
+    let has_own: bool =
+        sqlx::query_scalar("select exists(select 1 from puzzles where user_id = $1 and source = 'own')")
+            .bind(user_id)
+            .fetch_one(db)
+            .await?;
     let solved: i64 = sqlx::query_scalar(
-        "select count(*) from puzzle_attempts where user_id = $1 and solved and created_at >= $2",
+        "select count(*) from puzzle_attempts a join puzzles p on p.id = a.puzzle_id \
+         where a.user_id = $1 and a.solved and p.source = 'own' and a.created_at >= $2",
     )
     .bind(user_id)
     .bind(start)
@@ -59,14 +65,17 @@ pub async fn today(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Vec
     let (lesson, tutorial) = daily_items::lesson(db, user_id, start).await?;
     let scenario = daily_items::scenario(db, user_id, start).await?;
 
-    let mut items = vec![PlanItem {
-        kind: "puzzles",
-        title: format!("Solve {PUZZLE_TARGET} puzzles"),
-        done: solved,
-        target: PUZZLE_TARGET,
-        href: Some("/puzzles".into()),
-        ..Default::default()
-    }];
+    let mut items = Vec::new();
+    if has_own {
+        items.push(PlanItem {
+            kind: "puzzles",
+            title: format!("Solve {PUZZLE_TARGET} puzzles"),
+            done: solved,
+            target: PUZZLE_TARGET,
+            href: Some("/puzzles".into()),
+            ..Default::default()
+        });
+    }
     items.extend(lesson);
     items.extend(scenario);
     if let Some((game_id, opponent, reviewed)) = review {

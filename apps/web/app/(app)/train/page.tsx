@@ -3,15 +3,37 @@ import { api } from '@/lib/api';
 import { loadOrNull } from '@/lib/load';
 import type { Progress } from '@/lib/types/progress';
 
-const CARDS = [
-  { href: '/drill', title: 'Safety drill', text: 'Check what your opponent threatens before you move.' },
+type Card = { href: string; title: string; text: string };
+
+const OWN_CARDS: Card[] = [
+  { href: '/puzzles', title: 'Your puzzles', text: 'Positions from your own games where Stockfish found a better move.' },
   { href: '/scenarios', title: 'Game scenarios', text: 'Replay critical moments from your games.' },
-  { href: '/openings', title: 'Openings', text: 'Your repertoire, opening drills and where games left it.' },
-  { href: '/play', title: 'Play the computer', text: 'A quick game against the engine, at the strength you pick.' },
-  { href: '/endgames', title: 'Endgame practice', text: 'Practise the endgames that decide close games.' },
+  { href: '/endgames', title: 'Your endgames', text: 'Endgames from your games that you could have won or drawn.' },
+  { href: '/openings', title: 'Your openings', text: 'Your openings, and the mistakes you repeat in them.' },
+  { href: '/drill', title: 'Safety drill', text: 'Check what your opponent threatens before you move.' },
+];
+
+const EXTRA_CARDS: Card[] = [
+  { href: '/practice', title: 'Puzzle practice', text: 'Extra puzzles from other players\' games, for your weak themes.' },
   { href: '/puzzles/rush', title: 'Puzzle rush', text: 'Solve as many puzzles as you can before the clock runs out.' },
   { href: '/vision', title: 'Board vision', text: 'Name squares as fast as you can, on either side of the board.' },
+  { href: '/play', title: 'Play the computer', text: 'A quick game against the engine, at the strength you pick.' },
 ];
+
+function CardGrid({ cards }: { cards: Card[] }) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((card) => (
+        <li key={card.href}>
+          <Link href={card.href} className="card flex h-full flex-col gap-2 hover:border-accent">
+            <span className="text-lg font-semibold">{card.title}</span>
+            <span className="text-subtle">{card.text}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default async function Page() {
   const progress = await loadOrNull(api<Progress>('/progress'));
@@ -37,16 +59,18 @@ export default async function Page() {
           Start
         </Link>
       </section>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {CARDS.map((card) => (
-          <li key={card.href}>
-            <Link href={card.href} className="card flex h-full flex-col gap-2 hover:border-accent">
-              <span className="text-lg font-semibold">{card.title}</span>
-              <span className="text-subtle">{card.text}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <section aria-labelledby="own-train-title" className="flex flex-col gap-3">
+        <h2 id="own-train-title" className="text-xl font-bold">
+          From your games
+        </h2>
+        <CardGrid cards={OWN_CARDS} />
+      </section>
+      <section aria-labelledby="extra-train-title" className="flex flex-col gap-3">
+        <h2 id="extra-train-title" className="text-xl font-bold">
+          Extra practice (not from your games)
+        </h2>
+        <CardGrid cards={EXTRA_CARDS} />
+      </section>
     </div>
   );
 }

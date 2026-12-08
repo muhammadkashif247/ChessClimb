@@ -1,4 +1,4 @@
-// Display text for training contract keys (scenarios, puzzle themes, openings).
+// Display text for training contract keys (scenarios, puzzle themes).
 
 const OBJECTIVES: Record<string, string> = {
   hold: 'Hold the position',
@@ -30,17 +30,3 @@ export const PUZZLE_THEMES: { value: string; label: string }[] = [
   { value: 'endgame', label: 'Endgame' },
   { value: 'sacrifice', label: 'Sacrifice' },
 ];
-
-// Moves as numbered text: ["e4","e5","Nf3"] becomes "1. e4 e5 2. Nf3".
-export function formatLine(sans: string[]): string {
-  const parts: string[] = [];
-  sans.forEach((san, i) => {
-    parts.push(i % 2 === 0 ? `${i / 2 + 1}. ${san}` : san);
-  });
-  return parts.join(' ');
-}
-
-// "Move N" for a 0-based ply (the same ply numbering as MoveAnalysis).
-export function moveNumber(ply: number): number {
-  return Math.floor(ply / 2) + 1;
-}

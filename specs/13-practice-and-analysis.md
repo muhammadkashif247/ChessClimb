@@ -54,7 +54,10 @@ Mark it `ponytail: approximate strengths; calibrate from real results`. Show it 
 - `/play/review` calls `analyseGame(game, 'local:' + started_at, …)` through a small hook next to `useLiveReview`.
 - With nothing stored, it shows "No finished game yet" and a link to `/play`.
 
-## 2. Endgame practice (`/endgames`)
+## 2. Endgame practice
+**Replaced by spec 14 §2:** endgames now come from the user's own games. The text below is kept for the play loop and pass rules.
+
+(`/endgames`)
 A static list in `lib/endgames.ts`: 12 positions, each `{id, title, fen, goal: 'win'|'draw', tip}`. The user always moves first.
 - **Win (6):**
   - K+Q v K;

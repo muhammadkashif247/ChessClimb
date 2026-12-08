@@ -3,7 +3,7 @@ import { API_SECRET, expect, legalUci, PLAYER_STATE, playUci, RUST, sessionToken
 
 test.use({ storageState: PLAYER_STATE });
 
-type Puzzle = { id: string; fen: string; moves: string[]; has_setup: boolean };
+type Puzzle = { id: string; source: 'own' | 'lichess'; fen: string; moves: string[]; has_setup: boolean };
 type Batch = { items: Puzzle[]; puzzle_rating: number };
 
 const ratingText = (page: import('@playwright/test').Page) =>
@@ -31,6 +31,38 @@ function wrongMove(p: Puzzle): string {
   expect(bad).toBeTruthy();
   return bad!;
 }
+
+test('puzzles: /puzzles only ever shows own puzzles or the empty state', async ({ page }) => {
+  const res = page.waitForResponse((r) => r.url().includes('/api/puzzles/next') && r.ok());
+  await page.goto('/puzzles');
+  await expect(page.getByRole('heading', { name: 'Your puzzles' })).toBeVisible();
+  const batch = (await (await res).json()) as Batch;
+  for (const p of batch.items) {
+    expect(p.source).toBe('own');
+    expect(p.id.startsWith('own-')).toBe(true);
+  }
+  if (batch.items.length === 0) {
+    await expect(page.getByText('No puzzles yet. Sync and let your games be analysed; each mistake becomes a puzzle.')).toBeVisible();
+  } else {
+    await expect(page.getByText(/^(Your move\.|Opponent is moving)/)).toBeVisible();
+  }
+});
+
+test('practice: /practice shows a library puzzle, and only lichess puzzles are served', async ({ page }) => {
+  const seen: Puzzle[] = [];
+  await page.route('**/api/puzzles/next*', async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as Batch;
+    seen.push(...body.items);
+    await route.fulfill({ response: res, json: body });
+  });
+  await page.goto('/practice');
+  await expect(page.getByRole('heading', { name: 'Puzzle practice' })).toBeVisible();
+  await expect(page.getByText(/^(Your move\.|Opponent is moving)/)).toBeVisible();
+  expect(seen.length).toBeGreaterThan(0);
+  for (const p of seen) expect(p.source).toBe('lichess');
+  await expect(page.getByRole('link', { name: /Puzzle rush/ })).toBeVisible();
+});
 
 test('puzzles: solve one (rating changes), fail one, and it is due again after time travel', async ({ page }) => {
   // The page loads its own set; capture it so the solutions are known.

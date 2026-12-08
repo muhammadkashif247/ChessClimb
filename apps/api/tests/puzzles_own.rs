@@ -1,5 +1,6 @@
-//! `/puzzles/next?source=own` (spec 05): only the user's own puzzles. Due ones first, then never-tried ones
-//! newest game first. Other users' puzzles and Lichess puzzles never come back.
+//! `/puzzles/next` sources (spec 14 §1): `own` (the default) returns only the user's own puzzles, due first,
+//! then never-tried ones by common theme and newest game. `library` never returns own puzzles. Other users'
+//! puzzles never come back.
 mod common;
 #[path = "training/seed.rs"]
 mod seed;
@@ -89,4 +90,105 @@ async fn own_source_returns_only_own_puzzles_due_first_then_newest_game() {
     assert_eq!(ids(&body), ["own-a-due", "own-a-new", "own-a-mid"], "{body}");
     assert!(body["items"].as_array().unwrap().iter().all(|i| i["source"] == "own"), "{body}");
     assert!(body["items"][1]["game_url"].is_string(), "own puzzles carry their game url: {body}");
+}
+
+/// An own puzzle on `theme`, attached to `game`.
+async fn themed_own_puzzle(pool: &PgPool, user: Uuid, game: Uuid, id: &str, theme: &str) {
+    sqlx::query(
+        "insert into puzzles (id, source, fen, moves, has_setup, rating, themes, user_id, game_id, ply) \
+         values ($1, 'own', $2, array['d1d8'], false, 1200, array[$4], $3, $5, 4)",
+    )
+    .bind(id)
+    .bind(seed::MATE_FEN)
+    .bind(user)
+    .bind(theme)
+    .bind(game)
+    .execute(pool)
+    .await
+    .expect("insert themed own puzzle");
+}
+
+#[tokio::test]
+async fn default_source_is_own_and_library_never_returns_own() {
+    let t = env("http://unused.invalid").await;
+    let a = seed::user(&t.pool, 720_010, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, a, "default-source-token").await;
+    seed::lichess_puzzles(&t.pool, 5, 1000).await;
+    let g = seed::game(&t.pool, a, "white", "loss", "checkmated", &["e2e4", "e7e5"], 3).await;
+    own_puzzle_in(&t.pool, a, g, "own-d-1").await;
+    own_puzzle_in(&t.pool, a, g, "own-d-2").await;
+
+    // No `source` means own: the lichess puzzles stay out even though n is larger than the own pool.
+    for uri in ["/v1/puzzles/next?n=10", "/v1/puzzles/next?n=10&source=own", "/v1/puzzles/batch?n=50"] {
+        let (status, body) = call(&t.app, "GET", uri, Some(&token), None).await;
+        assert_eq!(status, StatusCode::OK, "{uri}: {body}");
+        let mut got = ids(&body);
+        got.sort();
+        assert_eq!(got, ["own-d-1", "own-d-2"], "{uri}: {body}");
+    }
+
+    // `library` returns Lichess puzzles only, never the own ones, even when own puzzles are due.
+    due_now(&t.pool, a, "own-d-1").await;
+    let (status, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10&source=library", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["items"].as_array().unwrap().len(), 5, "{body}");
+    assert!(ids(&body).iter().all(|id| id.starts_with("lp-")), "{body}");
+    let (_, body) = call(&t.app, "GET", "/v1/puzzles/batch?n=50&source=library", Some(&token), None).await;
+    assert!(ids(&body).iter().all(|id| id.starts_with("lp-")), "{body}");
+
+    let (status, body) = call(&t.app, "GET", "/v1/puzzles/next?source=mine", Some(&token), None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"]["code"], "bad_source", "{body}");
+    let (status, body) = call(&t.app, "GET", "/v1/puzzles/batch?source=bogus", Some(&token), None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"]["code"], "bad_source", "{body}");
+}
+
+#[tokio::test]
+async fn unattempted_own_puzzles_outside_the_newest_100_games_are_not_served() {
+    let t = env("http://unused.invalid").await;
+    let c = seed::user(&t.pool, 720_020, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, c, "window-token").await;
+    // One game 500 hours back, then 100 newer games: the old game is outside the newest 100.
+    let old = seed::game(&t.pool, c, "white", "loss", "checkmated", &["e2e4", "e7e5"], 500).await;
+    let newest = seed::game(&t.pool, c, "white", "loss", "checkmated", &["e2e4", "e7e5"], 1).await;
+    for hours in 2..=100 {
+        seed::game(&t.pool, c, "white", "loss", "checkmated", &["e2e4", "e7e5"], hours).await;
+    }
+    own_puzzle_in(&t.pool, c, old, "own-c-old").await;
+    own_puzzle_in(&t.pool, c, old, "own-c-old-due").await;
+    due_now(&t.pool, c, "own-c-old-due").await;
+    own_puzzle_in(&t.pool, c, newest, "own-c-new").await;
+
+    let (status, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10&source=own", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(ids(&body), ["own-c-old-due", "own-c-new"], "{body}");
+}
+
+#[tokio::test]
+async fn own_theme_filter_falls_back_and_orders_by_common_theme() {
+    let t = env("http://unused.invalid").await;
+    let a = seed::user(&t.pool, 720_011, Some(1000)).await;
+    let token = seed::sign_in(&t.pool, a, "theme-order-token").await;
+    let old = seed::game(&t.pool, a, "white", "loss", "checkmated", &["e2e4", "e7e5"], 50).await;
+    let mid = seed::game(&t.pool, a, "white", "loss", "checkmated", &["e2e4", "e7e5"], 10).await;
+    let new = seed::game(&t.pool, a, "white", "loss", "checkmated", &["e2e4", "e7e5"], 2).await;
+    // Two forks (so fork is the most common theme) and one pin, which is the newest game.
+    themed_own_puzzle(&t.pool, a, old, "own-t-fork-old", "fork").await;
+    themed_own_puzzle(&t.pool, a, mid, "own-t-fork-mid", "fork").await;
+    themed_own_puzzle(&t.pool, a, new, "own-t-pin", "pin").await;
+
+    // Most common theme first, newest game first within the count order.
+    let (_, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10", Some(&token), None).await;
+    assert_eq!(ids(&body), ["own-t-fork-mid", "own-t-fork-old", "own-t-pin"], "{body}");
+
+    // A theme filter keeps only matching own puzzles.
+    let (_, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10&theme=pin", Some(&token), None).await;
+    assert_eq!(ids(&body), ["own-t-pin"], "{body}");
+
+    // No own puzzle has the theme: all own puzzles come back, still never Lichess.
+    seed::lichess_puzzles(&t.pool, 3, 1000).await;
+    let (status, body) = call(&t.app, "GET", "/v1/puzzles/next?n=10&theme=zugzwang", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(ids(&body), ["own-t-fork-mid", "own-t-fork-old", "own-t-pin"], "{body}");
 }

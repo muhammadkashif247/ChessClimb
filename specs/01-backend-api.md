@@ -39,7 +39,7 @@ Each file stays at about 200 lines or less. One responsibility per module.
 - `goals/`: ladder, weekly goals, goal evaluation, daily plan.
 - `puzzles/`: selection, attempts, SRS, puzzle rating, own-blunder puzzle creation, safety drill.
 - `scenarios/`: scenario extraction, runs vs the engine.
-- `openings/`: repertoire loading, drill, deviation detection.
+- `openings/`: your openings and early mistakes from your newest 100 games (spec 14).
 - `lessons/`: topics, generation and validation, progress.
 - `llm/`: OpenAI-compatible client, provider fallback, cache, budget.
 - `coach/`: blunder explanations, debriefs, chat.

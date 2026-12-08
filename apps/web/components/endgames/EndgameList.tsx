@@ -2,29 +2,36 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ENDGAMES } from '@/lib/endgames';
+import { formatDate } from '@/lib/format';
+import type { Endgame } from '@/lib/types/endgames';
 import { loadDone } from './doneStore';
+import { GOAL_LABEL } from './labels';
 
-const GOAL_TEXT = { win: 'Win', draw: 'Hold the draw' } as const;
-
-// Every endgame with its goal. A check mark shows the ones already passed on this device.
-export function EndgameList() {
+// The user's endgames. A check mark shows the ones already passed on this device.
+export function EndgameList({ items }: { items: Endgame[] }) {
   const [done, setDone] = useState<string[]>([]);
 
   useEffect(() => {
     setDone(loadDone());
   }, []);
 
+  if (items.length === 0) {
+    return <p className="card text-subtle">No endgame mistakes in your last 100 games. Nice.</p>;
+  }
+
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
-      {ENDGAMES.map((e) => {
+      {items.map((e) => {
         const passed = done.includes(e.id);
         return (
           <li key={e.id}>
             <Link href={`/endgames/${e.id}`} className="card-raised flex min-h-14 items-center justify-between gap-3">
-              <span className="flex flex-col">
-                <span className="font-semibold">{e.title}</span>
-                <span className="text-sm text-subtle">{GOAL_TEXT[e.goal]}</span>
+              <span className="flex flex-col gap-1">
+                <span className="font-semibold">{GOAL_LABEL[e.goal]}</span>
+                <span>You played {e.played_san}</span>
+                <span className="text-sm text-subtle">
+                  vs {e.opp_username} · {formatDate(e.end_time)}
+                </span>
               </span>
               {passed && (
                 <span className="flex items-center gap-1 font-bold text-accent">

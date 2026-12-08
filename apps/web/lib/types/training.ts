@@ -1,4 +1,4 @@
-// Ladder, goals, daily plan, puzzles, drill and openings (spec 05).
+// Ladder, goals, daily plan, puzzles and drill (spec 05).
 
 // ---- Ladder, goals, plan ----
 export type LadderResponse = {
@@ -76,34 +76,4 @@ export type DrillAnswerResponse = {
   correct_option_id: string;
   best_san: string;
   passed: boolean;
-};
-
-// ---- Openings ----
-export type RepertoireResponse = {
-  band: string;
-  white: string[][];
-  black_vs_e4: string[][];
-  black_vs_d4: string[][];
-  black_vs_other: string[][];
-};
-
-export type OpeningDrillResponse = {
-  line_id: string;
-  side: 'white' | 'black';
-  moves_san: string[];
-};
-
-export type OpeningDrillResultRequest = { passed: boolean };
-// null means the line is learned and will not come back.
-export type OpeningDrillResultResponse = { next_due_at: string | null };
-
-export type DeviationsResponse = {
-  items: {
-    game_id: string;
-    end_time: string;
-    color: 'white' | 'black';
-    ply: number;
-    played_san: string;
-    expected_san: string[];
-  }[];
 };

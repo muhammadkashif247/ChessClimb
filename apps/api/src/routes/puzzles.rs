@@ -8,7 +8,12 @@ use serde::{Deserialize, Serialize};
 use crate::{
     auth::AuthUser,
     error::AppError,
-    puzzles::{attempt, model::Puzzle, rush, select},
+    puzzles::{
+        attempt,
+        model::Puzzle,
+        rush,
+        select::{self, Source},
+    },
     state::AppState,
 };
 
@@ -19,13 +24,19 @@ const MAX_BULK: usize = 200;
 pub struct NextQuery {
     pub n: Option<usize>,
     pub theme: Option<String>,
-    /// `own` returns only the user's own puzzles (spec 11).
+    /// `own` (the default) or `library` (spec 14 §1).
     pub source: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct BatchQuery {
     pub n: Option<usize>,
+    pub source: Option<String>,
+}
+
+/// Parses `source=own|library`; absent means own.
+fn source_of(raw: Option<&str>) -> Result<Source, AppError> {
+    Source::parse(raw).ok_or_else(|| AppError::api(StatusCode::BAD_REQUEST, "bad_source", "source must be own or library."))
 }
 
 /// Contract `{items, puzzle_rating}`.
@@ -56,20 +67,20 @@ async fn set(
     user_id: uuid::Uuid,
     n: usize,
     theme: Option<&str>,
-    own_only: bool,
+    source: Source,
 ) -> Result<Json<PuzzleSet>, AppError> {
-    let (items, puzzle_rating) = select::pick(&state.db, user_id, n, theme, own_only).await?;
+    let (items, puzzle_rating) = select::pick(&state.db, user_id, n, theme, source).await?;
     Ok(Json(PuzzleSet { items, puzzle_rating }))
 }
 
-/// `GET /v1/puzzles/next?n=10&theme=`
+/// `GET /v1/puzzles/next?n=10&theme=&source=own|library`
 pub async fn next(
     State(state): State<AppState>,
     auth: AuthUser,
     Query(q): Query<NextQuery>,
 ) -> Result<Json<PuzzleSet>, AppError> {
-    let own_only = q.source.as_deref() == Some("own");
-    set(&state, auth.id, q.n.unwrap_or(10).clamp(1, 50), q.theme.as_deref(), own_only).await
+    let source = source_of(q.source.as_deref())?;
+    set(&state, auth.id, q.n.unwrap_or(10).clamp(1, 50), q.theme.as_deref(), source).await
 }
 
 /// Contract `{items}` for the timed rush (spec 13 §3).
@@ -84,13 +95,14 @@ pub async fn rush_run(State(state): State<AppState>, _auth: AuthUser) -> Result<
     Ok(Json(RushSet { items }))
 }
 
-/// `GET /v1/puzzles/batch?n=50`, for offline play.
+/// `GET /v1/puzzles/batch?n=50&source=own|library`, for offline play.
 pub async fn batch(
     State(state): State<AppState>,
     auth: AuthUser,
     Query(q): Query<BatchQuery>,
 ) -> Result<Json<PuzzleSet>, AppError> {
-    set(&state, auth.id, q.n.unwrap_or(50).clamp(1, 50), None, false).await
+    let source = source_of(q.source.as_deref())?;
+    set(&state, auth.id, q.n.unwrap_or(50).clamp(1, 50), None, source).await
 }
 
 /// `POST /v1/puzzles/{id}/attempt`. Another user's own puzzle is a 404.

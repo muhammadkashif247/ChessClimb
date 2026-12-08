@@ -22,7 +22,7 @@
 | `clock_use_games` | `{min_seconds_used: 240}` | games this week where the user used ≥ 240 s (10-min base; scale to 40% of base) | 5 | time_use |
 | `no_early_resign` | `{min_move:40}` | games this week not resigned before move 40 | 5 | resigning |
 | `low_blunder_games` | `{max_blunders:1}` | analysed games this week with ≤ 1 blunder | 4 | tactics_vision |
-| `repertoire_games` | `{plies:6}` | games whose first 6 plies (both sides) stay in the repertoire; an opponent leaving the book first still counts | 5 | opening |
+| `clean_opening_games` | `{}` | analysed games this week with no mistake or blunder before ply 24 (spec 14 §3) | 5 | opening |
 | `convert_wins` | `{}` | wins this week among games that reached ≥ +3 | 2 | conversion |
 | `puzzles_solved` | `{themes?:[…]}` | puzzle attempts solved this week | 50 | — |
 | `review_losses` | `{}` | losses this week with `reviewed_at` set | 3 | — |
@@ -123,25 +123,9 @@ button.
     - win: cp ≥ 200 or mate for the user.
   - Then create a `scenario_debrief` (spec 03).
 
-## Openings (`openings/`, data in `data/repertoire.json`)
-```json
-{"bands":{"400-1000":{"white":[["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d3"], …],
-                      "black_vs_e4":[["e4","e5","Nf3","Nc6","Bc4","Nf6"], …],
-                      "black_vs_d4":[["d4","d5","c4","e6","Nc3","Nf6"], …],
-                      "black_vs_other":[["c4","e5"],["Nf3","d5"]]},
-          "1000-1600":{…},"1600+":{…}}}
-```
-- Lines are SAN from the start position. W3-A writes about 8–12 lines per band. A unit test checks that
-  every line is legal.
-- **Drill:**
-  - `GET /v1/openings/drill` returns the next due line (SRS kind `opening_line`, id = `band:side:index`)
-    or a new line.
-  - The client plays the opponent's moves; the user must play their side's moves.
-  - `POST /v1/openings/drill/{line_id} {passed}`.
-- **Deviation:** for each of the last 100 games, walk the user's moves through the repertoire tree for
-  their colour (choose the vs-e4/d4/other tree by the first white move). Report the first ply where the
-  user's move leaves every line while the opponent's moves still match:
-  `GET /v1/openings/deviations` → `[{game_id, ply, played_san, expected_san[]}]`.
+## Openings (`openings/`)
+The band repertoire, the line drill and the deviation list are removed. The opening views now come from the
+user's own games: `GET /v1/openings/mine` (`openings/mine.rs`). See spec 14 §3.
 
 ## Lessons and tutorials (`lessons/`, data in `data/lesson-topics.json`)
 ```json

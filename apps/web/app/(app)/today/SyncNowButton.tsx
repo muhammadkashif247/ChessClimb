@@ -41,7 +41,12 @@ export function SyncNowButton({ variant = 'primary' }: { variant?: 'primary' | '
   return (
     <div className="flex flex-col gap-2">
       <div>
-        <Button variant={variant} disabled={running} onClick={syncNow}>
+        <Button
+          variant={variant}
+          className={variant === 'ghost' ? '-ml-4' : undefined}
+          disabled={running}
+          onClick={syncNow}
+        >
           {running ? 'Syncing…' : 'Sync now'}
         </Button>
       </div>

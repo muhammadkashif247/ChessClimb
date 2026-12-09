@@ -10,7 +10,7 @@ const FROM_GAMES: Item[] = [
   { href: '/scenarios', title: 'Positions to hold', meta: 'Replay critical moments from your games' },
   { href: '/endgames', title: 'Endgames', meta: 'Endgames you could have won or drawn' },
   { href: '/openings', title: 'Openings', meta: 'Your openings and the mistakes you repeat in them' },
-  { href: '/drill', title: 'Safety drill', meta: 'Check what your opponent threatens before you move' },
+  { href: '/drill', title: 'Blunder check', meta: 'Check what your opponent threatens before you move' },
 ];
 
 const MORE: Item[] = [

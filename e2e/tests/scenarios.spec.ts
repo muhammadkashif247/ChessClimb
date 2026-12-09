@@ -32,7 +32,7 @@ test('scenarios: play legal moves against the browser engine to the end, see res
   }
 
   await expect(result).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText(/At the end you were/).first()).toBeVisible();
+  await expect(page.getByText(/At the end the evaluation was/).first()).toBeVisible();
   await expect(page.getByText('Verdict:')).toBeVisible();
   await expect(page.getByText('Key moment:')).toBeVisible();
   await expect(page.getByText('Tip:')).toBeVisible();

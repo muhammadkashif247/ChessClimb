@@ -1,8 +1,9 @@
 import { ExplainCard } from '@/components/ExplainCard';
-import { MoveLabelBadge } from '@/components/MoveList';
+import { MoveGlyph } from '@/components/MoveGlyph';
 import { Button, Section } from '@/components/ui';
 import { explainFacts } from '@/lib/review/facts';
-import { evalBucket } from '@/lib/review/plain-eval';
+import { coachSentence, evalLine } from '@/lib/review/coach';
+import { kindOf } from '@/lib/review/glyph';
 import type { LiveGame, LiveMove } from '@/lib/review/types';
 
 type Props = {
@@ -20,24 +21,20 @@ type Props = {
   playedIn?: number;
 };
 
-function Note({ text }: { text: string }) {
-  return <p className="text-subtle">{text}</p>;
-}
-
 const FLAGGED = ['inaccuracy', 'mistake', 'blunder'];
 
-// Explains the move just played, for either side. Evals are from the mover's point of view.
+// The coach line for the move on the board: what the move was, the best move, and the evaluation.
 export function EvalPanel({ game, fens, san, move, complete, onShowWhy, playedIn }: Props) {
   if (san === null) {
-    return <Note text="Step through the game with the buttons or the arrow keys." />;
+    return <p className="text-subtle">Step through the game with the buttons or the arrow keys.</p>;
   }
   if (!move) {
-    return <Note text={complete ? `${san} has no analysis.` : `${san} was played. Analysing this move…`} />;
+    return (
+      <p className="text-subtle">{complete ? `${san} has no analysis.` : `${san} was played. Analysing this move…`}</p>
+    );
   }
 
   const mine = move.side === game.color;
-  const before = evalBucket(move.cp_before, move.mate_before);
-  const after = evalBucket(move.cp_after, move.mate_after);
   // Only inaccuracies, mistakes and blunders get an explanation.
   const flagged = FLAGGED.includes(move.label);
   const canShowWhy = mine && (move.label === 'mistake' || move.label === 'blunder') && onShowWhy !== undefined;
@@ -46,18 +43,10 @@ export function EvalPanel({ game, fens, san, move, complete, onShowWhy, playedIn
     <div className="flex flex-col gap-4">
       <Section
         title={`${mine ? 'Your move' : 'Opponent’s move'}: ${move.played_san}`}
-        action={<MoveLabelBadge label={move.label} />}
+        action={<MoveGlyph kind={kindOf(move)} size={24} />}
       >
-        <p>
-          For the side that moved: <span className="font-semibold">{before}</span> → <span className="font-semibold">{after}</span>
-        </p>
-        {move.played_san === move.best_san ? (
-          <p>This is the best move.</p>
-        ) : (
-          <p>
-            Best move: <span className="font-semibold">{move.best_san}</span>
-          </p>
-        )}
+        <p className="text-base">{coachSentence(move)}</p>
+        <p className="text-sm text-subtle">{evalLine(move)}</p>
         {move.pv_san.length > 0 && <p className="text-sm text-subtle">Line: {move.pv_san.join(' ')}</p>}
         {playedIn !== undefined && <p className="text-sm font-semibold text-warn">Played in {playedIn} s</p>}
         {canShowWhy && (
@@ -67,9 +56,7 @@ export function EvalPanel({ game, fens, san, move, complete, onShowWhy, playedIn
         )}
       </Section>
       {/* Keyed by ply so stepping to another move never shows the previous explanation. */}
-      {flagged && (
-        <ExplainCard key={cacheKey} cacheKey={cacheKey} facts={explainFacts(game, move, fens[move.ply])} />
-      )}
+      {flagged && <ExplainCard key={cacheKey} cacheKey={cacheKey} facts={explainFacts(game, move, fens[move.ply])} />}
     </div>
   );
 }

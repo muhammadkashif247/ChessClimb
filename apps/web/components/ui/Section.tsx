@@ -14,9 +14,9 @@ export function Section({ title, action, tone = 'default', children }: Props) {
   return (
     <section aria-labelledby={title ? titleId : undefined} className={cx('card flex flex-col gap-4', tone === 'muted' && 'bg-surface-2')}>
       {(title || action) && (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {title && (
-            <h2 id={titleId} className="text-h2 text-ink">
+            <h2 id={titleId} className="min-w-0 break-words text-h2 text-ink">
               {title}
             </h2>
           )}

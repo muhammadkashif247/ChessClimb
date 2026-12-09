@@ -1,6 +1,7 @@
 import { DeviceCodeCard } from '@/components/DeviceCodeCard';
 import { DeleteAccount, MeActions } from '@/components/MeActions';
 import { SiteFooter } from '@/components/SiteFooter';
+import { ThemeSetting } from '@/components/ThemeSetting';
 import { ListRow, Page, PageHeader, Section } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { User } from '@/lib/types';
@@ -19,6 +20,7 @@ export default async function MePage() {
         <ListRow href="/analysis" title="Analysis board" meta="Play out a line and check the best move" />
       </Section>
       <Section title="Settings">
+        <ThemeSetting />
         <ListRow href="/settings/ai" title="AI coach settings" meta="Use your own key" />
         <DeviceCodeCard />
         <InstallRow />

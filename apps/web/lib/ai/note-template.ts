@@ -6,7 +6,7 @@ import type { CoachNote, NoteFacts } from './note';
 
 // Plain names for the trend keys the coach note can mention (the rest are humanized).
 const TREND_NAMES: Record<string, string | undefined> = {
-  hung_pieces_per_game: 'Pieces left unprotected per game',
+  hung_pieces_per_game: 'Hanging pieces per game',
 };
 
 function trendSentence(trend: NoteFacts['trends'][number]): string {

@@ -4,7 +4,7 @@ import { pickWeakness } from './facts';
 
 const TOP: Weakness['top'] = [
   { key: 'opening', score: 3, evidence: '2.7 opening errors per game' },
-  { key: 'piece_safety', score: 2, evidence: '1.2 pieces left unprotected per game' },
+  { key: 'piece_safety', score: 2, evidence: '1.2 hanging pieces per game' },
 ];
 
 describe('pickWeakness', () => {

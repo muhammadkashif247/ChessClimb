@@ -28,10 +28,10 @@ export function ThemePicker({ source, value, disabled, onChange }: Props) {
   }, [source]);
 
   return (
-    <label className="flex w-fit items-center gap-2 text-sm text-subtle">
+    <label className="flex w-fit max-w-full min-w-0 flex-wrap items-center gap-2 text-sm text-subtle">
       Show
       <select
-        className="min-h-10 rounded-md border border-line bg-surface px-2.5 text-ink"
+        className="min-h-10 max-w-full min-w-0 rounded-md border border-line bg-surface px-2.5 text-ink"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}

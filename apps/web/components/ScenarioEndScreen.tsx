@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { clientApi } from '@/lib/client-api';
 import { nextUnpassed } from '@/lib/next-scenario';
-import { evalBucket } from '@/lib/review/plain-eval';
+import { evalText } from '@/lib/ai/format';
 import type { Debrief } from '@/lib/ai/debrief';
 import type { ScenarioItem, ScenariosResponse } from '@/lib/types';
 
@@ -35,7 +35,7 @@ export function ScenarioEndScreen({ scenarioId, end, onRetry }: Props) {
       <p className="text-xl font-bold">{end.status === 'passed' ? 'Passed' : 'Not passed'}</p>
       {(end.finalCp !== null || end.finalMate !== null) && (
         <p>
-          At the end you were <span className="font-semibold">{evalBucket(end.finalCp, end.finalMate)}</span>
+          At the end the evaluation was <span className="font-semibold">{evalText(end.finalCp, end.finalMate)}</span> for you
         </p>
       )}
       <Debrief state={end.debrief} />

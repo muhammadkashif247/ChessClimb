@@ -97,13 +97,13 @@ export function EvalGraph({ series, total, current, onSelect, marks = [] }: Prop
             cy={yOf(series[mark.ply])}
             r={4}
             strokeWidth={1.5}
-            className={`${mark.label === 'blunder' ? 'fill-red-600' : 'fill-amber-500'} stroke-surface`}
+            className={`${mark.label === 'blunder' ? 'fill-blunder' : 'fill-mistake'} stroke-surface`}
             onClick={(event) => {
               event.stopPropagation();
               onSelect(mark.ply);
             }}
           >
-            <title>{mark.label === 'blunder' ? 'Big mistake' : 'Mistake'}, jump to this position</title>
+            <title>{mark.label === 'blunder' ? 'Blunder' : 'Mistake'}, jump to this position</title>
           </circle>
         )
       ))}

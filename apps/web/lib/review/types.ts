@@ -29,6 +29,8 @@ export type LiveMove = {
   win_before: number;
   win_after: number;
   label: Label;
+  // Brilliant (spec 20 §5): shown as !! instead of the label's glyph. Optional so older cached rows still type-check.
+  brilliant?: boolean;
   accuracy: number;
 };
 
@@ -47,5 +49,9 @@ export type Analysis = {
 
 export type ReviewState =
   | { status: 'loading' }
-  | { status: 'error'; reason: 'not_found' | 'unavailable' | 'engine' | 'other'; url?: string }
+  | {
+      status: 'error';
+      reason: 'not_found' | 'unavailable' | 'engine' | 'other';
+      url?: string;
+    }
   | { status: 'review'; analysis: Analysis };

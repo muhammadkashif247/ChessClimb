@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { parseUci, uciToSan } from '@/lib/chess';
 import { winPercent } from '@/lib/engine/win';
 import type { Eval } from '@/lib/types/analysis';
+import { isBrilliant } from './brilliant';
 import { labelMove, moveAccuracy, type Side } from './score';
 import type { LiveMove } from './types';
 
@@ -53,6 +54,15 @@ export function buildMoves(moves_uci: string[], fens: string[], evals: Eval[]): 
       win_before: winBefore,
       win_after: winAfter,
       label: labelMove(winBefore, winAfter, played === before.best_uci),
+      // Only the engine's top move can be brilliant.
+      brilliant:
+        played === before.best_uci &&
+        isBrilliant({
+          fen: fens[i],
+          pv: before.pv_uci,
+          winBefore,
+          drop: winBefore - winAfter,
+        }),
       accuracy: moveAccuracy(winBefore, winAfter),
     });
   }

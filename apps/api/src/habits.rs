@@ -74,7 +74,7 @@ pub fn phrase(tag: &str) -> &'static str {
         "fast_blunder" => "blundered fast",
         "missed_tactic" => "missed a tactic",
         "missed_mate" => "missed a mate",
-        "failed_conversion" => "didn't finish a winning game",
+        "failed_conversion" => "failed to convert a winning position",
         "unused_clock_loss" => "lost with time left",
         _ => "resigned too early",
     }

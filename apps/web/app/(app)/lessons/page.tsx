@@ -6,18 +6,18 @@ import type { LessonsResponse } from '@/lib/types';
 
 type Topic = LessonsResponse['items'][number];
 
-// The topic's plain name, e.g. "Spotting tactics" for tactics_vision.
+// The topic's plain name, e.g. "Tactics" for tactics_vision.
 function themeName(theme: string): string {
   return (WEAKNESS_LABELS as Record<string, string | undefined>)[theme] ?? humanize(theme);
 }
 
 const CheckIcon = () => (
-  <svg role="img" aria-label="Completed" viewBox="0 0 16 16" className="size-5 text-accent">
+  <svg role="img" aria-label="Completed" viewBox="0 0 16 16" className="size-5 shrink-0 text-accent">
     <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-// One lesson row: title, "Spotting tactics · 400–600", and a check when it is done.
+// One lesson row: title, "Tactics · 400–600", and a check when it is done.
 function LessonRow({ topic }: { topic: Topic }) {
   return (
     <li>

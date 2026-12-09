@@ -50,6 +50,19 @@ describe('buildMoves', () => {
     expect(row.pv_san).toEqual(['Kf1']);
     expect(row.label).toBe('blunder');
   });
+
+  it('marks a sacrifice as brilliant only when it was the engine top move', () => {
+    // 1.e4 e5 2.Bc4 Nc6 3.Nf3 Nf6 4.Bxf7+ gives up the bishop and loses no win chance.
+    const moves = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'g1f3', 'g8f6', 'c4f7'];
+    const fens = fensFor(START, moves);
+    const sacrificeEval = (best: string): Eval => ({ best_uci: best, cp: 50, mate: null, pv_uci: ['c4f7', 'e8f7'] });
+    const before = [...Array(6)].map(() => ev('e2e4', 0));
+    const after = ev('e8f7', -50);
+    const top = buildMoves(moves, fens, [...before, sacrificeEval('c4f7'), after]);
+    expect(top[6].brilliant).toBe(true);
+    const notTop = buildMoves(moves, fens, [...before, sacrificeEval('d2d3'), after]);
+    expect(notTop[6].brilliant).toBe(false);
+  });
 });
 
 describe('whiteWinSeries', () => {

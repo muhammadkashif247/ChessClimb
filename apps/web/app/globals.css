@@ -10,13 +10,42 @@
   --color-ink: #0f172a;
   --color-subtle: #475569;
   --color-faint: #64748b;
+  /* accent: text, links and outlines. accent-solid: filled buttons, bars and bubbles that carry accent-ink (white). */
   --color-accent: #166534;
+  --color-accent-solid: #166534;
   --color-accent-soft: #ecfdf3;
   --color-accent-ink: #ffffff;
   --color-focus: #166534;
   --color-danger: #b91c1c;
   --color-danger-soft: #fef2f2;
   --color-warn: #b45309;
+
+  /* Move labels (dots and eval-graph marks). */
+  --color-inaccuracy: #facc15;
+  --color-mistake: #f97316;
+  --color-blunder: #dc2626;
+
+  /* Board. Notation: text on a light square / on a dark square. */
+  --color-board-light: #eceff1;
+  --color-board-dark: #90a4ae;
+  --color-board-notation-light: #64748b;
+  --color-board-notation-dark: #334155;
+  --color-board-last: rgb(22 101 52 / 0.22);
+  --color-board-selected: rgb(22 101 52 / 0.35);
+  --color-board-hint: rgb(37 99 235 / 0.35);
+  --color-board-target: rgb(0 0 0 / 0.28);
+  /* Arrows are read at runtime (getComputedStyle) so they follow the theme. */
+  --color-board-arrow: #14532d;
+
+  /* Annotation glyph badges (spec 20 §5): white text on each fill. Brilliant is our blue, not chess.com's. */
+  --color-glyph-brilliant: #0e7490;
+  --color-glyph-inaccuracy: #a16207;
+  --color-glyph-mistake: #c2410c;
+  --color-glyph-blunder: #dc2626;
+
+  /* Eval bar: white's and black's share of the bar. */
+  --color-eval-white: #f8fafc;
+  --color-eval-black: #1e293b;
 
   /* Gamification tokens: calm aliases. The names stay so existing classes still compile. */
   --color-streak: #b45309;
@@ -114,6 +143,51 @@
   color-scheme: light;
 }
 
+/* Dark theme (slate). Set on <html> by lib/theme.ts or the inline script in app/layout.tsx.
+   Contrast (WCAG): ink on surface 14.3:1, subtle on surface 7.0:1, faint on surface 5.9:1,
+   accent (text) on surface 10.2:1, white on accent-solid 5.0:1, danger on surface 6.4:1. */
+@layer base {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #0b1120;
+    --color-surface: #111827;
+    --color-surface-2: #1f2937;
+    --color-surface-3: #374151;
+    --color-line: #1f2937;
+    --color-line-strong: #334155;
+    --color-ink: #e5e7eb;
+    --color-subtle: #9ca3af;
+    --color-faint: #8b95a5;
+    --color-accent: #4ade80;
+    --color-accent-solid: #15803d;
+    --color-accent-soft: #052e16;
+    --color-focus: #4ade80;
+    --color-danger: #f87171;
+    --color-danger-soft: #450a0a;
+    --color-warn: #fbbf24;
+    --color-streak: #fbbf24;
+    --color-streak-ink: #fbbf24;
+    --color-xp: #9ca3af;
+    --color-xp-soft: #1f2937;
+    --color-gold: #fcd34d;
+    --color-gold-ink: #fcd34d;
+    --color-inaccuracy: #facc15;
+    --color-mistake: #fb923c;
+    --color-blunder: #f87171;
+    /* Light pair is lighter than the dark pair: a black piece on the dark square is about 5:1 (≥3:1 required). */
+    --color-board-light: #a3b1bc;
+    --color-board-dark: #6b7f8e;
+    --color-board-notation-light: #000000;
+    --color-board-notation-dark: #f8fafc;
+    --color-board-last: rgb(74 222 128 / 0.3);
+    --color-board-selected: rgb(74 222 128 / 0.45);
+    --color-board-hint: rgb(96 165 250 / 0.45);
+    --color-board-target: rgb(255 255 255 / 0.3);
+    /* Dark slate reads on both dark-theme squares (≥3:1 on each). */
+    --color-board-arrow: #1e293b;
+  }
+}
+
 body {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -164,8 +238,8 @@ body {
 }
 
 @utility btn-primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-accent-solid);
+  border-color: var(--color-accent-solid);
   color: var(--color-accent-ink);
   @media (hover: hover) {
     &:not(:disabled):hover {

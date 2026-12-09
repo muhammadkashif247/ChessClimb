@@ -34,7 +34,8 @@ export default async function TodayPage() {
           <p className="text-subtle">Your habits appear once a few games are analysed.</p>
         )}
         <div>
-          <Button variant="ghost" href="/insights">
+          {/* Ghost padding hangs into the margin so the text lines up with the heading edge. */}
+          <Button variant="ghost" className="-ml-4" href="/insights">
             See your progress
           </Button>
         </div>

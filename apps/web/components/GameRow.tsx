@@ -28,7 +28,7 @@ export function GameRow({ game }: { game: GameSummary }) {
         href={`/review/${game.id}`}
         leading={
           <>
-            <span aria-hidden="true" className={`size-2.5 rounded-full ${RESULT_DOT[game.result] ?? 'bg-line-strong'}`} />
+            <span aria-hidden="true" className={`inline-block size-2.5 shrink-0 rounded-full ${RESULT_DOT[game.result] ?? 'bg-line-strong'}`} />
             <span className="sr-only">{RESULT_LABELS[game.result] ?? game.result}</span>
           </>
         }

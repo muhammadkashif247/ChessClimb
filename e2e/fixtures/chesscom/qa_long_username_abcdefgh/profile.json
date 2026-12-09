@@ -1,0 +1,18 @@
+{
+  "avatar": null,
+  "player_id": 900099,
+  "@id": "https://api.chess.com/pub/player/qa_long_username_abcdefgh",
+  "url": "https://www.chess.com/member/qa_long_username_abcdefgh",
+  "name": null,
+  "username": "qa_long_username_abcdefgh",
+  "followers": 0,
+  "country": "https://api.chess.com/pub/country/XX",
+  "last_online": 1767225600,
+  "joined": 1672531200,
+  "status": "basic",
+  "is_streamer": false,
+  "verified": false,
+  "league": "Basic",
+  "streaming_platforms": [],
+  "location": ""
+}

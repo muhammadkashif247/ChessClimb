@@ -32,7 +32,7 @@ describe('TrendTiles', () => {
         }}
       />,
     );
-    expect(screen.getByText('Big mistakes per game')).toBeInTheDocument();
+    expect(screen.getByText('Blunders per game')).toBeInTheDocument();
     expect(screen.getByText('1.2')).toBeInTheDocument();
     expect(screen.getByText('better')).toBeInTheDocument();
     expect(screen.getByText('worse')).toBeInTheDocument();

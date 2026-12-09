@@ -7,6 +7,6 @@ describe('SourceNote', () => {
     const { rerender } = render(<SourceNote source="ai" />);
     expect(screen.getByText('Written by your AI')).toBeInTheDocument();
     rerender(<SourceNote source="template" />);
-    expect(screen.getByText('Built from your game')).toBeInTheDocument();
+    expect(screen.getByText('Engine analysis')).toBeInTheDocument();
   });
 });

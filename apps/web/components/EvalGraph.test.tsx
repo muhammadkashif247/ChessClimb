@@ -25,13 +25,13 @@ describe('EvalGraph marks', () => {
     const { container } = render(
       <EvalGraph series={[50, 40, 30, 20]} total={4} current={0} onSelect={onSelect} marks={[{ ply: 2, label: 'blunder' }]} />,
     );
-    const dot = container.querySelector('circle.fill-red-600');
+    const dot = container.querySelector('circle.fill-blunder');
     expect(dot).not.toBeNull();
     fireEvent.click(dot!);
     expect(onSelect).toHaveBeenCalledWith(2);
   });
 
-  it('colours mistakes amber and blunders red', () => {
+  it('colours mistakes and blunders with the move-label tokens', () => {
     const { container } = render(
       <EvalGraph
         series={[50, 40, 30]}
@@ -41,7 +41,7 @@ describe('EvalGraph marks', () => {
         marks={[{ ply: 1, label: 'mistake' }, { ply: 2, label: 'blunder' }]}
       />,
     );
-    expect(container.querySelectorAll('circle.fill-amber-500')).toHaveLength(1);
-    expect(container.querySelectorAll('circle.fill-red-600')).toHaveLength(1);
+    expect(container.querySelectorAll('circle.fill-mistake')).toHaveLength(1);
+    expect(container.querySelectorAll('circle.fill-blunder')).toHaveLength(1);
   });
 });

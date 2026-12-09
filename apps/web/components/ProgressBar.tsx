@@ -14,7 +14,7 @@ export function ProgressBar({ percent, label }: Props) {
     >
       {/* Outer div sets the width; the inner div animates scaleX so the keyframe does not override the inline scale. */}
       <div className="h-full" style={{ width: `${value}%` }}>
-        <div className="h-full w-full origin-left animate-fill rounded-md bg-accent motion-reduce:animate-none" />
+        <div className="h-full w-full origin-left animate-fill rounded-md bg-accent-solid motion-reduce:animate-none" />
       </div>
     </div>
   );

@@ -91,6 +91,9 @@ function subscribe(listener: () => void): () => void {
 
 const getSnapshot = () => snapshot;
 
+// Same rule as sync.ts: hydrate with the idle value so server and client markup match.
+const getServerSnapshot = () => initialProgress;
+
 export function useAnalysisProgress(): AnalysisProgress {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

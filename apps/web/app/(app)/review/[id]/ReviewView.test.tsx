@@ -29,6 +29,14 @@ describe('ReviewView summary and step flow', () => {
     expect(shell.querySelector('.lg\\:grid')).toBeNull();
   });
 
+  it('stacks the summary in one column while the Assistant is open', () => {
+    const { container } = render(<ReviewView analysis={analysisWith()} />);
+    const shell = container.firstElementChild as HTMLElement;
+    expect(shell.querySelector('.lg\\:grid')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
+    expect(shell.querySelector('.lg\\:grid')).toBeNull();
+  });
+
   it('starts step mode at the first position, and Next steps forward', () => {
     render(<ReviewView analysis={analysisWith()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start review' }));

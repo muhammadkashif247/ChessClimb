@@ -1,4 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { clientApi } from '@/lib/client-api';
 import type { SyncState, SyncStepResponse, User } from '@/lib/types';
@@ -27,7 +29,20 @@ const step = (sync_state: SyncState, extra: Partial<SyncStepResponse> = {}): Syn
   ...extra,
 });
 
+function RunningProbe() {
+  return createElement('span', null, useSyncProgress().running ? 'running' : 'idle');
+}
+
 describe('runSync', () => {
+  it('server-renders the idle state even while a round is running, so hydration matches', async () => {
+    let finish: (value: SyncStepResponse) => void = () => {};
+    const api = vi.fn(() => new Promise<SyncStepResponse>((resolve) => (finish = resolve)));
+    const round = runSync({ start: true, deps: { api: api as unknown as typeof clientApi } });
+    expect(renderToString(createElement(RunningProbe))).toContain('idle');
+    finish(step(done, { done: true }));
+    await round;
+  });
+
   it('starts with start:true, then posts {} until done', async () => {
     const { fn, calls, api } = fakeApi([step(syncing), step(done, { done: true })]);
     await runSync({ start: true, deps: { api, sleep: vi.fn() } });

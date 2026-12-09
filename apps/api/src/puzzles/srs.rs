@@ -1,4 +1,4 @@
-//! Spaced repetition, SM-2-lite (spec 05). Shared by puzzles, the safety drill and opening lines.
+//! Spaced repetition, SM-2-lite (spec 05). Shared by puzzles, the blunder check and opening lines.
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use sqlx::PgConnection;

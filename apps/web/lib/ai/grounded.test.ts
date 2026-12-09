@@ -43,7 +43,7 @@ describe('explainMove (grounded kind)', () => {
   it('uses templates and makes no request without a key', async () => {
     const result = await explainMove(facts);
     expect(result.source).toBe('template');
-    expect(result.explanation.summary).toBe('You played e5. For the side that moved, the position went from about equal to clearly worse.');
+    expect(result.explanation.summary).toBe('You played e5. For the side that moved, the evaluation went from +0.4 to -3.1.');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

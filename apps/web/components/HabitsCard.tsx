@@ -4,12 +4,12 @@ import type { Habit, HabitTag, WeaknessKey } from '@/lib/types';
 
 // Plain labels for the habit tags (spec 16 §2.4).
 export const HABIT_LABELS: Record<HabitTag, string> = {
-  hung_piece: 'Left a piece unprotected',
+  hung_piece: 'Hanging piece',
   opening_error: 'Opening mistake',
-  fast_blunder: 'Rushed into a big mistake',
-  missed_tactic: 'Missed a winning move',
+  fast_blunder: 'Blundered while moving fast',
+  missed_tactic: 'Missed tactic',
   missed_mate: 'Missed a mate',
-  failed_conversion: "Didn't finish a winning game",
+  failed_conversion: 'Failed to convert',
   unused_clock_loss: 'Lost with time left on the clock',
   early_resign: 'Resigned too early',
 };

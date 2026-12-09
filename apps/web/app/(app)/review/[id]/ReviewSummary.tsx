@@ -1,11 +1,11 @@
 import { GameStoryCard } from '@/components/GameStoryCard';
 import { Button, Section, Stat } from '@/components/ui';
-import { MOVE_DOT, MOVE_LABELS } from '@/lib/labels';
+import { MoveGlyph } from '@/components/MoveGlyph';
+import { GLYPH_WORDS, type GlyphKind } from '@/lib/review/glyph';
 import { keyMoments, sideSummary, type Side } from '@/lib/review/score';
 import type { LiveGame, LiveMove } from '@/lib/review/types';
-import type { Label } from '@/lib/engine/win';
 
-const ORDER: Label[] = ['best', 'good', 'inaccuracy', 'mistake', 'blunder'];
+const ORDER: GlyphKind[] = ['brilliant', 'best', 'good', 'inaccuracy', 'mistake', 'blunder'];
 
 type Props = {
   game: LiveGame;
@@ -16,6 +16,8 @@ type Props = {
   onStart: () => void;
   // Jumps to a ply (the position after a move) in step mode.
   onJump: (ply: number) => void;
+  // False while the Assistant panel is open: the summary stacks in one column.
+  twoColumn?: boolean;
 };
 
 // "12. Nf3" for the move that led to ply `ply`; black's moves use "12... e5".
@@ -26,17 +28,27 @@ function moveName(ply: number, sans: string[]): string {
 }
 
 // The first thing on the review page (spec 16 §2.3): both accuracies, the user's label counts, three key moments.
-export function ReviewSummary({ game, moves, series, sans, complete, onStart, onJump }: Props) {
-  const scored = moves.map((m) => ({ side: m.side, label: m.label, accuracy: m.accuracy }));
+export function ReviewSummary({ game, moves, series, sans, complete, onStart, onJump, twoColumn = true }: Props) {
+  const scored = moves.map((m) => ({
+    side: m.side,
+    label: m.label,
+    accuracy: m.accuracy,
+  }));
   const players: { side: Side; name: string; rating: number | null }[] = [
     { side: 'white', name: game.white.username, rating: game.white.rating },
     { side: 'black', name: game.black.username, rating: game.black.rating },
   ];
   const mine = sideSummary(scored, game.color);
+  const counts: Record<GlyphKind, number> = {
+    ...mine.counts,
+    brilliant: moves.filter((m) => m.side === game.color && m.brilliant).length,
+  };
   const moments = complete ? keyMoments(series) : [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div
+      className={`flex flex-col gap-6 ${twoColumn ? 'lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] lg:items-start lg:gap-4' : ''}`}
+    >
       <Section title="Summary">
         <div className="grid grid-cols-2 gap-4">
           {players.map(({ side, name, rating }) => {
@@ -51,38 +63,40 @@ export function ReviewSummary({ game, moves, series, sans, complete, onStart, on
             );
           })}
         </div>
-        <ul aria-label="Your move labels" className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
-          {ORDER.map((label) => (
-            <li key={label} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={`size-2.5 rounded-full ${MOVE_DOT[label]}`} />
-              <span>{MOVE_LABELS[label]}</span>
-              <span className="font-semibold tabular-nums">{mine.counts[label]}</span>
+        <ul aria-label="Your move labels" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {ORDER.map((kind) => (
+            <li key={kind} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <MoveGlyph kind={kind} size={18} />
+              <span>{GLYPH_WORDS[kind]}</span>
+              <span className="font-semibold tabular-nums">{counts[kind]}</span>
             </li>
           ))}
         </ul>
-        <Button variant="primary" className="self-start" onClick={onStart}>
+        <Button variant="primary" className="max-w-full self-start" onClick={onStart}>
           Start review
         </Button>
       </Section>
 
-      {moments.length > 0 && (
-        <Section title="Key moments">
-          <div className="flex flex-col gap-2">
-            {moments.map((m) => (
-              <Button
-                key={m.ply}
-                block
-                onClick={() => onJump(m.ply)}
-                aria-label={`Jump to ${moveName(m.ply, sans)}, a swing of ${Math.round(m.swing)} points`}
-              >
-                {moveName(m.ply, sans)}
-              </Button>
-            ))}
-          </div>
-        </Section>
-      )}
+      <div className="flex flex-col gap-6">
+        {moments.length > 0 && (
+          <Section title="Key moments">
+            <div className="flex flex-col gap-2">
+              {moments.map((m) => (
+                <Button
+                  key={m.ply}
+                  block
+                  onClick={() => onJump(m.ply)}
+                  aria-label={`Jump to ${moveName(m.ply, sans)}, a swing of ${Math.round(m.swing)} points`}
+                >
+                  {moveName(m.ply, sans)}
+                </Button>
+              ))}
+            </div>
+          </Section>
+        )}
 
-      {complete && <GameStoryCard game={game} moves={moves} series={series} sans={sans} />}
+        {complete && <GameStoryCard game={game} moves={moves} series={series} sans={sans} />}
+      </div>
     </div>
   );
 }

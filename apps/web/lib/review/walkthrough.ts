@@ -4,7 +4,7 @@ import type { LiveMove } from './types';
 const LOSS_NAMES: Record<Exclude<LiveMove['label'], 'best' | 'good'>, string> = {
   inaccuracy: 'an inaccuracy',
   mistake: 'a mistake',
-  blunder: 'a big mistake',
+  blunder: 'a blunder',
 };
 
 export function moveSentence(move: LiveMove): string {

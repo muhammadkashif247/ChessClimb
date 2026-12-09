@@ -15,7 +15,7 @@ export type Jump = {
 
 const SOURCE_NOTE = {
   ai: 'Written by your AI',
-  engine: 'Built from your game',
+  engine: 'Engine analysis',
 } as const;
 
 // The pairs as the plain user and assistant turns the model sees.
@@ -77,10 +77,10 @@ export function Reply({ text, jump }: { text: string; jump: Jump }) {
 export function PairView({ pair, jump }: { pair: Pair; jump: Jump }) {
   return (
     <>
-      <li className="max-w-[90%] self-end rounded-2xl bg-accent px-4 py-3 text-white">
+      <li className="max-w-[90%] break-words self-end rounded-2xl bg-accent-solid px-4 py-3 text-accent-ink">
         <span className="whitespace-pre-wrap">{pair.question}</span>
       </li>
-      <li className="card max-w-[90%] self-start">
+      <li className="card max-w-[90%] break-words self-start">
         <span className="mb-1 block text-xs font-semibold text-subtle">Coach</span>
         <Reply text={pair.answer.text} jump={jump} />
         <span className="mt-1 block text-xs text-subtle">{SOURCE_NOTE[pair.answer.source]}</span>

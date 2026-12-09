@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Button, Section } from '@/components/ui';
 import { loadLine, type MoveLine } from '@/lib/analysis-board';
 
-// Paste a position (FEN) or a game (PGN) to load it as the new line.
+// Load a position (FEN) or a game (PGN) as the new line.
 export function LoadPosition({ onLoad }: { onLoad: (line: MoveLine) => void }) {
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -20,7 +20,7 @@ export function LoadPosition({ onLoad }: { onLoad: (line: MoveLine) => void }) {
     <Section>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <label htmlFor="load-position" className="font-semibold">
-          Paste a position or game
+          Load FEN / PGN
         </label>
         <textarea
           id="load-position"
@@ -31,7 +31,7 @@ export function LoadPosition({ onLoad }: { onLoad: (line: MoveLine) => void }) {
         />
         {invalid && (
           <p role="alert" className="text-danger">
-            That is not a position or game we can read
+            That is not a valid FEN or PGN
           </p>
         )}
         <Button type="submit" className="w-fit">

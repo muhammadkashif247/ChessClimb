@@ -32,7 +32,7 @@ export function GameStoryCard({ game, moves, series, sans }: StoryInput) {
         <h2 id="story-title" className="text-lg font-semibold">
           Game story
         </h2>
-        <Badge>{shown.source === 'ai' ? 'Written by your AI' : 'Built from your game'}</Badge>
+        <Badge>{shown.source === 'ai' ? 'Written by your AI' : 'Engine analysis'}</Badge>
       </div>
       <div aria-live="polite" className="flex flex-col gap-3">
         <p className="text-xl font-semibold">{shown.story.headline}</p>

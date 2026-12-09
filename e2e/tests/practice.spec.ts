@@ -22,11 +22,11 @@ test('play: move, computer replies, resign shows Review this game', async ({ pag
 test('analysis: best moves appear and a bad FEN is rejected', async ({ page }) => {
   await page.goto('/analysis');
   await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
-  const engine = page.getByRole('region', { name: 'Best moves' });
+  const engine = page.getByRole('region', { name: 'Engine lines' });
   await expect(engine.getByText(/^[+-]\d+\.\d/).first()).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel('Paste a position or game').fill('not a fen');
+  await page.getByLabel('Load FEN / PGN').fill('not a fen');
   await page.getByRole('button', { name: 'Load', exact: true }).click();
-  await expect(page.getByText('That is not a position or game we can read')).toBeVisible();
+  await expect(page.getByText('That is not a valid FEN or PGN')).toBeVisible();
 });
 
 test('vision: clicking the target square scores a point', async ({ page }) => {
@@ -97,7 +97,7 @@ test('train has both sections with their links, and more shows Analysis board', 
   const own = page.locator('section').filter({ has: page.getByRole('heading', { name: 'From your games', exact: true }) });
   const extra = page.locator('section').filter({ has: page.getByRole('heading', { name: 'More practice', exact: true }) });
   const links: [typeof own, Record<string, string>][] = [
-    [own, { 'Puzzles from your games': '/puzzles', 'Positions to hold': '/scenarios', 'Endgames': '/endgames', 'Openings': '/openings', 'Safety drill': '/drill' }],
+    [own, { 'Puzzles from your games': '/puzzles', 'Positions to hold': '/scenarios', 'Endgames': '/endgames', 'Openings': '/openings', 'Blunder check': '/drill' }],
     [extra, { 'Puzzle practice': '/practice', 'Timed puzzles': '/puzzles/rush', 'Board vision': '/vision', 'Play the computer': '/play' }],
   ];
   for (const [section, map] of links) {

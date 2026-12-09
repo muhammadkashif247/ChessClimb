@@ -120,7 +120,7 @@ export function PuzzleStatus({
         {nextLabel ?? 'Next puzzle'}
       </Button>
       <Disclosure summary="Details">
-        <p className="text-sm text-subtle tabular-nums">{`Difficulty ${puzzle.rating}`}</p>
+        <p className="text-sm text-subtle tabular-nums">{`Puzzle rating ${puzzle.rating}`}</p>
         {streak > 0 && <p className="text-sm text-subtle">{`${streak} in a row`}</p>}
         {offline && <p className="text-sm text-subtle">Offline: using saved puzzles</p>}
         {puzzle.source === 'own' && gameUrl && isChessComUrl(gameUrl) && (

@@ -15,14 +15,14 @@ export default function LicensesPage() {
         </p>
         <p>
           Stockfish source code:{' '}
-          <a className="font-bold text-accent underline" href="https://github.com/official-stockfish/Stockfish">
+          <a className="break-all font-bold text-accent underline" href="https://github.com/official-stockfish/Stockfish">
             github.com/official-stockfish/Stockfish
           </a>
         </p>
         <p>
           ChessClimb runs the lite single-threaded WebAssembly build from the stockfish.js project (npm{' '}
           <code>stockfish</code>, by Nathan Rugg, GPL-3). Its source:{' '}
-          <a className="font-bold text-accent underline" href="https://github.com/nmrugg/stockfish.js">
+          <a className="break-all font-bold text-accent underline" href="https://github.com/nmrugg/stockfish.js">
             github.com/nmrugg/stockfish.js
           </a>
         </p>
@@ -32,7 +32,7 @@ export default function LicensesPage() {
         <h2 className="text-h2">Puzzle data</h2>
         <p>
           Puzzles come from the Lichess puzzle database, which is released under CC0 (no rights reserved). See{' '}
-          <a className="font-bold text-accent underline" href="https://database.lichess.org">
+          <a className="break-all font-bold text-accent underline" href="https://database.lichess.org">
             database.lichess.org
           </a>
           .

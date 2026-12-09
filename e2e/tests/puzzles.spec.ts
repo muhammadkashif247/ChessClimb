@@ -73,7 +73,7 @@ test('puzzles: solve one (rating changes), fail one, and it is due again after t
   const [first, second] = batch!.items;
 
   await page.getByText('Details', { exact: true }).click();
-  await expect(page.getByText(/^Difficulty \d+/)).toBeVisible();
+  await expect(page.getByText(/^Puzzle rating \d+/)).toBeVisible();
   await solve(page, first);
   await expect(page.getByText(/Your puzzle score changed by \+/)).toBeVisible();
 

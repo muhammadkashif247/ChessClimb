@@ -89,8 +89,8 @@ describe('storyFacts', () => {
       played_san: 'Qh5',
       best_san: 'Nf3',
       label: 'blunder',
-      before: 'about equal',
-      after: 'worse',
+      before: '+0.5',
+      after: '-2.0',
     });
     expect(facts.key_moments).toHaveLength(3);
     expect(facts.player_band).toBe('1200-1400');
@@ -102,9 +102,9 @@ describe('storyTemplate', () => {
     const t = storyTemplate(facts);
     expect(t.headline).toBe('You lost with 70% accuracy');
     expect(t.story).toBe(
-      'Move 2: you played Qh5; Nf3 was stronger. For you, the position went from about equal to worse.',
+      'Move 2: you played Qh5; Nf3 was stronger. For you, the evaluation went from +0.5 to -2.0.',
     );
-    expect(t.lesson).toBe('Your most common kind of mistake was a big mistake. Pause before each move.');
+    expect(t.lesson).toBe('Your most common kind of mistake was a blunder. Pause before each move.');
     expect(passesStoryChecks(t, facts)).toBe(true);
   });
 

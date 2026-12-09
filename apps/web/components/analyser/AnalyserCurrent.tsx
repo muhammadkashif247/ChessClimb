@@ -13,7 +13,7 @@ export function AnalyserCurrent({ current }: { current: Current | undefined }) {
         return (
           <li key={game.gameId} className="flex flex-col gap-1">
             <p className="flex justify-between gap-2 text-sm">
-              <span className="truncate font-semibold">{game.label}</span>
+              <span className="min-w-0 truncate font-semibold">{game.label}</span>
               <span className="shrink-0 tabular-nums text-subtle">
                 {game.done}/{game.total}
               </span>

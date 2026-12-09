@@ -129,6 +129,6 @@ describe('Board', () => {
     render(<Board fen={START} onMove={vi.fn()} />);
     expect(captured.options!.alphaNotationStyle).toMatchObject({ position: 'absolute', fontSize: '0.6875rem', right: 3 });
     expect(captured.options!.numericNotationStyle).toMatchObject({ position: 'absolute', fontSize: '0.6875rem', left: 3 });
-    expect(captured.options!.lightSquareNotationStyle).toMatchObject({ color: '#64748b' });
+    expect(captured.options!.lightSquareNotationStyle).toMatchObject({ color: 'var(--color-board-notation-light)' });
   });
 });

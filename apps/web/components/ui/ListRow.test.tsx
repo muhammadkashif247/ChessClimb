@@ -25,3 +25,11 @@ describe('ListRow', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });
+
+describe('ListRow layout', () => {
+  it('lets long titles and meta wrap inside their column instead of overflowing', () => {
+    render(<ListRow title="https://example.test/a/very/long/path" meta="Opening name" />);
+    expect(screen.getByText('https://example.test/a/very/long/path')).toHaveClass('min-w-0', 'break-words');
+    expect(screen.getByText('Opening name')).toHaveClass('min-w-0', 'break-words');
+  });
+});

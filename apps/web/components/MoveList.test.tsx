@@ -33,13 +33,13 @@ describe('MoveList', () => {
         onSelect={() => {}}
       />,
     );
-    expect(screen.getByRole('button', { name: /Nf3.*Big mistake/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nf3.*Blunder/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Bc4.*Mistake/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /e5.*Inaccuracy/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Big mistake' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Blunder' })).toBeInTheDocument();
   });
 
-  it('shows no dot for best and good moves', () => {
+  it('shows the best glyph for a best move and no glyph for a good move', () => {
     render(
       <MoveList
         sans={SANS}
@@ -48,9 +48,21 @@ describe('MoveList', () => {
         onSelect={() => {}}
       />,
     );
-    expect(screen.getByRole('button', { name: 'e4' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /e4.*Best/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'e5' })).toBeInTheDocument();
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+  });
+
+  it('shows the brilliant glyph for a brilliant move', () => {
+    render(
+      <MoveList
+        sans={SANS}
+        analysis={[{ ...analysis(0, 'best', 'e4'), brilliant: true }]}
+        current={0}
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Brilliant' })).toHaveTextContent('!!');
   });
 
   it('shows no badge for a move that is not analysed yet', () => {

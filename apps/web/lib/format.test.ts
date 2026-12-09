@@ -15,7 +15,7 @@ describe('formatEval', () => {
 
   it('prints mate with a sign for the side that mates', () => {
     expect(formatEval(null, 3)).toBe('#3');
-    expect(formatEval(null, -2)).toBe('-#2');
+    expect(formatEval(null, -2)).toBe('#-2');
   });
 
   it('returns a dash when there is no evaluation', () => {

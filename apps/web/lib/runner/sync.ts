@@ -20,7 +20,8 @@ const defaults: SyncDeps = {
   now: () => Date.now(),
 };
 
-let progress: SyncProgress = { running: false, state: null, error: null };
+const IDLE: SyncProgress = { running: false, state: null, error: null };
+let progress: SyncProgress = IDLE;
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<SyncProgress>): void {
@@ -36,9 +37,12 @@ function subscribe(listener: () => void): () => void {
 }
 
 const getProgress = () => progress;
+// Hydration must match the server: a boundary can hydrate after this store has already changed (e.g. a sync
+// started on mount), so the server snapshot is always the idle value. React re-renders with the live value after.
+const getServerProgress = () => IDLE;
 
 export function useSyncProgress(): SyncProgress {
-  return useSyncExternalStore(subscribe, getProgress, getProgress);
+  return useSyncExternalStore(subscribe, getProgress, getServerProgress);
 }
 
 // Shows the state read from /me before any round runs. Ignored while a round is in progress.

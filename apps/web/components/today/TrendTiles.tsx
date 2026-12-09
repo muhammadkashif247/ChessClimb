@@ -9,11 +9,11 @@ const MIN_GAMES = 6;
 // Tiles in display order, with a friendly label and value format per metric key.
 const TILES: Record<string, { label: string; format: (n: number) => string }> = {
   blunders_per_game: {
-    label: 'Big mistakes per game',
+    label: 'Blunders per game',
     format: (n) => n.toFixed(1),
   },
   hung_pieces_per_game: {
-    label: 'Pieces left unprotected per game',
+    label: 'Hanging pieces per game',
     format: (n) => n.toFixed(1),
   },
   avg_seconds_per_move: {

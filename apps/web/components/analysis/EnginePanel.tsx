@@ -3,24 +3,19 @@
 import { useEffect, useState } from 'react';
 import { Section } from '@/components/ui';
 import { DEFAULT_SETTINGS, formatScore, parseSettings, pvToSan, SETTINGS_KEY, type AnalysisSettings } from '@/lib/analysis-board';
-import { whiteVerdict } from '@/lib/review/plain-eval';
 import { useEngineLines } from './useEngineLines';
 
-// Strength is one plain choice; each maps to an engine depth.
-const STRENGTHS = [
-  { label: 'Quick', depth: 12 },
-  { label: 'Normal', depth: 16 },
-  { label: 'Deep', depth: 20 },
-];
+// Engine depths offered in the Depth picker.
+const DEPTHS = [12, 16, 20];
 // Always three lines. The count is not offered as a setting.
 const LINES = 3;
 
-// The strength whose depth is closest to the saved one.
-function strengthOf(depth: number): number {
-  return STRENGTHS.reduce((best, s) => (Math.abs(s.depth - depth) < Math.abs(best.depth - depth) ? s : best)).depth;
+// The depth in the picker that is closest to the saved one.
+function nearestDepth(depth: number): number {
+  return DEPTHS.reduce((best, d) => (Math.abs(d - depth) < Math.abs(best - depth) ? d : best));
 }
 
-// Best moves for the current position, scored from White's view. Settings are kept in localStorage.
+// Engine lines for the current position, scored from White's view. Settings are kept in localStorage.
 export function EnginePanel({ fen }: { fen: string }) {
   // Null until the saved settings are read, so the engine does not run twice on mount.
   const [saved, setSaved] = useState<AnalysisSettings | null>(null);
@@ -43,18 +38,18 @@ export function EnginePanel({ fen }: { fen: string }) {
 
   return (
     <Section
-      title="Best moves"
+      title="Engine lines"
       action={
         <label className="flex items-center gap-2 text-sm text-subtle">
-          Strength
+          Depth
           <select
             className="rounded-md border border-line-strong bg-surface px-2 py-1 text-ink"
-            value={strengthOf(settings.depth)}
+            value={nearestDepth(settings.depth)}
             onChange={(e) => update({ ...settings, depth: Number(e.target.value) })}
           >
-            {STRENGTHS.map((s) => (
-              <option key={s.label} value={s.depth}>
-                {s.label}
+            {DEPTHS.map((d) => (
+              <option key={d} value={d}>
+                {d}
               </option>
             ))}
           </select>
@@ -68,10 +63,7 @@ export function EnginePanel({ fen }: { fen: string }) {
         <ol className="flex flex-col gap-3">
           {lines.map((line) => (
             <li key={line.multipv} className="flex flex-col gap-0.5">
-              <span className="font-semibold">
-                {whiteVerdict(line.cp, line.mate, sideToMove)}{' '}
-                <span className="text-xs font-normal tabular-nums text-faint">{formatScore(line, sideToMove)}</span>
-              </span>
+              <span className="font-semibold tabular-nums">{formatScore(line, sideToMove)}</span>
               <span className="text-subtle">{pvToSan(fen, line.pv_uci, 8).join(' ')}</span>
             </li>
           ))}

@@ -26,6 +26,7 @@ export default defineConfig({
         isMobile: true,
         hasTouch: true,
       },
+      testIgnore: '**/qa/**',
     },
     {
       name: 'desktop',
@@ -33,6 +34,15 @@ export default defineConfig({
         browserName: 'chromium',
         viewport: { width: 1440, height: 900 },
       },
+      testIgnore: '**/qa/**',
+    },
+    // QA suite (spec 20 §3): `pnpm exec playwright test --project=qa --workers=4`. Read-only on the shared player.
+    {
+      name: 'qa',
+      testMatch: '**/qa/**/*.spec.ts',
+      outputDir: './test-results/.qa-output',
+      timeout: 600_000,
+      use: { browserName: 'chromium', viewport: { width: 1280, height: 900 } },
     },
   ],
 });

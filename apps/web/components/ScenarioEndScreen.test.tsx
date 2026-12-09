@@ -12,15 +12,14 @@ beforeEach(() => {
 });
 
 describe('ScenarioEndScreen', () => {
-  it('describes the final position in plain words, not numbers', () => {
+  it('shows the final evaluation in pawns', () => {
     render(<ScenarioEndScreen scenarioId="sc-1" end={end} onRetry={() => {}} />);
-    expect(screen.getByText('clearly better')).toBeInTheDocument();
-    expect(screen.queryByText(/3\.5/)).not.toBeInTheDocument();
+    expect(screen.getByText('+3.5')).toBeInTheDocument();
     expect(screen.queryByText(/Final evaluation/)).not.toBeInTheDocument();
   });
 
   it('leaves the evaluation out when the run has none', () => {
     render(<ScenarioEndScreen scenarioId="sc-1" end={{ ...end, finalCp: null }} onRetry={() => {}} />);
-    expect(screen.queryByText(/At the end you were/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/At the end the evaluation was/)).not.toBeInTheDocument();
   });
 });

@@ -8,13 +8,13 @@ export function humanize(key: string): string {
 }
 
 const TAG_LABELS: Partial<Record<string, string>> = {
-  hung_piece: 'Left a piece unprotected',
+  hung_piece: 'Hanging piece',
   missed_mate: 'Missed a mate',
-  missed_tactic: 'Missed a winning move',
+  missed_tactic: 'Missed tactic',
   opening_error: 'Opening mistake',
-  fast_blunder: 'Rushed into a big mistake',
+  fast_blunder: 'Blundered while moving fast',
   early_resign: 'Resigned too early',
-  failed_conversion: "Didn't finish a winning game",
+  failed_conversion: 'Failed to convert',
   unused_clock_loss: 'Lost with time left on the clock',
   early_loss: 'Early loss',
 };
@@ -25,11 +25,11 @@ export function tagLabel(tag: string): string {
 
 export const WEAKNESS_LABELS: Record<WeaknessKey, string> = {
   piece_safety: 'Piece safety',
-  time_use: 'Using your clock',
+  time_use: 'Time management',
   resigning: 'Resigning too early',
-  conversion: 'Finishing off a win',
+  conversion: 'Conversion',
   opening: 'Opening play',
-  tactics_vision: 'Spotting tactics',
+  tactics_vision: 'Tactics',
 };
 
 export type MoveLabel = MoveAnalysis['label'];
@@ -39,16 +39,16 @@ export const MOVE_LABELS: Record<MoveLabel, string> = {
   good: 'Good',
   inaccuracy: 'Inaccuracy',
   mistake: 'Mistake',
-  blunder: 'Big mistake',
+  blunder: 'Blunder',
 };
 
 // Dot colour for each move label. The text next to it says the same thing.
 export const MOVE_DOT: Record<MoveLabel, string> = {
   best: 'bg-accent',
   good: 'bg-subtle',
-  inaccuracy: 'bg-yellow-400',
-  mistake: 'bg-orange-500',
-  blunder: 'bg-red-600',
+  inaccuracy: 'bg-inaccuracy',
+  mistake: 'bg-mistake',
+  blunder: 'bg-blunder',
 };
 
 const LOSS_LABELS: Partial<Record<string, string>> = {

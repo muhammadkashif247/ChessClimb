@@ -8,9 +8,9 @@ export function formatMmSs(seconds: number | null): string {
   return `${String(minutes).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-// Evaluation from the mover's point of view: signed pawns (+1.2), or #N for mate (-#N when mated).
+// Evaluation from the mover's point of view: signed pawns (+1.2), or #N for mate (#-N when mated).
 export function formatEval(cp: number | null, mate: number | null): string {
-  if (mate !== null) return mate >= 0 ? `#${mate}` : `-#${Math.abs(mate)}`;
+  if (mate !== null) return mate >= 0 ? `#${mate}` : `#-${Math.abs(mate)}`;
   if (cp === null) return '—';
   const pawns = cp / 100;
   // The sign comes from the rounded value, so -3 cp prints "0.0", not "-0.0".

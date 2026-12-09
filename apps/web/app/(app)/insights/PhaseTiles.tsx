@@ -42,7 +42,7 @@ function PhaseTile({ label, href, stats, weakest }: { label: string; href: strin
             <dd className="font-semibold tabular-nums">{fixed(stats.mistakes)}</dd>
           </div>
           <div>
-            <dt className="text-subtle">Big mistakes per game</dt>
+            <dt className="text-subtle">Blunders per game</dt>
             <dd className="font-semibold tabular-nums">{fixed(stats.blunders)}</dd>
           </div>
         </dl>

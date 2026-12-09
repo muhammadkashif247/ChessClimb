@@ -126,7 +126,7 @@ export function NavBar() {
           {NAV_ITEMS.map((item) => {
             const active = isActive(item, pathname);
             return (
-              <li key={item.href}>
+              <li key={item.href} className="min-w-0">
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
@@ -138,7 +138,7 @@ export function NavBar() {
                     <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent" />
                   )}
                   <Icon label={item.label} size={24} />
-                  {item.label}
+                  <span className="max-w-full truncate">{item.label}</span>
                 </Link>
               </li>
             );

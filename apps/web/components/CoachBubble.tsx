@@ -32,11 +32,11 @@ export function Bubble({
 }) {
   return (
     <li
-      className={`max-w-[90%] rounded-2xl ${
-        mine ? 'self-end bg-accent px-4 py-3 text-white' : 'card self-start'
+      className={`max-w-[90%] break-words rounded-2xl ${
+        mine ? 'self-end bg-accent-solid px-4 py-3 text-accent-ink' : 'card self-start'
       }`}
     >
-      <span className={`mb-1 block text-xs font-semibold ${mine ? 'text-white/80' : 'text-subtle'}`}>{label}</span>
+      <span className={`mb-1 block text-xs font-semibold ${mine ? 'text-accent-ink/80' : 'text-subtle'}`}>{label}</span>
       {mine ? <span className="whitespace-pre-wrap">{text}</span> : <MarkdownLite source={text} />}
       {note && <span className="mt-1 block text-xs text-subtle">{note}</span>}
       <Actions actions={actions} />

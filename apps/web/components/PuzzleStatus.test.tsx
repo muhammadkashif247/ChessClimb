@@ -35,8 +35,8 @@ function renderStatus(delta: number | null, extra: { solve?: Solve; checking?: b
 describe('PuzzleStatus puzzle and score display', () => {
   it('shows the puzzle rating, not the user rating', () => {
     renderStatus(null);
-    expect(screen.getByText(/Difficulty 1200/)).toBeInTheDocument();
-    expect(screen.queryByText(/Puzzle rating/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Puzzle rating 1200/)).toBeInTheDocument();
+    expect(screen.queryByText(/Difficulty/)).not.toBeInTheDocument();
   });
 
   it('rounds the score change to whole numbers', () => {

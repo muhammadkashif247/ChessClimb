@@ -13,7 +13,7 @@ type Pair = { question: string; answer: PositionAnswer | null };
 
 const SOURCE_NOTE = {
   ai: 'Written by your AI',
-  engine: 'Built from your game',
+  engine: 'Engine analysis',
 } as const;
 
 // Turns the answered pairs into the history the model sees (plain user and assistant turns).

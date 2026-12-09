@@ -43,9 +43,12 @@ export function MeActions({ user }: { user: User }) {
     <Section title="Account">
       <div className="flex flex-col gap-1">
         <p className="font-semibold text-ink">{user.username}</p>
-        <p className="text-subtle">
-          Rapid rating: {user.game_rating ?? 'not known yet'}
-          {user.puzzle_rating !== null && ` · Your puzzle score: ${Math.round(user.puzzle_rating)}`}
+        {/* Each rating is one unit that wraps whole: one line when it fits, otherwise one rating per line. */}
+        <p className="flex flex-wrap gap-x-4 text-subtle">
+          <span className="whitespace-nowrap">Rapid rating: {user.game_rating ?? 'not known yet'}</span>
+          {user.puzzle_rating !== null && (
+            <span className="whitespace-nowrap">Your puzzle score: {Math.round(user.puzzle_rating)}</span>
+          )}
         </p>
         <p className="text-subtle">
           Last synced: {lastSynced}

@@ -15,7 +15,7 @@ export type Jump = {
 
 const SOURCE_NOTE = {
   ai: 'Written by your AI',
-  engine: 'Built from the engine',
+  engine: 'Built from your game',
 } as const;
 
 // The pairs as the plain user and assistant turns the model sees.

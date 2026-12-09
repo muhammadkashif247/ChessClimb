@@ -1,21 +1,19 @@
-import Link from 'next/link';
 import { PuzzleTrainer } from '@/components/PuzzleTrainer';
+import { Button, Page, PageHeader } from '@/components/ui';
 
-export default function Page() {
+export default function PracticePage() {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold">Puzzle practice</h1>
-          <p className="text-subtle">
-            Extra puzzles from other players&apos; games, picked for your weak themes and rating. Not from your games.
-          </p>
-        </div>
-        <Link href="/puzzles/rush" className="btn w-fit">
-          Timed puzzles
-        </Link>
-      </div>
+    <Page>
+      <PageHeader
+        title="Puzzle practice"
+        subtitle="Extra puzzles from other players’ games, picked for your weak themes. Not from your games."
+        action={
+          <Button variant="ghost" href="/puzzles/rush" className="self-end sm:self-auto">
+            Timed puzzles
+          </Button>
+        }
+      />
       <PuzzleTrainer source="library" />
-    </div>
+    </Page>
   );
 }

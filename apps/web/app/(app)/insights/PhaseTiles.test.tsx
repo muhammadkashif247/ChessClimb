@@ -10,7 +10,7 @@ describe('PhaseTiles', () => {
   it('links each phase to its practice page', () => {
     render(<PhaseTiles phases={phases} />);
     const tiles = screen.getAllByRole('listitem');
-    const practise = tiles.map((tile) => within(tile).getByRole('link', { name: 'Practise' }).getAttribute('href'));
+    const practise = tiles.map((tile) => within(tile).getByRole('link', { name: 'Practice' }).getAttribute('href'));
     expect(practise).toEqual(['/openings', '/puzzles', '/endgames']);
   });
 });

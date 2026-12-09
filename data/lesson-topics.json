@@ -164,7 +164,7 @@
   {
     "id": "600-blunder-check",
     "band": "600-800",
-    "title": "A blunder check before every move",
+    "title": "A safety check before every move",
     "theme": "piece_safety",
     "objectives": [
       "Before each move, list the pieces that can be captured",

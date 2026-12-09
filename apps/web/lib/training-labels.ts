@@ -33,7 +33,7 @@ export const PUZZLE_THEMES: { value: string; label: string }[] = [
 
 // The user's own puzzle themes (GET /puzzles/themes?source=own, spec 16 §1.1). Not Lichess names.
 const OWN_THEME_LABELS: Record<string, string> = {
-  opening: 'Opening slips',
+  opening: 'Opening mistakes',
   tactic: 'Missed tactics',
   hangingPiece: 'Hanging pieces',
   mate: 'Missed mates',

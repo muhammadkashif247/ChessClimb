@@ -15,7 +15,7 @@ describe('LiveReview first open', () => {
     const analysis = analysisWith();
     hook.state = { status: 'review', analysis: { ...analysis, evals: analysis.evals.slice(0, 2), complete: false } };
     render(<LiveReview gameId="g1" initialPly={null} />);
-    expect(screen.getByText('Analysing this game on your device…')).toBeInTheDocument();
+    expect(screen.getByText('Analysing your game… 29%')).toBeInTheDocument();
     expect(screen.getByText('2 of 7 positions')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Game analysis progress' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Summary' })).not.toBeInTheDocument();

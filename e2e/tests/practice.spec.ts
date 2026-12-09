@@ -19,14 +19,14 @@ test('play: move, computer replies, resign shows Review this game', async ({ pag
   await expect(page.getByRole('button', { name: 'Review this game' })).toBeVisible();
 });
 
-test('analysis: engine lines appear and a bad FEN is rejected', async ({ page }) => {
+test('analysis: best moves appear and a bad FEN is rejected', async ({ page }) => {
   await page.goto('/analysis');
   await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
-  const engine = page.getByRole('region', { name: 'Engine' });
+  const engine = page.getByRole('region', { name: 'Best moves' });
   await expect(engine.getByText(/^[+-]\d+\.\d/).first()).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel('Load a FEN or PGN').fill('not a fen');
+  await page.getByLabel('Paste a position or game').fill('not a fen');
   await page.getByRole('button', { name: 'Load', exact: true }).click();
-  await expect(page.getByText('That is not a valid FEN or PGN')).toBeVisible();
+  await expect(page.getByText('That is not a position or game we can read')).toBeVisible();
 });
 
 test('vision: clicking the target square scores a point', async ({ page }) => {
@@ -48,7 +48,7 @@ test('vision name mode: the highlighted square is typed, right scores, wrong is 
     page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('[data-square]')]
         .filter((el) =>
-          [el, ...el.querySelectorAll<HTMLElement>('*')].some((n) => /255, 194, 51/.test(getComputedStyle(n).backgroundColor)),
+          [el, ...el.querySelectorAll<HTMLElement>('*')].some((n) => /22, 101, 52/.test(getComputedStyle(n).backgroundColor)),
         )
         .map((el) => el.dataset.square),
     );
@@ -70,9 +70,9 @@ test('rush: picking 3 minutes shows the clock and a board', async ({ page }) => 
   await expect(page.locator('[data-square="e4"]').first()).toBeVisible();
 });
 
-test('endgames: your endgames list (or its empty state); an item opens a board and the engine move', async ({ page }) => {
+test('endgames: your endgames list (or its empty state); an item opens a board and the stronger move', async ({ page }) => {
   await page.goto('/endgames');
-  await expect(page.getByRole('heading', { name: 'Your endgames' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Endgames' })).toBeVisible();
   const links = page.locator('a[href^="/endgames/"]');
   await expect(links.first().or(page.getByText('No endgame mistakes in your last 100 games. Nice.'))).toBeVisible();
   if ((await links.count()) === 0) return;
@@ -80,23 +80,24 @@ test('endgames: your endgames list (or its empty state); an item opens a board a
   await links.first().click();
   await expect(page).toHaveURL(/\/endgames\/.+/);
   await expect(page.locator('[data-square="e4"]').first()).toBeVisible();
-  await page.getByRole('button', { name: "Show the engine's move" }).click();
+  await page.getByRole('button', { name: 'Show the best move' }).click();
 });
 
-test('insights: Under the hood phase tiles render', async ({ page }) => {
+test('insights: More detail phase tiles render', async ({ page }) => {
   await page.goto('/insights');
-  await expect(page.getByRole('heading', { name: 'Under the hood' })).toBeVisible();
+  await page.getByText('More detail', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'How you play at each stage' })).toBeVisible();
   for (const name of ['Opening', 'Middlegame', 'Endgame']) {
     await expect(page.getByRole('heading', { name, exact: true, level: 3 })).toBeVisible();
   }
 });
 
-test('train has both sections with their links, and learn shows Analysis board', async ({ page }) => {
+test('train has both sections with their links, and more shows Analysis board', async ({ page }) => {
   await page.goto('/train');
-  const own = page.getByRole('region', { name: 'From your games', exact: true });
-  const extra = page.getByRole('region', { name: 'Extra practice (not from your games)' });
+  const own = page.locator('section').filter({ has: page.getByRole('heading', { name: 'From your games', exact: true }) });
+  const extra = page.locator('section').filter({ has: page.getByRole('heading', { name: 'More practice', exact: true }) });
   const links: [typeof own, Record<string, string>][] = [
-    [own, { 'Your puzzles': '/puzzles', 'Game scenarios': '/scenarios', 'Your endgames': '/endgames', 'Your openings': '/openings', 'Safety drill': '/drill' }],
+    [own, { 'Puzzles from your games': '/puzzles', 'Positions to hold': '/scenarios', 'Endgames': '/endgames', 'Openings': '/openings', 'Safety drill': '/drill' }],
     [extra, { 'Puzzle practice': '/practice', 'Timed puzzles': '/puzzles/rush', 'Board vision': '/vision', 'Play the computer': '/play' }],
   ];
   for (const [section, map] of links) {
@@ -105,7 +106,7 @@ test('train has both sections with their links, and learn shows Analysis board',
       await expect(section.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute('href', href);
     }
   }
-  await page.goto('/learn');
+  await page.goto('/me');
   await expect(page.getByRole('link', { name: /^Analysis board/ })).toHaveCount(1);
 });
 
@@ -115,8 +116,8 @@ test('review: walkthrough, analysis link and retry controls', async ({ page }) =
   await page.goto(`/review/${id}`);
   await expect(page.getByRole('progressbar', { name: 'Game analysis progress' })).toHaveCount(0, { timeout: 120_000 });
   await page.getByRole('button', { name: 'Start review' }).click();
-  await expect(page.getByRole('button', { name: 'Walk through the game' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open in analysis board' })).toBeVisible();
-  const flagged = page.getByRole('list', { name: 'Moves' }).getByRole('button').filter({ hasText: /Mistake|Blunder/ });
-  if ((await flagged.count()) > 0) await expect(page.getByRole('button', { name: 'Retry your mistakes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Walk through' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Analysis board' })).toBeVisible();
+  const flagged = page.getByRole('list', { name: 'Moves' }).getByRole('button').filter({ has: page.getByRole('img', { name: /^(Mistake|Blunder)$/ }) });
+  if ((await flagged.count()) > 0) await expect(page.getByRole('button', { name: 'Retry mistakes' })).toBeVisible();
 });

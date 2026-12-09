@@ -1,13 +1,16 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { formatDate } from '@/lib/format';
 import type { Endgame } from '@/lib/types/endgames';
+import { Badge, Disclosure, EmptyState, ListRow, Section } from '@/components/ui';
 import { loadDone } from './doneStore';
 import { GOAL_LABEL } from './labels';
 
 type GameGroup = { gameId: string; opp: string; endTime: string; items: Endgame[] };
+
+// Games shown up front; older ones wait behind a Disclosure (at most three sections visible).
+const VISIBLE_GAMES = 3;
 
 // One group per game, newest game first; positions in game order within a group.
 function groupByGame(items: Endgame[]): GameGroup[] {
@@ -25,7 +28,26 @@ function groupByGame(items: Endgame[]): GameGroup[] {
     .sort((a, b) => Date.parse(b.endTime) - Date.parse(a.endTime));
 }
 
-// The user's endgames, grouped by game. A check mark shows the ones already passed on this device.
+function GameBlock({ game, done }: { game: GameGroup; done: string[] }) {
+  return (
+    <Section title={`vs ${game.opp} · ${formatDate(game.endTime)}`}>
+      <ul className="flex flex-col divide-y divide-line">
+        {game.items.map((e) => (
+          <li key={e.id}>
+            <ListRow
+              href={`/endgames/${e.id}`}
+              title={`Move ${Math.floor(e.ply / 2) + 1}: ${GOAL_LABEL[e.goal]}`}
+              meta={`You played ${e.played_san}`}
+              trailing={done.includes(e.id) ? <Badge tone="accent">Done</Badge> : undefined}
+            />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+// The user's endgames, grouped by game. A Done badge marks the ones already passed on this device.
 export function EndgameList({ items }: { items: Endgame[] }) {
   const [done, setDone] = useState<string[]>([]);
 
@@ -34,39 +56,23 @@ export function EndgameList({ items }: { items: Endgame[] }) {
   }, []);
 
   if (items.length === 0) {
-    return <p className="card text-subtle">No endgame mistakes in your last 100 games. Nice.</p>;
+    return <EmptyState title="No endgame mistakes in your last 100 games. Nice." />;
   }
 
+  const games = groupByGame(items);
+  const older = games.slice(VISIBLE_GAMES);
   return (
     <div className="flex flex-col gap-6">
-      {groupByGame(items).map((game) => (
-        <section key={game.gameId} aria-labelledby={`game-${game.gameId}`} className="flex flex-col gap-3">
-          <h2 id={`game-${game.gameId}`} className="text-lg font-semibold">
-            {`vs ${game.opp} · ${formatDate(game.endTime)}`}
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {game.items.map((e) => {
-              const passed = done.includes(e.id);
-              return (
-                <li key={e.id}>
-                  <Link href={`/endgames/${e.id}`} className="card-raised flex min-h-14 items-center justify-between gap-3">
-                    <span className="flex flex-col gap-1">
-                      <span className="font-semibold">{`Move ${Math.floor(e.ply / 2) + 1}: ${GOAL_LABEL[e.goal]}`}</span>
-                      <span className="text-sm text-subtle">{`You played ${e.played_san}`}</span>
-                    </span>
-                    {passed && (
-                      <span className="flex items-center gap-1 font-bold text-accent">
-                        <span aria-hidden="true">✓</span>
-                        <span className="sr-only">Done</span>
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {games.slice(0, VISIBLE_GAMES).map((game) => (
+        <GameBlock key={game.gameId} game={game} done={done} />
       ))}
+      {older.length > 0 && (
+        <Disclosure summary={`Older games (${older.length})`}>
+          {older.map((game) => (
+            <GameBlock key={game.gameId} game={game} done={done} />
+          ))}
+        </Disclosure>
+      )}
     </div>
   );
 }

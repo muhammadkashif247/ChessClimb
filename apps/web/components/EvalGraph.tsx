@@ -103,7 +103,7 @@ export function EvalGraph({ series, total, current, onSelect, marks = [] }: Prop
               onSelect(mark.ply);
             }}
           >
-            <title>{mark.label === 'blunder' ? 'Blunder' : 'Mistake'}, jump to this position</title>
+            <title>{mark.label === 'blunder' ? 'Big mistake' : 'Mistake'}, jump to this position</title>
           </circle>
         )
       ))}

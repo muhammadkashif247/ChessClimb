@@ -1,18 +1,17 @@
 'use client';
 
 import { runInstallPrompt, useInstallPrompt } from '@/components/InstallButton';
+import { Button } from '@/components/ui';
 
-// Me always offers the install while the browser can install the app, even after the floating button is dismissed.
+// More always offers the install while the browser can install the app, even after the floating button is dismissed.
 export function InstallRow() {
   const prompt = useInstallPrompt();
   if (!prompt) return null;
 
   return (
-    <section className="card flex flex-col gap-2">
+    <div className="flex flex-col items-start gap-2">
       <p className="text-subtle">Add ChessClimb to your home screen for quicker access.</p>
-      <button type="button" className="btn btn-primary w-fit" onClick={() => void runInstallPrompt(prompt)}>
-        Install app
-      </button>
-    </section>
+      <Button onClick={() => void runInstallPrompt(prompt)}>Install app</Button>
+    </div>
   );
 }

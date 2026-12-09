@@ -33,7 +33,7 @@ async function openLossWithFlag(page: Page) {
   const list = await (await page.request.get('/api/games?filter=losses&per_page=5')).json();
   for (const game of list.items as { id: string }[]) {
     await openReview(page, game.id);
-    const flagged = page.getByRole('list', { name: 'Moves' }).getByRole('button').filter({ hasText: FLAGGED });
+    const flagged = page.getByRole('list', { name: 'Moves' }).getByRole('button').filter({ has: page.getByRole('img', { name: FLAGGED }) });
     if ((await flagged.count()) > 0) return;
   }
   throw new Error('no loss in the fixture has a flagged move');
@@ -43,7 +43,7 @@ async function openLossWithFlag(page: Page) {
 async function openMove(page: Page) {
   await openLossWithFlag(page);
   const list = page.getByRole('list', { name: 'Moves' });
-  await list.getByRole('button').filter({ hasText: FLAGGED }).first().click();
+  await list.getByRole('button').filter({ has: page.getByRole('img', { name: FLAGGED }) }).first().click();
   await expect(page.getByRole('heading', { name: /^(Your|Opponent’s) move:/ })).toBeVisible();
   await page.getByRole('button', { name: 'Explain this move' }).click();
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'Explanation' }) });
@@ -63,9 +63,9 @@ test('review: opens on the summary, and Start review shows the board', async ({ 
 test('review: graph, accuracy and labels for both players appear with nothing stored', async ({ page }) => {
   await openReview(page, await firstLossId(page), false);
   const summary = page.locator('section', { has: page.getByRole('heading', { name: 'Summary' }) });
-  await expect(summary.getByText(/^Accuracy$/)).toHaveCount(2);
+  await expect(summary.getByText(/^Accuracy/)).toHaveCount(2);
   await page.getByRole('button', { name: 'Start review' }).click();
-  await expect(page.getByRole('list', { name: 'Moves' }).getByText(/^(Good|Inaccuracy|Mistake|Blunder)$/).first()).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Moves' }).getByRole('img', { name: /^(Inaccuracy|Mistake|Blunder)$/ }).first()).toBeVisible();
 });
 
 test('review: a game that is not in the account shows Game not found', async ({ page }) => {
@@ -85,7 +85,7 @@ test('byok: key set in /settings/ai is used straight from the browser, never sen
   const leaks = watchKeyLeaks(page);
 
   await page.goto('/settings/ai');
-  await expect(page.getByRole('heading', { name: 'AI coach key' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AI coach settings' })).toBeVisible();
   await page.getByLabel('Provider').selectOption('groq');
   await page.getByLabel('API key').fill(TEST_KEY);
   await page.getByRole('button', { name: 'Test key' }).click();

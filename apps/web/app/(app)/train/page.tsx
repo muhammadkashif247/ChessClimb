@@ -1,76 +1,57 @@
-import Link from 'next/link';
 import { api } from '@/lib/api';
 import { loadOrNull } from '@/lib/load';
 import type { Progress } from '@/lib/types/progress';
+import { Button, ListRow, Page, PageHeader, Section } from '@/components/ui';
 
-type Card = { href: string; title: string; text: string };
+type Item = { href: string; title: string; meta: string };
 
-const OWN_CARDS: Card[] = [
-  { href: '/puzzles', title: 'Your puzzles', text: 'Positions from your own games where Stockfish found a better move.' },
-  { href: '/scenarios', title: 'Game scenarios', text: 'Replay critical moments from your games.' },
-  { href: '/endgames', title: 'Your endgames', text: 'Endgames from your games that you could have won or drawn.' },
-  { href: '/openings', title: 'Your openings', text: 'Your openings, and the mistakes you repeat in them.' },
-  { href: '/drill', title: 'Safety drill', text: 'Check what your opponent threatens before you move.' },
+const FROM_GAMES: Item[] = [
+  { href: '/puzzles', title: 'Puzzles from your games', meta: 'Positions where a stronger move was available' },
+  { href: '/scenarios', title: 'Positions to hold', meta: 'Replay critical moments from your games' },
+  { href: '/endgames', title: 'Endgames', meta: 'Endgames you could have won or drawn' },
+  { href: '/openings', title: 'Openings', meta: 'Your openings and the mistakes you repeat in them' },
+  { href: '/drill', title: 'Safety drill', meta: 'Check what your opponent threatens before you move' },
 ];
 
-const EXTRA_CARDS: Card[] = [
-  { href: '/practice', title: 'Puzzle practice', text: 'Extra puzzles from other players\' games, for your weak themes.' },
-  { href: '/puzzles/rush', title: 'Timed puzzles', text: 'Solve as many puzzles as you can before the clock runs out.' },
-  { href: '/vision', title: 'Board vision', text: 'Name squares as fast as you can, on either side of the board.' },
-  { href: '/play', title: 'Play the computer', text: 'A quick game against the engine, at the strength you pick.' },
+const MORE: Item[] = [
+  { href: '/practice', title: 'Puzzle practice', meta: 'Extra puzzles from other players’ games' },
+  { href: '/puzzles/rush', title: 'Timed puzzles', meta: 'Solve as many as you can before the clock runs out' },
+  { href: '/vision', title: 'Board vision', meta: 'Name squares as fast as you can' },
+  { href: '/play', title: 'Play the computer', meta: 'A quick game at the strength you pick' },
 ];
 
-function CardGrid({ cards }: { cards: Card[] }) {
-  return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {cards.map((card) => (
-        <li key={card.href}>
-          <Link href={card.href} className="card flex h-full flex-col gap-2 hover:border-accent">
-            <span className="text-lg font-semibold">{card.title}</span>
-            <span className="text-subtle">{card.text}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export default async function Page() {
+export default async function TrainPage() {
   const progress = await loadOrNull(api<Progress>('/progress'));
   const due = progress?.mistakes_due ?? 0;
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Train</h1>
-      <section aria-labelledby="mistakes-hero-title" className="card-hero flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id="mistakes-hero-title" className="text-xl font-bold">
-              Fix 5 of your mistakes
-            </h2>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums ${due > 0 ? 'bg-danger-soft text-danger-edge' : 'bg-accent-soft text-accent'}`}
-            >
-              {due > 0 ? `${due} due` : 'All clear'}
-            </span>
-          </div>
-          <p className="text-subtle">Revisit the positions you got wrong, then name the habit that would have saved you.</p>
+    <Page>
+      <PageHeader title="Train" subtitle="Practice your own mistakes, then drills and extra puzzles." />
+      <Section title="Fix your mistakes">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-subtle">{due > 0 ? `${due} to review` : 'All clear'}</p>
+          <Button variant="primary" href="/train/mistakes">
+            Start
+          </Button>
         </div>
-        <Link href="/train/mistakes" className="btn btn-primary w-full sm:w-fit">
-          Start
-        </Link>
-      </section>
-      <section aria-labelledby="own-train-title" className="flex flex-col gap-3">
-        <h2 id="own-train-title" className="text-xl font-bold">
-          From your games
-        </h2>
-        <CardGrid cards={OWN_CARDS} />
-      </section>
-      <section aria-labelledby="extra-train-title" className="flex flex-col gap-3">
-        <h2 id="extra-train-title" className="text-xl font-bold">
-          Extra practice (not from your games)
-        </h2>
-        <CardGrid cards={EXTRA_CARDS} />
-      </section>
-    </div>
+      </Section>
+      <Section title="From your games">
+        <ul className="flex flex-col divide-y divide-line">
+          {FROM_GAMES.map((item) => (
+            <li key={item.href}>
+              <ListRow href={item.href} title={item.title} meta={item.meta} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="More practice">
+        <ul className="flex flex-col divide-y divide-line">
+          {MORE.map((item) => (
+            <li key={item.href}>
+              <ListRow href={item.href} title={item.title} meta={item.meta} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </Page>
   );
 }

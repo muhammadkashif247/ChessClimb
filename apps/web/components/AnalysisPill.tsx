@@ -23,7 +23,7 @@ export function AnalysisPill() {
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="rounded-full border border-line bg-surface px-3 py-1 text-sm font-semibold tabular-nums hover:bg-surface-2"
+          className="rounded-md border border-line bg-surface px-3 py-1 text-sm font-semibold tabular-nums hover:bg-surface-2"
         >
           {label}
         </button>

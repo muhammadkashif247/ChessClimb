@@ -15,7 +15,7 @@ export function suggestChips(ctx: CoachContext): Chip[] {
   return [
     {
       id: 'weakness',
-      question: top ? `How do I work on ${weaknessAdvice(top.key).label.toLowerCase()}?` : 'Where should I focus first?',
+      question: top ? `How do I get better at ${weaknessAdvice(top.key).label.toLowerCase()}?` : 'Where should I focus first?',
     },
     {
       id: 'loss',
@@ -25,7 +25,7 @@ export function suggestChips(ctx: CoachContext): Chip[] {
     },
     {
       id: 'rung',
-      question: ctx.target !== null ? `What do I need to reach ${ctx.target}?` : 'How do I climb my next rung?',
+      question: ctx.target !== null ? `What do I need to reach ${ctx.target}?` : 'How do I reach my next target?',
     },
     {
       id: 'goal',
@@ -55,7 +55,7 @@ export function templateAnswer(id: ChipId, ctx: CoachContext): ChipAnswer {
       const rating = `Your rating is ${ctx.rating ?? 'not known yet'}.`;
       if (ctx.target === null) return { text: `${rating} Solve puzzles to climb.`, actions: [actionRef('puzzles')] };
       const gap = ctx.rating === null ? '' : `, ${ctx.target - ctx.rating} points to go`;
-      return { text: `${rating} Your next rung is ${ctx.target}${gap}.`, actions: [actionRef('puzzles')] };
+      return { text: `${rating} Your next target is ${ctx.target}${gap}.`, actions: [actionRef('puzzles')] };
     }
     case 'goal': {
       const goal = ctx.goals.find((g) => g.status === 'active');

@@ -5,6 +5,7 @@ import { Board } from './Board';
 import { getEngine } from '@/lib/engine/engine';
 import { explainLine } from '@/lib/explain-line';
 import type { Side } from '@/lib/review/score';
+import { Button, Section } from '@/components/ui';
 
 // Nodes for the line after a failed puzzle move: the same budget as the puzzle engine check (spec 16 §1.3).
 export const WHY_NODES = 200_000;
@@ -26,46 +27,43 @@ export function ShowWhy({ fen, moves, userColor, onClose }: Props) {
 
   if (steps.length === 0) {
     return (
-      <section aria-label="Show why" className="card flex flex-col gap-3">
+      <Section title="Show why">
         <p>There is no line to show here.</p>
-        <button type="button" className="btn btn-primary w-fit" onClick={onClose}>
+        <Button variant="primary" className="self-start" onClick={onClose}>
           Got it
-        </button>
-      </section>
+        </Button>
+      </Section>
     );
   }
 
   const last = steps.length - 1;
   const step = steps[Math.min(index, last)];
   return (
-    <section aria-labelledby="show-why-title" className="flex flex-col gap-4">
-      <h2 id="show-why-title" className="text-lg font-semibold">
-        Show why
-      </h2>
+    <Section title="Show why">
       <Board
         fen={step.fen}
         orientation={userColor}
         onMove={rejectMove}
         arrows={[{ from: step.from, to: step.to }]}
       />
-      <div aria-live="polite" className="card flex flex-col gap-1">
+      <div aria-live="polite" className="flex flex-col gap-1">
         <p className="font-semibold">{step.sentence}</p>
         <p className="text-sm text-subtle tabular-nums">
           Move {Math.min(index, last) + 1} of {steps.length}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0}>
+        <Button onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0}>
           Back
-        </button>
-        <button type="button" className="btn" onClick={() => setIndex((i) => Math.min(last, i + 1))} disabled={index >= last}>
+        </Button>
+        <Button onClick={() => setIndex((i) => Math.min(last, i + 1))} disabled={index >= last}>
           Forward
-        </button>
-        <button type="button" className="btn btn-primary" onClick={onClose}>
+        </Button>
+        <Button variant="primary" onClick={onClose}>
           Got it
-        </button>
+        </Button>
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -95,9 +93,9 @@ export function EngineShowWhy({ fen, userColor }: EngineProps) {
   }
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" className="btn w-fit" onClick={() => void run()} disabled={busy} aria-busy={busy}>
+      <Button className="self-start" onClick={() => void run()} disabled={busy} aria-busy={busy}>
         {busy ? 'Checking…' : 'Show why'}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="text-sm text-danger">
           The line could not load. Try again in a moment.

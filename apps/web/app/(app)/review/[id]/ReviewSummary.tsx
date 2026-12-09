@@ -1,4 +1,5 @@
 import { GameStoryCard } from '@/components/GameStoryCard';
+import { Button, Section, Stat } from '@/components/ui';
 import { MOVE_DOT, MOVE_LABELS } from '@/lib/labels';
 import { keyMoments, sideSummary, type Side } from '@/lib/review/score';
 import type { LiveGame, LiveMove } from '@/lib/review/types';
@@ -35,59 +36,52 @@ export function ReviewSummary({ game, moves, series, sans, complete, onStart, on
   const moments = complete ? keyMoments(series) : [];
 
   return (
-    <div className="flex flex-col gap-4">
-      <section aria-labelledby="summary-title" className="card flex flex-col gap-5">
-        <h2 id="summary-title" className="text-lg font-semibold">
-          Summary
-        </h2>
+    <div className="flex flex-col gap-6">
+      <Section title="Summary">
         <div className="grid grid-cols-2 gap-4">
           {players.map(({ side, name, rating }) => {
             const summary = sideSummary(scored, side);
             return (
-              <div key={side} className="flex min-w-0 flex-col gap-1">
-                <p className="truncate font-semibold">
-                  {name} {game.color === side && <span className="text-sm text-subtle">(you)</span>}
-                </p>
-                <p className="text-sm text-subtle">Rating {rating ?? '—'}</p>
-                <p className="font-display text-3xl font-black tabular-nums">
-                  {summary.accuracy === null ? '—' : `${Math.round(summary.accuracy)}%`}
-                </p>
-                <p className="text-xs text-subtle">Accuracy</p>
-              </div>
+              <Stat
+                key={side}
+                label={game.color === side ? `${name} (you)` : name}
+                value={summary.accuracy === null ? '—' : `${Math.round(summary.accuracy)}%`}
+                hint={`Accuracy · rated ${rating ?? '—'}`}
+              />
             );
           })}
         </div>
         <ul aria-label="Your move labels" className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
           {ORDER.map((label) => (
             <li key={label} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${MOVE_DOT[label]}`} />
+              <span aria-hidden="true" className={`size-2.5 rounded-full ${MOVE_DOT[label]}`} />
               <span>{MOVE_LABELS[label]}</span>
               <span className="font-semibold tabular-nums">{mine.counts[label]}</span>
             </li>
           ))}
         </ul>
-        {moments.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="font-semibold">Key moments</p>
-            <div className="flex flex-wrap gap-2">
-              {moments.map((m) => (
-                <button
-                  key={m.ply}
-                  type="button"
-                  onClick={() => onJump(m.ply)}
-                  aria-label={`Jump to ${moveName(m.ply, sans)}, a swing of ${Math.round(m.swing)} points`}
-                  className="min-h-11 rounded-full bg-surface-3 px-3 font-semibold hover:bg-line"
-                >
-                  {moveName(m.ply, sans)}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <button type="button" className="btn btn-primary self-start" onClick={onStart}>
+        <Button variant="primary" className="self-start" onClick={onStart}>
           Start review
-        </button>
-      </section>
+        </Button>
+      </Section>
+
+      {moments.length > 0 && (
+        <Section title="Key moments">
+          <div className="flex flex-col gap-2">
+            {moments.map((m) => (
+              <Button
+                key={m.ply}
+                block
+                onClick={() => onJump(m.ply)}
+                aria-label={`Jump to ${moveName(m.ply, sans)}, a swing of ${Math.round(m.swing)} points`}
+              >
+                {moveName(m.ply, sans)}
+              </Button>
+            ))}
+          </div>
+        </Section>
+      )}
+
       {complete && <GameStoryCard game={game} moves={moves} series={series} sans={sans} />}
     </div>
   );

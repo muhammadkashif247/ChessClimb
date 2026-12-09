@@ -137,7 +137,7 @@ fn evidence(key: &str, m: &Metrics) -> String {
         ),
         "resigning" => format!("{:.0} resignations in positions that weren't lost", v("early_resign_count")),
         "conversion" => format!("won {:.0}% of games where you were clearly ahead", v("conversion_rate") * 100.0),
-        "opening" => format!("{:.1} opening errors per game", v("opening_errors_per_game")),
+        "opening" => format!("{:.1} opening mistakes per game", v("opening_errors_per_game")),
         "tactics_vision" => format!("{:.1} missed tactics per game", v("missed_tactics_per_game")),
         _ => String::new(),
     }

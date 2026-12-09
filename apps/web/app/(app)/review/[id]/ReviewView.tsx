@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Board } from '@/components/Board';
 import { EvalGraph } from '@/components/EvalGraph';
 import { MoveList } from '@/components/MoveList';
 import { GameAssistant } from '@/components/GameAssistant';
 import { ShowWhy } from '@/components/ShowWhy';
+import { Button } from '@/components/ui';
 import { ratingBand } from '@/lib/review/facts';
 import { retryTargets } from '@/lib/review/retry';
 import type { Analysis } from '@/lib/review/types';
@@ -38,6 +38,7 @@ export function ReviewView({ analysis, initialPly = null }: Props) {
   // The move index being explained by "Show why", or null.
   const [whyMove, setWhyMove] = useState<number | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [walking, setWalking] = useState(false);
   const current = Math.min(ply, last);
   const lastIndex = current - 1;
   const byPly = useMemo(() => new Map(moves.map((m) => [m.ply, m] as const)), [moves]);
@@ -131,16 +132,18 @@ export function ReviewView({ analysis, initialPly = null }: Props) {
                 lastMove={lastIndex >= 0 ? game.moves_uci[lastIndex] : null}
               />
               <ReviewNav current={current} last={last} nextMistake={nextMistake} go={go} />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-subtle">
-                  Position {current} of {last}. Use the arrow keys on a keyboard.
-                </p>
-                <Link href={`/analysis?fen=${encodeURIComponent(fens[current])}`} className="btn">
-                  Open in analysis board
-                </Link>
+              <p className="text-sm text-subtle">Position {current} of {last}. Use the arrow keys on a keyboard.</p>
+              <div role="group" aria-label="More actions" className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-subtle">More</span>
+                <Button variant="ghost" aria-pressed={walking} onClick={() => setWalking((v) => !v)}>
+                  Walk through
+                </Button>
+                <RetryButton analysis={analysis} onStart={() => setRetrying(true)} />
+                <Button variant="ghost" href={`/analysis?fen=${encodeURIComponent(fens[current])}`}>
+                  Analysis board
+                </Button>
               </div>
-              <Walkthrough current={current} last={last} move={move} complete={complete} go={go} />
-              <RetryButton analysis={analysis} onStart={() => setRetrying(true)} />
+              <Walkthrough on={walking} current={current} last={last} move={move} complete={complete} go={go} />
               <EvalGraph series={series} total={fens.length} current={current} onSelect={go} marks={marks} />
             </>
           )}

@@ -8,6 +8,7 @@ import { getSettings } from '@/lib/ai/settings';
 import type { Analysis } from '@/lib/review/types';
 import { Chips, QuestionForm } from './AssistantPanel';
 import { historyOf, PairView, type Jump, type Pair } from './AssistantReply';
+import { Button } from '@/components/ui';
 
 type Props = {
   analysis: Analysis;
@@ -103,9 +104,7 @@ export function GameAssistant({ analysis, current, band, open, onOpenChange, onJ
         <h2 id="assistant-title" className="font-semibold">
           Assistant · your game vs {opponent}
         </h2>
-        <button type="button" className="btn" onClick={close}>
-          Close
-        </button>
+        <Button onClick={close}>Close</Button>
       </header>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
         {hasKey === false && (
@@ -156,16 +155,14 @@ export function GameAssistant({ analysis, current, band, open, onOpenChange, onJ
     <>
       <div className="flex items-center gap-3">
         {!complete && <p className="text-sm text-subtle">Ready when the analysis finishes</p>}
-        <button
+        <Button
           ref={buttonRef}
-          type="button"
-          className="btn"
           aria-expanded={open}
           disabled={!complete}
           onClick={() => onOpenChange(!open)}
         >
           Assistant
-        </button>
+        </Button>
       </div>
       {open && mounted && createPortal(panel, document.body)}
     </>

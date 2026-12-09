@@ -1,13 +1,11 @@
 import { RushClient } from '@/components/rush/RushClient';
+import { Page, PageHeader } from '@/components/ui';
 
-export default function Page() {
+export default function RushPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Timed puzzles</h1>
-        <p className="text-subtle">Puzzles from other players&apos; games</p>
-      </div>
+    <Page>
+      <PageHeader title="Timed puzzles" subtitle="Puzzles from other players’ games." />
       <RushClient />
-    </div>
+    </Page>
   );
 }

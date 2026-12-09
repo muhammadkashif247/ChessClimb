@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { explainMove, type ExplainInput } from '@/lib/ai/explain';
 import { getSettings } from '@/lib/ai/settings';
 import type { Explanation } from '@/lib/types';
+import { Badge, Button, Section } from '@/components/ui';
 
 type Result = { explanation: Explanation; source: 'ai' | 'template'; hasKey: boolean };
 
@@ -42,9 +43,9 @@ export function ExplainCard({ cacheKey, facts }: Props) {
   if (!result) {
     return (
       <div className="flex flex-col gap-2">
-        <button type="button" className="btn w-fit" onClick={() => void run()} disabled={busy} aria-busy={busy}>
+        <Button className="self-start" onClick={() => void run()} disabled={busy} aria-busy={busy}>
           {busy ? 'Explaining…' : 'Explain this move'}
-        </button>
+        </Button>
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -55,17 +56,8 @@ export function ExplainCard({ cacheKey, facts }: Props) {
   }
 
   const { explanation, source, hasKey } = result;
-  const id = `explain-${cacheKey}`;
   return (
-    <section aria-labelledby={id} className="card flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={id} className="text-lg font-semibold">
-          Explanation
-        </h3>
-        <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold">
-          {source === 'ai' ? 'AI' : 'Template'}
-        </span>
-      </div>
+    <Section title="Explanation" action={<Badge>{source === 'ai' ? 'AI' : 'Template'}</Badge>}>
       {!hasKey && (
         <p className="text-sm text-subtle">
           <Link href="/settings/ai" className="font-semibold text-accent underline underline-offset-4">
@@ -87,6 +79,6 @@ export function ExplainCard({ cacheKey, facts }: Props) {
         <p className="font-semibold">Habit tip</p>
         <p>{explanation.habit_tip}</p>
       </div>
-    </section>
+    </Section>
   );
 }

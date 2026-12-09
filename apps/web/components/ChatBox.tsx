@@ -13,6 +13,7 @@ import { suggestChips, templateAnswer, type Chip, type ChipAnswer } from '@/lib/
 import { loadChat, type ChatTurn } from '@/lib/ai/chat-history';
 import { getSettings } from '@/lib/ai/settings';
 import type { CoachContext } from '@/lib/types';
+import { Button, Notice } from '@/components/ui';
 
 type Built = { question: string; answer: ChipAnswer };
 
@@ -89,9 +90,9 @@ export function ChatBox({ context = null }: { context?: CoachContext | null }) {
   const chipRow = ctx && (
     <div role="group" aria-label="Suggested questions" className="flex flex-wrap gap-2">
       {suggestChips(ctx).map((c) => (
-        <button key={c.id} type="button" className="btn text-sm" onClick={() => tapChip(c)} disabled={sending}>
+        <Button key={c.id} className="text-sm" onClick={() => tapChip(c)} disabled={sending}>
           {c.question}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -125,12 +126,9 @@ export function ChatBox({ context = null }: { context?: CoachContext | null }) {
   }
   if (ctxFailed) {
     return (
-      <section role="alert" className="card flex flex-col gap-3">
-        <p>The coach could not load your data. Check your connection.</p>
-        <button type="button" className="btn w-fit" onClick={loadContext}>
-          Try again
-        </button>
-      </section>
+      <Notice tone="error" action={<Button onClick={loadContext}>Try again</Button>}>
+        The coach could not load your data. Check your connection.
+      </Notice>
     );
   }
   if (!ctx) return <p role="status" className="text-subtle">Loading the coach…</p>;
@@ -190,9 +188,9 @@ export function ChatBox({ context = null }: { context?: CoachContext | null }) {
             disabled={sending}
           />
         </label>
-        <button type="submit" className="btn btn-primary w-fit" disabled={sending || !draft.trim()}>
+        <Button type="submit" variant="primary" className="self-start" disabled={sending || !draft.trim()}>
           {sending ? 'Sending…' : 'Send'}
-        </button>
+        </Button>
       </form>
     </div>
   );

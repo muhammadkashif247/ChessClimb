@@ -34,7 +34,7 @@ describe('evalText', () => {
 describe('explainTemplate', () => {
   it('names the moves and evals exactly', () => {
     const t = explainTemplate(facts);
-    expect(t.summary).toBe('You played e5. That changed the evaluation from +0.4 to -3.1.');
+    expect(t.summary).toBe('You played e5. For the side that moved, the position went from about equal to clearly worse.');
     expect(t.what_went_wrong).toBe('The move e5 was a blunder.');
     expect(t.better_idea).toBe('Better was Bxf6 (line: Bxf6 Qxf6).');
     expect(t.habit_tip).toBe("Habit: before moving, ask what your opponent's last move attacks.");
@@ -58,7 +58,7 @@ describe('debriefTemplate', () => {
       engine_moves_san: ['Nc6'],
       result: 'passed',
     });
-    expect(t.verdict).toBe('The run ended passed. Final evaluation: #2.');
+    expect(t.verdict).toBe('The run ended passed. At the end you were clearly better.');
     expect(t.key_moment).toBe('It started at +0.5 and finished at #2.');
     expect(t.tip).toBe('Before each move, check which of your pieces the last move attacks.');
   });
@@ -71,6 +71,6 @@ describe('scenarioDebrief without a key', () => {
       '400-600',
     );
     expect(result.source).toBe('template');
-    expect(result.debrief.verdict).toBe('The run ended failed. Final evaluation: +0.0.');
+    expect(result.debrief.verdict).toBe('The run ended failed. At the end you were about equal.');
   });
 });

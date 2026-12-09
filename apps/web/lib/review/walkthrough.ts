@@ -4,12 +4,12 @@ import type { LiveMove } from './types';
 const LOSS_NAMES: Record<Exclude<LiveMove['label'], 'best' | 'good'>, string> = {
   inaccuracy: 'an inaccuracy',
   mistake: 'a mistake',
-  blunder: 'a blunder',
+  blunder: 'a big mistake',
 };
 
 export function moveSentence(move: LiveMove): string {
   const san = move.played_san;
-  if (move.label === 'best') return `${san} is the engine’s top choice.`;
+  if (move.label === 'best') return `${san} is the best move.`;
   if (move.label === 'good') return `${san} keeps the balance.`;
   const before = Math.round(move.win_before);
   const after = Math.round(move.win_after);

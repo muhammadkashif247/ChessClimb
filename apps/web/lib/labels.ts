@@ -8,14 +8,14 @@ export function humanize(key: string): string {
 }
 
 const TAG_LABELS: Partial<Record<string, string>> = {
-  hung_piece: 'Hung a piece',
+  hung_piece: 'Left a piece unprotected',
   missed_mate: 'Missed a mate',
-  missed_tactic: 'Missed a tactic',
-  opening_error: 'Opening error',
-  fast_blunder: 'Fast blunder',
+  missed_tactic: 'Missed a winning move',
+  opening_error: 'Opening mistake',
+  fast_blunder: 'Rushed into a big mistake',
   early_resign: 'Resigned too early',
-  failed_conversion: 'Failed to convert',
-  unused_clock_loss: 'Lost with clock to spare',
+  failed_conversion: "Didn't finish a winning game",
+  unused_clock_loss: 'Lost with time left on the clock',
   early_loss: 'Early loss',
 };
 
@@ -25,11 +25,11 @@ export function tagLabel(tag: string): string {
 
 export const WEAKNESS_LABELS: Record<WeaknessKey, string> = {
   piece_safety: 'Piece safety',
-  time_use: 'Time use',
+  time_use: 'Using your clock',
   resigning: 'Resigning too early',
-  conversion: 'Converting winning positions',
+  conversion: 'Finishing off a win',
   opening: 'Opening play',
-  tactics_vision: 'Tactics and vision',
+  tactics_vision: 'Spotting tactics',
 };
 
 export type MoveLabel = MoveAnalysis['label'];
@@ -39,7 +39,7 @@ export const MOVE_LABELS: Record<MoveLabel, string> = {
   good: 'Good',
   inaccuracy: 'Inaccuracy',
   mistake: 'Mistake',
-  blunder: 'Blunder',
+  blunder: 'Big mistake',
 };
 
 // Dot colour for each move label. The text next to it says the same thing.
@@ -62,8 +62,19 @@ export function lossMethodLabel(code: string): string {
   return LOSS_LABELS[code] ?? humanize(code);
 }
 
+// The one result-word map: game rows, scenario groups and review headers all use it.
 export const RESULT_LABELS: Partial<Record<string, string>> = {
-  win: 'Win',
-  loss: 'Loss',
+  win: 'Won',
+  loss: 'Lost',
   draw: 'Draw',
+};
+
+// Piece names in plain English, keyed by the FEN/UCI piece letter (lower case).
+export const PIECE_NAMES: Record<string, string> = {
+  p: 'pawn',
+  n: 'knight',
+  b: 'bishop',
+  r: 'rook',
+  q: 'queen',
+  k: 'king',
 };

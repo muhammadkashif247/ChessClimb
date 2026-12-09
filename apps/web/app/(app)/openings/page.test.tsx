@@ -52,7 +52,7 @@ describe('Openings page', () => {
     expect(table.getByRole('cell', { name: '4 / 7 / 1' })).toBeInTheDocument();
     expect(table.getByRole('cell', { name: 'Black' })).toBeInTheDocument();
     expect(screen.getByText('Scandinavian Defense: you played Qd8 in 3 games')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '#drill');
+    expect(screen.getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '#drill');
     expect(screen.getByRole('region', { name: 'Drill these positions' })).toBeInTheDocument();
   });
 

@@ -1,16 +1,29 @@
-import Link from 'next/link';
-import type { Habit, HabitTag } from '@/lib/types';
+import { Badge, ListRow } from '@/components/ui';
+import type { BadgeTone } from '@/components/ui/Badge';
+import type { Habit, HabitTag, WeaknessKey } from '@/lib/types';
 
 // Plain labels for the habit tags (spec 16 §2.4).
 export const HABIT_LABELS: Record<HabitTag, string> = {
-  hung_piece: 'Hung a piece',
-  opening_error: 'Opening slip',
-  fast_blunder: 'Blundered fast',
-  missed_tactic: 'Missed a tactic',
+  hung_piece: 'Left a piece unprotected',
+  opening_error: 'Opening mistake',
+  fast_blunder: 'Rushed into a big mistake',
+  missed_tactic: 'Missed a winning move',
   missed_mate: 'Missed a mate',
-  failed_conversion: 'Let a win slip',
-  unused_clock_loss: 'Lost with time left',
+  failed_conversion: "Didn't finish a winning game",
+  unused_clock_loss: 'Lost with time left on the clock',
   early_resign: 'Resigned too early',
+};
+
+// The weakness each habit belongs to, so Progress does not show the same topic twice.
+export const HABIT_WEAKNESS: Record<HabitTag, WeaknessKey> = {
+  hung_piece: 'piece_safety',
+  opening_error: 'opening',
+  fast_blunder: 'time_use',
+  missed_tactic: 'tactics_vision',
+  missed_mate: 'tactics_vision',
+  failed_conversion: 'conversion',
+  unused_clock_loss: 'time_use',
+  early_resign: 'resigning',
 };
 
 // `recent` and `prior` are fractions (0 to 1). Changes within 5 points count as the same.
@@ -24,6 +37,13 @@ export function habitTrend(h: Pick<Habit, 'recent' | 'prior'>): HabitTrend {
   return delta < 0 ? 'Fewer lately' : 'More lately';
 }
 
+// These habits are mistakes, so fewer is good (accent) and more is a warning.
+const TREND_TONE: Record<HabitTrend, BadgeTone> = {
+  'Fewer lately': 'accent',
+  'More lately': 'warn',
+  Same: 'neutral',
+};
+
 export const percent = (fraction: number): string => `${Math.round(fraction * 100)}%`;
 
 // "Hung a piece: 31% of recent games, was 42%" (Today, spec 16 §3.5).
@@ -31,28 +51,24 @@ export function habitSummary(h: Habit): string {
   return `${HABIT_LABELS[h.tag]}: ${percent(h.recent)} of recent games, was ${percent(h.prior)}`;
 }
 
+// The habit rows only. The caller wraps them in the "Your top habits" section.
 export function HabitsCard({ items }: { items: Habit[] }) {
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="habits-title" className="card flex flex-col gap-4">
-      <h2 id="habits-title" className="text-h2">
-        Your top habits
-      </h2>
-      <ul className="flex flex-col divide-y divide-line">
-        {items.map((h) => (
-          <li key={h.tag} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="font-semibold">
-                {HABIT_LABELS[h.tag]} <span className="font-normal text-subtle">· {h.games} of your last 100 games</span>
-              </p>
-              <p className="text-sm text-subtle">{habitTrend(h)}</p>
-            </div>
-            <Link href={h.practice} className="inline-flex min-h-11 w-fit items-center font-semibold text-accent underline underline-offset-4">
-              Practise this
-            </Link>
+    <ul className="flex flex-col divide-y divide-line">
+      {items.map((h) => {
+        const trend = habitTrend(h);
+        return (
+          <li key={h.tag}>
+            <ListRow
+              href={h.practice}
+              title={HABIT_LABELS[h.tag]}
+              meta={`${h.games} of your last 100 games`}
+              trailing={<Badge tone={TREND_TONE[trend]}>{trend}</Badge>}
+            />
           </li>
-        ))}
-      </ul>
-    </section>
+        );
+      })}
+    </ul>
   );
 }

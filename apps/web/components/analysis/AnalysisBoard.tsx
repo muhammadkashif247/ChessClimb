@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Board } from '@/components/Board';
+import { Button } from '@/components/ui';
 import {
   currentFen,
   lastMove,
@@ -33,20 +34,13 @@ export function AnalysisBoard({ initialFen }: { initialFen: string | null }) {
       <div className="flex w-full flex-col gap-4 lg:flex-1">
         <Board fen={fen} onMove={onMove} lastMove={lastMove(line)} />
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn" onClick={() => setLine(stepBack(line))} disabled={line.index === 0}>
+          <Button onClick={() => setLine(stepBack(line))} disabled={line.index === 0}>
             Back
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => setLine(stepForward(line))}
-            disabled={line.index === line.ucis.length}
-          >
+          </Button>
+          <Button onClick={() => setLine(stepForward(line))} disabled={line.index === line.ucis.length}>
             Forward
-          </button>
-          <button type="button" className="btn" onClick={() => setLine(newLine(START_FEN))}>
-            Reset
-          </button>
+          </Button>
+          <Button onClick={() => setLine(newLine(START_FEN))}>Reset</Button>
         </div>
         <p className="text-subtle tabular-nums">
           {san.length === 0

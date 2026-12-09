@@ -34,7 +34,7 @@ describe('suggestChips', () => {
   it('returns four chips with ids and questions built from the context', () => {
     const chips = suggestChips(CTX);
     expect(chips.map((c) => c.id)).toEqual(IDS);
-    expect(chips[0].question).toBe('How do I work on piece safety?');
+    expect(chips[0].question).toBe('How do I get better at piece safety?');
     expect(chips[1].question).toBe('What went wrong in my recent loss (Sicilian)?');
     expect(chips[2].question).toBe('What do I need to reach 600?');
     expect(chips[3].question).toBe('How do I reach my goal "Solve 10 puzzles"?');
@@ -45,7 +45,7 @@ describe('suggestChips', () => {
     expect(chips).toHaveLength(4);
     expect(chips[0].question).toBe('Where should I focus first?');
     expect(chips[1].question).toBe('What went wrong in my recent losses?');
-    expect(chips[2].question).toBe('How do I climb my next rung?');
+    expect(chips[2].question).toBe('How do I reach my next target?');
     expect(chips[3].question).toBe('What goal should I set next?');
   });
 
@@ -91,7 +91,7 @@ describe('templateAnswer', () => {
 
   it('rung: gives rating and next rung', () => {
     const answer = templateAnswer('rung', CTX);
-    expect(answer.text).toBe('Your rating is 512. Your next rung is 600, 88 points to go.');
+    expect(answer.text).toBe('Your rating is 512. Your next target is 600, 88 points to go.');
     expect(answer.actions.map((a) => a.id)).toEqual(['puzzles']);
   });
 

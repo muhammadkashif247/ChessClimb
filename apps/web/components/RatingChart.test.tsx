@@ -16,6 +16,11 @@ describe('RatingChart', () => {
     expect(screen.getByText('Low 900 · High 950')).toBeInTheDocument();
   });
 
+  it('prints the range as readable dates, not ISO strings', () => {
+    render(<RatingChart history={{ rapid: RAPID }} />);
+    expect(screen.getByText('1 Jan 2024 to 5 Jan 2024')).toBeInTheDocument();
+  });
+
   it('draws a dot for a single point', () => {
     const { container } = render(<RatingChart history={{ rapid: [RAPID[0]] }} />);
     expect(container.querySelector('path')).toBeNull();

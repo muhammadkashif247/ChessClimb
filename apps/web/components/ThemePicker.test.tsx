@@ -24,7 +24,7 @@ describe('ThemePicker for your own puzzles', () => {
     render(<ThemePicker source="own" value="" disabled={false} onChange={() => undefined} />);
     await waitFor(() => expect(options()).toHaveLength(3));
     expect(clientApi).toHaveBeenCalledWith('/puzzles/themes?source=own');
-    expect(options()).toEqual(['All your puzzles', 'Hanging pieces (9)', 'Opening slips (4)']);
+    expect(options()).toEqual(['All your puzzles', 'Hanging pieces (9)', 'Opening mistakes (4)']);
   });
 
   it('reports the picked own theme', async () => {

@@ -1,15 +1,15 @@
-import Link from 'next/link';
 import { ScenarioPlayer } from '@/components/ScenarioPlayer';
+import { Button, Page, PageHeader } from '@/components/ui';
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function ScenarioRunPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <div className="flex flex-col gap-6">
-      <Link href="/scenarios" className="w-fit font-semibold text-accent underline underline-offset-4">
+    <Page>
+      <Button variant="ghost" href="/scenarios" className="w-fit">
         All scenarios
-      </Link>
-      <h1 className="text-2xl font-bold">Game scenario</h1>
+      </Button>
+      <PageHeader title="Game scenario" />
       <ScenarioPlayer scenarioId={id} />
-    </div>
+    </Page>
   );
 }

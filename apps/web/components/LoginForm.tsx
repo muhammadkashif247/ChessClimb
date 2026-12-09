@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { readApiError } from '@/lib/http';
 import { saveVerification } from '@/lib/verification';
 import type { AuthStartResponse } from '@/lib/types';
+import { Button, Notice } from '@/components/ui';
 
 export function LoginForm() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label htmlFor="username" className="font-extrabold">
+      <label htmlFor="username" className="font-semibold">
         chess.com username
       </label>
       <input
@@ -51,16 +52,14 @@ export function LoginForm() {
         spellCheck={false}
         value={username}
         onChange={(e) => setUsername(e.target.value)}
-        className="min-h-12 rounded-md border-2 border-line-strong bg-surface px-3 text-lg text-ink"
+        className="min-h-12 rounded-md border border-line-strong bg-surface px-3 text-lg text-ink"
       />
       {error && (
-        <p role="alert" className="font-bold text-danger">
-          {error}
-        </p>
+        <Notice tone="error">{error}</Notice>
       )}
-      <button type="submit" className="btn btn-primary" disabled={busy || !username.trim()}>
+      <Button type="submit" variant="primary" block disabled={busy || !username.trim()}>
         {busy ? 'Checking…' : 'Continue'}
-      </button>
+      </Button>
     </form>
   );
 }

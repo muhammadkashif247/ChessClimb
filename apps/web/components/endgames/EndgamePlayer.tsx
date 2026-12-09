@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Board } from '@/components/Board';
+import { Button, Notice, Section } from '@/components/ui';
 import { describeOutcome, scoreFor, userMoveCount } from '@/lib/play/game';
 import { endgameVerdict } from '@/lib/play/endgame-verdict';
 import { useEngineGame } from '@/lib/play/useEngineGame';
@@ -61,8 +62,8 @@ function EndgameRun({ endgame, onRestart }: { endgame: Endgame; onRestart: () =>
         onMove={makeMove}
         lastMove={moves.length > 0 ? moves[moves.length - 1] : null}
       />
-      <section className="card flex flex-col gap-3" aria-label="Endgame">
-        <p className="text-lg font-bold" aria-live="polite">
+      <Section>
+        <p className="text-lg font-semibold text-ink" aria-live="polite">
           {statusText}
         </p>
         <p className="text-subtle">Goal: {GOAL_TEXT[endgame.goal]}</p>
@@ -70,29 +71,20 @@ function EndgameRun({ endgame, onRestart }: { endgame: Endgame; onRestart: () =>
           Your moves: {userMoves} of {limit}
         </p>
         {error && (
-          <p role="alert" className="flex flex-wrap items-center gap-2">
+          <Notice tone="error" action={<Button onClick={retry}>Try again</Button>}>
             {error}
-            <button type="button" className="btn" onClick={retry}>
-              Try again
-            </button>
-          </p>
+          </Notice>
         )}
         {revealed && (
           <p className="rounded-md bg-surface-2 p-3">
-            The engine&apos;s move: <strong>{endgame.best_san}</strong>
+            The best move: <strong>{endgame.best_san}</strong>
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn" onClick={onRestart}>
-            Restart
-          </button>
-          {!revealed && (
-            <button type="button" className="btn" onClick={() => setRevealed(true)}>
-              Show the engine&apos;s move
-            </button>
-          )}
+          <Button onClick={onRestart}>Restart</Button>
+          {!revealed && <Button onClick={() => setRevealed(true)}>Show the best move</Button>}
         </div>
-      </section>
+      </Section>
     </div>
   );
 }

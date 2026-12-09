@@ -13,10 +13,10 @@ async function topics(page: import('@playwright/test').Page): Promise<Topic[]> {
 test('lessons: the list shows recommended topics first', async ({ page }) => {
   const items = await topics(page);
   await page.goto('/lessons');
+  const rows = page.locator('main ul > li');
   await expect(page.getByRole('heading', { name: 'Recommended for you' })).toBeVisible();
-  const cards = page.locator('main ul > li.card');
-  await expect(cards.first().getByText('Recommended', { exact: true })).toBeVisible();
-  await expect(cards.first().getByRole('heading')).toHaveText(items.find((t) => t.recommended)!.title);
+  await expect(page.getByRole('heading', { name: 'All lessons' })).toBeVisible();
+  await expect(rows.first()).toContainText(items.find((t) => t.recommended)!.title);
 });
 
 test('lessons: without a key a topic shows its outline, tutorials and the add-key notice', async ({ page }) => {

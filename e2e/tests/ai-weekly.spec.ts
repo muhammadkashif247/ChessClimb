@@ -2,10 +2,16 @@ import { expect, PLAYER_STATE, resetLlm, seedKey, test, watchKeyLeaks } from './
 
 test.use({ storageState: PLAYER_STATE });
 
-const WEEK = 'section[aria-labelledby="week-title"]';
+// The weekly report sits behind "More detail" on Progress.
+async function openWeek(page: import('@playwright/test').Page) {
+  await page.goto('/insights');
+  await page.getByText('More detail', { exact: true }).click();
+}
 
-test('weekly report: without a key Today shows the template label', async ({ page }) => {
-  await page.goto('/today');
+const WEEK = 'section:has(h2:text-is("Your week"))';
+
+test('weekly report: without a key Progress shows the template label', async ({ page }) => {
+  await openWeek(page);
   const week = page.locator(WEEK);
   await expect(week.getByRole('heading', { name: 'Your week' })).toBeVisible();
   await expect(week.getByText('Built from your stats')).toBeVisible();
@@ -17,7 +23,7 @@ test('weekly report: with a key the provider writes it, and the key never leaks'
   await seedKey(page);
   const leaks = watchKeyLeaks(page);
 
-  await page.goto('/today');
+  await openWeek(page);
   const week = page.locator(WEEK);
   await expect(week.getByRole('heading', { name: 'Your week' })).toBeVisible();
   await expect(week.getByText('Written by your AI')).toBeVisible({ timeout: 30_000 });

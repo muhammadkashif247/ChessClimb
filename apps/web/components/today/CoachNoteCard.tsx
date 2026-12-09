@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Button, Section } from '@/components/ui';
 import { actionRef } from '@/lib/ai/actions';
 import { coachNote, type CoachNote, type NoteFacts } from '@/lib/ai/note';
 import { coachNoteTemplate } from '@/lib/ai/note-template';
@@ -26,18 +26,12 @@ export function CoachNoteCard({ facts }: { facts: NoteFacts }) {
 
   const action = actionRef(note.action.id);
   return (
-    <section aria-labelledby="coach-title" className="card flex flex-col gap-3">
-      <p className="text-overline uppercase text-faint">Coach&apos;s note</p>
-      <h2 id="coach-title" className="text-h2">
-        {note.title}
-      </h2>
+    <Section title={note.title}>
       <p>{note.body}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href={action.href} className="btn w-fit">
-          {action.label}
-        </Link>
+        <Button href={action.href}>{action.label}</Button>
         <p className="text-sm text-faint">{note.source === 'ai' ? 'Written by your AI' : 'Built from your stats'}</p>
       </div>
-    </section>
+    </Section>
   );
 }

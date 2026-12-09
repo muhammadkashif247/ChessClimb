@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { isDeviceCode, normalizeDeviceCode } from '@/lib/device-code';
 import { readApiError } from '@/lib/http';
 import { clearLocalData } from '@/lib/local-data';
+import { Button, Notice } from '@/components/ui';
 
 const REDEEM_ERRORS: Record<string, string> = {
   invalid_device_code: 'That code is wrong, expired or already used. Make a new one on your signed-in device.',
@@ -46,21 +47,15 @@ export function DeviceCodeLogin() {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className="btn w-full"
-        aria-expanded={false}
-        aria-controls="device-code-form"
-        onClick={() => setOpen(true)}
-      >
+      <Button block aria-expanded={false} aria-controls="device-code-form" onClick={() => setOpen(true)}>
         Have a code from another device?
-      </button>
+      </Button>
     );
   }
 
   return (
     <form id="device-code-form" onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label htmlFor="device-code" className="font-extrabold">
+      <label htmlFor="device-code" className="font-semibold">
         Code from your other device
       </label>
       <input
@@ -74,16 +69,14 @@ export function DeviceCodeLogin() {
         placeholder="ABCD-2345"
         value={code}
         onChange={(e) => setCode(e.target.value)}
-        className="min-h-12 rounded-md border-2 border-line-strong bg-surface px-3 font-mono text-lg tracking-widest text-ink"
+        className="min-h-12 rounded-md border border-line-strong bg-surface px-3 font-mono text-lg tracking-widest text-ink"
       />
       {error && (
-        <p role="alert" className="font-bold text-danger">
-          {error}
-        </p>
+        <Notice tone="error">{error}</Notice>
       )}
-      <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+      <Button type="submit" variant="primary" block disabled={busy}>
         {busy ? 'Signing in…' : 'Sign in with code'}
-      </button>
+      </Button>
     </form>
   );
 }

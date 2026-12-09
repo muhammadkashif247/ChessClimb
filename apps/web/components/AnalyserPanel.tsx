@@ -8,9 +8,10 @@ import { analysisText, downloadText, formatEta, formatSpeed, pausedText, summary
 import { useThrottled } from '@/components/analyser/useThrottled';
 import { useAnalysisProgress } from '@/lib/runner/analysis';
 import { useSyncProgress } from '@/lib/runner/sync';
+import { Button } from '@/components/ui';
 
 export const ANALYSER_EXPLAINER =
-  'Analysis runs on your device with Stockfish, so ChessClimb stays free. Keep this tab open; closing it pauses the analysis, and it continues next time you open ChessClimb. Nothing is lost.';
+  'Analysis runs on your device, so ChessClimb stays free. Keep this tab open; closing it pauses the analysis, and it continues next time you open ChessClimb. Nothing is lost.';
 
 // The analyser dialog. The parent mounts it when open and unmounts it on close.
 export function AnalyserPanel({ onClose }: { onClose: () => void }) {
@@ -56,25 +57,25 @@ export function AnalyserPanel({ onClose }: { onClose: () => void }) {
     <dialog
       ref={dialogRef}
       aria-labelledby="analyser-title"
-      className="m-auto w-[min(92vw,30rem)] rounded-[var(--radius-lg)] border-2 border-line bg-surface p-5 text-ink backdrop:bg-ink/40"
+      className="m-auto w-[min(92vw,30rem)] rounded-lg border border-line bg-surface p-5 text-ink backdrop:bg-ink/40"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="analyser-title" className="text-h2">
           Your analyser
         </h2>
-        <button type="button" className="btn shrink-0" onClick={dismiss}>
+        <Button className="shrink-0" onClick={dismiss}>
           Close
-        </button>
+        </Button>
       </div>
 
       <div className="mt-4 flex flex-col gap-5">
         <section className="flex flex-col gap-1" aria-label="Download">
-          <h3 className="text-sm font-extrabold uppercase tracking-[.06em] text-faint">Download</h3>
+          <h3 className="text-sm font-semibold text-faint">Download</h3>
           <p>{downloadText(sync.state)}</p>
         </section>
 
         <section className="flex flex-col gap-2" aria-label="Analysis">
-          <h3 className="text-sm font-extrabold uppercase tracking-[.06em] text-faint">Analysis</h3>
+          <h3 className="text-sm font-semibold text-faint">Analysis</h3>
           <p>{analysisText(analysis)}</p>
           {deepTotal > 0 && <ProgressBar percent={deepPercent} label="Games analysed" />}
           {pauseNote && <p className="text-sm text-warn">{pauseNote}</p>}

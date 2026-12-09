@@ -1,8 +1,8 @@
 // Where the AI key is stored and what happens to it. Shown under the key form.
 export function KeyNotice({ label }: { label: string }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-surface-3 p-3 text-sm text-subtle">
-      <p className="font-extrabold text-ink">Where your key lives</p>
+    <div className="flex flex-col gap-2 rounded-lg bg-surface-2 p-3 text-sm text-subtle">
+      <p className="font-semibold text-ink">Where your key lives</p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
           Your key is saved only in this browser, on this device. It goes straight from your browser to {label};

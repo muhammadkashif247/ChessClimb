@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Board } from '@/components/Board';
+import { Button } from '@/components/ui';
 import { getEngine } from '@/lib/engine/engine';
 import { userView } from '@/lib/engine/user-view';
 import { winPercent } from '@/lib/engine/win';
@@ -111,13 +112,13 @@ export function MistakeDrill({ mistakes }: { mistakes: OpeningMistake[] }) {
 
   if (!current || phase === 'done') {
     return (
-      <div className="card flex flex-col gap-3" aria-live="polite">
+      <div className="flex flex-col gap-3" aria-live="polite">
         <p className="text-lg font-semibold tabular-nums">
           {found} of {mistakes.length} found
         </p>
-        <button type="button" className="btn w-fit" onClick={restart}>
+        <Button className="w-fit" onClick={restart}>
           Drill again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -125,8 +126,8 @@ export function MistakeDrill({ mistakes }: { mistakes: OpeningMistake[] }) {
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <Board fen={current.fen} orientation={current.color} onMove={canGuess(phase) ? onMove : () => false} />
-      <div className="card flex flex-col gap-3" aria-live="polite">
-        <p className="font-semibold">Find a better move than {current.played_san}</p>
+      <div className="flex flex-col gap-3" aria-live="polite">
+        <p className="font-semibold">{`Find a better move than ${current.played_san}`}</p>
         <p className="text-sm text-faint tabular-nums">
           Position {index + 1} of {mistakes.length}
         </p>
@@ -141,14 +142,14 @@ export function MistakeDrill({ mistakes }: { mistakes: OpeningMistake[] }) {
           </p>
         )}
         {canGuess(phase) && (
-          <button type="button" className="btn w-fit" onClick={showAnswer}>
+          <Button className="w-fit" onClick={showAnswer}>
             Show the answer
-          </button>
+          </Button>
         )}
         {(phase === 'found' || phase === 'shown') && (
-          <button type="button" className="btn btn-primary w-fit" onClick={next}>
+          <Button variant="primary" className="w-fit" onClick={next}>
             Next
-          </button>
+          </Button>
         )}
       </div>
     </div>

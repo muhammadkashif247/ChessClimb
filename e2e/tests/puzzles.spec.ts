@@ -30,7 +30,7 @@ function wrongMove(p: Puzzle): string {
 test('puzzles: /puzzles only ever shows own puzzles or the empty state', async ({ page }) => {
   const res = page.waitForResponse((r) => r.url().includes('/api/puzzles/next') && r.ok());
   await page.goto('/puzzles');
-  await expect(page.getByRole('heading', { name: 'Your puzzles' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Puzzles from your games' })).toBeVisible();
   const batch = (await (await res).json()) as Batch;
   for (const p of batch.items) {
     expect(p.source).toBe('own');
@@ -72,7 +72,8 @@ test('puzzles: solve one (rating changes), fail one, and it is due again after t
   expect(batch && batch.items.length).toBeGreaterThanOrEqual(2);
   const [first, second] = batch!.items;
 
-  await expect(page.getByText(/^This puzzle: \d+/)).toBeVisible();
+  await page.getByText('Details', { exact: true }).click();
+  await expect(page.getByText(/^Difficulty \d+/)).toBeVisible();
   await solve(page, first);
   await expect(page.getByText(/Your puzzle score changed by \+/)).toBeVisible();
 
@@ -104,7 +105,7 @@ test('puzzles: solve one (rating changes), fail one, and it is due again after t
 test('puzzles: an own puzzle shows where it came from, or the empty state', async ({ page }) => {
   const res = page.waitForResponse((r) => r.url().includes('/api/puzzles/next') && r.ok());
   await page.goto('/puzzles');
-  await expect(page.getByRole('heading', { name: 'Your puzzles' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Puzzles from your games' })).toBeVisible();
   const batch = (await (await res).json()) as Batch;
   if (batch.items.length === 0) await expect(page.getByText(/^No puzzles yet\./)).toBeVisible();
   else await expect(page.getByText(/Your game vs /).first()).toBeVisible();

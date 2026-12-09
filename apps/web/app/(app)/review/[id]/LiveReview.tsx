@@ -1,6 +1,7 @@
 'use client';
 
 import { PageSkeleton } from '@/components/PageSkeleton';
+import { Button, Page, PageHeader } from '@/components/ui';
 import { isChessComUrl } from '@/lib/chesscom-url';
 import { formatDate } from '@/lib/format';
 import { RESULT_LABELS } from '@/lib/labels';
@@ -19,30 +20,25 @@ export function LiveReview({ gameId, initialPly }: { gameId: string; initialPly:
   const { game } = analysis;
   const opponent = game.color === 'white' ? game.black : game.white;
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Game vs {opponent.username}</h1>
-        <p className="text-subtle">
-          {formatDate(game.end_time)} · as {game.color} · {RESULT_LABELS[game.result] ?? game.result}
-        </p>
-        {isChessComUrl(game.url) ? (
-          <a
-            href={game.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-fit items-center font-semibold text-accent underline underline-offset-4"
-          >
-            View on chess.com (opens in a new tab)
-          </a>
-        ) : (
-          <p className="text-subtle">Game on chess.com</p>
-        )}
-      </header>
+    <Page>
+      <PageHeader
+        title={`Game vs ${opponent.username}`}
+        subtitle={`${formatDate(game.end_time)} · as ${game.color} · ${RESULT_LABELS[game.result] ?? game.result}`}
+        action={
+          isChessComUrl(game.url) ? (
+            <Button href={game.url} external variant="ghost">
+              View on chess.com
+            </Button>
+          ) : (
+            <p className="text-subtle">Game on chess.com</p>
+          )
+        }
+      />
       {analysis.complete ? (
         <ReviewView analysis={analysis} initialPly={initialPly} />
       ) : (
         <AnalysingSkeleton done={analysis.evals.length} total={analysis.fens.length} />
       )}
-    </div>
+    </Page>
   );
 }

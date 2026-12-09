@@ -5,6 +5,7 @@ import { clientApi } from '@/lib/client-api';
 import { generateLesson, isBadLessonError } from '@/lib/ai/lesson';
 import { quizMoveSound } from './train-engine';
 import type { LessonContent, LessonDetail } from '@/lib/types';
+import { Button, Notice, Section } from '@/components/ui';
 
 type Made = { content: LessonContent; model: string };
 type Props = { detail: LessonDetail; onSaved: (content: LessonContent) => void };
@@ -40,13 +41,13 @@ export function LessonGenerate({ detail, onSaved }: Props) {
   }
 
   return (
-    <section className="card flex flex-col gap-3">
+    <Section>
       <p className="text-subtle">Your lesson is written with your AI key and saved to your account.</p>
-      <button type="button" className="btn btn-primary w-fit" onClick={() => void run()} disabled={busy}>
+      <Button variant="primary" className="self-start" onClick={() => void run()} disabled={busy}>
         {busy ? 'Writing your lesson…' : 'Generate this lesson with your AI key'}
-      </button>
+      </Button>
       {busy && <p role="status">This can take a minute.</p>}
-      {error && <p role="alert">{error}</p>}
-    </section>
+      {error && <Notice tone="error">{error}</Notice>}
+    </Section>
   );
 }

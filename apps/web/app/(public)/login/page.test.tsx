@@ -11,7 +11,7 @@ describe('Login page', () => {
     expect(screen.getByText('Your public chess.com games and profile.')).toBeInTheDocument();
     expect(screen.getByText('No password.')).toBeInTheDocument();
     expect(screen.getByText('Your training data is stored to coach you.')).toBeInTheDocument();
-    expect(screen.getByText('You can delete everything from Me at any time.')).toBeInTheDocument();
+    expect(screen.getByText('You can delete everything from More at any time.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'How ChessClimb works' })).toHaveAttribute('href', '/how-it-works');
   });
 });

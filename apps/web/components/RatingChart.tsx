@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { fitPoints, linePath, type Point } from '@/lib/chart';
+import { formatDate } from '@/lib/format';
 import { humanize } from '@/lib/labels';
 import type { RatingPoint } from '@/lib/types';
 
@@ -64,7 +65,7 @@ export function RatingChart({ history }: { history: Record<string, RatingPoint[]
           </svg>
           <figcaption className="flex flex-wrap justify-between gap-2 text-sm text-subtle">
             <span>
-              {series[0].t} to {series[series.length - 1].t}
+              {formatDate(series[0].t)} to {formatDate(series[series.length - 1].t)}
             </span>
             <span>
               Low {Math.min(...ratings)} · High {Math.max(...ratings)}

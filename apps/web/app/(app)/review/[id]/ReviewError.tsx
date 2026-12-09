@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Button, Notice, Page, PageHeader } from '@/components/ui';
 
 type Props = {
   reason: 'not_found' | 'unavailable' | 'engine' | 'other';
@@ -16,31 +16,34 @@ const MESSAGES: Record<Exclude<Props['reason'], 'not_found'>, string> = {
 export function ReviewError({ reason, url, onRetry }: Props) {
   if (reason === 'not_found') {
     return (
-      <section className="card flex flex-col gap-3">
-        <h1 className="text-2xl font-bold">Game not found</h1>
-        <p className="text-subtle">This game is not in your account.</p>
-        <Link href="/games" className="btn w-fit">
+      <Page>
+        <PageHeader title="Game not found" subtitle="This game is not in your account." />
+        <Button variant="primary" href="/games" className="w-fit">
           Back to your games
-        </Link>
-      </section>
+        </Button>
+      </Page>
     );
   }
   return (
-    <section className="card flex flex-col gap-3">
-      <h1 className="text-2xl font-bold">Game review unavailable</h1>
-      <p role="alert" className="text-subtle">
+    <Page>
+      <PageHeader title="Game review unavailable" />
+      <Notice
+        tone="error"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={onRetry}>
+              Try again
+            </Button>
+            {url && (
+              <Button href={url} external>
+                Open on chess.com
+              </Button>
+            )}
+          </div>
+        }
+      >
         {MESSAGES[reason]}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn" onClick={onRetry}>
-          Try again
-        </button>
-        {url && (
-          <a href={url} target="_blank" rel="noopener noreferrer" className="btn">
-            Open on chess.com<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        )}
-      </div>
-    </section>
+      </Notice>
+    </Page>
   );
 }

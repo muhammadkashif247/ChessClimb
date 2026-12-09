@@ -1,16 +1,14 @@
 import { AnalysisBoard } from '@/components/analysis/AnalysisBoard';
 import { validFen } from '@/lib/analysis-board';
+import { Page, PageHeader } from '@/components/ui';
 
 // ?fen= sets the start position. An invalid FEN is ignored and the start position is used.
-export default async function Page({ searchParams }: { searchParams: Promise<{ fen?: string }> }) {
+export default async function AnalysisPage({ searchParams }: { searchParams: Promise<{ fen?: string }> }) {
   const { fen } = await searchParams;
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Analysis board</h1>
-        <p className="text-subtle">Play out any line and see what the engine thinks at each step.</p>
-      </header>
+    <Page>
+      <PageHeader title="Analysis board" subtitle="Play out any line and see the best move at each step." />
       <AnalysisBoard key={fen ?? 'start'} initialFen={validFen(fen)} />
-    </div>
+    </Page>
   );
 }

@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { clientApi } from '@/lib/client-api';
-import { formatEval } from '@/lib/format';
 import { nextUnpassed } from '@/lib/next-scenario';
+import { evalBucket } from '@/lib/review/plain-eval';
 import type { Debrief } from '@/lib/ai/debrief';
 import type { ScenarioItem, ScenariosResponse } from '@/lib/types';
 
@@ -33,9 +33,11 @@ export function ScenarioEndScreen({ scenarioId, end, onRetry }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xl font-bold">{end.status === 'passed' ? 'Passed' : 'Not passed'}</p>
-      <p>
-        Final evaluation (you): <span className="font-semibold tabular-nums">{formatEval(end.finalCp, end.finalMate)}</span>
-      </p>
+      {(end.finalCp !== null || end.finalMate !== null) && (
+        <p>
+          At the end you were <span className="font-semibold">{evalBucket(end.finalCp, end.finalMate)}</span>
+        </p>
+      )}
       <Debrief state={end.debrief} />
       <div className="flex flex-wrap gap-3">
         <button type="button" className="btn btn-primary w-fit" onClick={onRetry}>

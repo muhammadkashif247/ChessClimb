@@ -3,9 +3,9 @@ import { MOVE_DOT, MOVE_LABELS, humanize, lossMethodLabel, tagLabel } from './la
 
 describe('tagLabel', () => {
   it('maps known tags to plain labels', () => {
-    expect(tagLabel('hung_piece')).toBe('Hung a piece');
+    expect(tagLabel('hung_piece')).toBe('Left a piece unprotected');
     expect(tagLabel('early_resign')).toBe('Resigned too early');
-    expect(tagLabel('unused_clock_loss')).toBe('Lost with clock to spare');
+    expect(tagLabel('unused_clock_loss')).toBe('Lost with time left on the clock');
   });
 
   it('turns an unknown tag into a sentence instead of showing the raw key', () => {

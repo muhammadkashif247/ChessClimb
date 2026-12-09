@@ -24,7 +24,7 @@ function analysis(ply: number, label: LiveMove['label'], played: string): LiveMo
 const SANS = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'];
 
 describe('MoveList', () => {
-  it('shows the text of flagged labels, not only their colour', () => {
+  it('shows a dot with the label as its name for flagged moves, not only a colour', () => {
     render(
       <MoveList
         sans={SANS}
@@ -33,12 +33,13 @@ describe('MoveList', () => {
         onSelect={() => {}}
       />,
     );
-    expect(screen.getByRole('button', { name: /Nf3.*Blunder/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nf3.*Big mistake/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Bc4.*Mistake/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /e5.*Inaccuracy/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Big mistake' })).toBeInTheDocument();
   });
 
-  it('shows the label of best and good moves too, for both sides', () => {
+  it('shows no dot for best and good moves', () => {
     render(
       <MoveList
         sans={SANS}
@@ -47,14 +48,15 @@ describe('MoveList', () => {
         onSelect={() => {}}
       />,
     );
-    expect(screen.getByRole('button', { name: /e4.*Best/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /e5.*Good/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'e4' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'e5' })).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('shows no badge for a move that is not analysed yet', () => {
     render(<MoveList sans={SANS} analysis={[]} current={0} onSelect={() => {}} />);
     expect(screen.getByRole('button', { name: 'e4' })).toBeInTheDocument();
-    expect(screen.queryByText('Best')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('calls onSelect with the ply (index + 1) of the clicked move', () => {

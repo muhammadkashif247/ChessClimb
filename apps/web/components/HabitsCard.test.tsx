@@ -18,13 +18,11 @@ describe('HabitsCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows the label, the game count, the trend and a practice link', () => {
+  it('shows the label, the game count, the trend, and links to practice', () => {
     render(<HabitsCard items={[habit()]} />);
-    expect(screen.getByText('Your top habits')).toBeInTheDocument();
-    expect(screen.getByText('Hung a piece')).toBeInTheDocument();
-    expect(screen.getByText('· 56 of your last 100 games')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Left a piece unprotected/ })).toHaveAttribute('href', '/drill');
+    expect(screen.getByText('56 of your last 100 games')).toBeInTheDocument();
     expect(screen.getByText('Fewer lately')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Practise this' })).toHaveAttribute('href', '/drill');
   });
 });
 
@@ -42,7 +40,7 @@ describe('habitTrend', () => {
 
 describe('habitSummary', () => {
   it('gives the Today trend line with whole percentages', () => {
-    expect(habitSummary(habit())).toBe('Hung a piece: 31% of recent games, was 42%');
+    expect(habitSummary(habit())).toBe('Left a piece unprotected: 31% of recent games, was 42%');
   });
 
   it('has a plain label for every habit tag', () => {

@@ -8,6 +8,7 @@ import { PuzzleOrigin } from './PuzzleOrigin';
 import { PuzzleStatus } from './PuzzleStatus';
 import { PuzzleWhy } from './PuzzleWhy';
 import { ThemePicker } from './ThemePicker';
+import { Button, Notice } from '@/components/ui';
 import { ratingBand } from '@/lib/review/facts';
 import { applyUci } from '@/lib/chess';
 import { userColor } from '@/lib/puzzle-solve';
@@ -17,6 +18,7 @@ import { useTrainer, type TrainerSession } from './useTrainer';
 export type { TrainerSession };
 
 // source: 'own' (your games) or 'library' (other players' games, extra practice).
+// Left column: the board, then the hint and the status with Next under it. Right column: theme and explanations.
 export function PuzzleTrainer({ source, session }: { source: PuzzleSource; session?: TrainerSession }) {
   const t = useTrainer(source, session);
   const { puzzle, solve } = t;
@@ -30,19 +32,15 @@ export function PuzzleTrainer({ source, session }: { source: PuzzleSource; sessi
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="flex flex-col gap-4">
-        {!session && <ThemePicker source={source} value={t.theme} disabled={t.loading} onChange={t.onTheme} />}
         {t.loading && (
           <p role="status" className="text-subtle">
             Loading puzzles…
           </p>
         )}
         {t.error && !t.loading && (
-          <div role="alert" className="card flex flex-col gap-3">
-            <p>{t.error}</p>
-            <button type="button" className="btn w-fit" onClick={t.retry}>
-              Try again
-            </button>
-          </div>
+          <Notice tone="error" action={<Button onClick={t.retry}>Try again</Button>}>
+            {t.error}
+          </Notice>
         )}
         {puzzle?.origin && <PuzzleOrigin origin={puzzle.origin} finished={finished} />}
         {puzzle && (
@@ -67,10 +65,7 @@ export function PuzzleTrainer({ source, session }: { source: PuzzleSource; sessi
             disabled={t.checking}
           />
         )}
-      </div>
-
-      {puzzle && (
-        <div className="flex flex-col gap-4">
+        {puzzle && (
           <PuzzleStatus
             puzzle={puzzle}
             solve={solve}
@@ -86,15 +81,19 @@ export function PuzzleTrainer({ source, session }: { source: PuzzleSource; sessi
             onNext={t.onNext}
             afterWrongFen={t.wrongUci ? applyUci(solve.fen, t.wrongUci) : null}
           />
-          {solve.status === 'failed' && t.wrongUci && (
-            <PuzzleWhy key={t.wrongUci} puzzle={puzzle} fen={solve.fen} uci={t.wrongUci} solve={solve} band={band} />
-          )}
-          {session && solve.status !== 'playing' && session.renderAfter(puzzle, solve.status === 'solved')}
-          {solve.status !== 'playing' && (
-            <PositionChat fen={solve.fen} band={band} context={`Puzzle (themes: ${puzzle.themes.join(', ') || 'none'})`} />
-          )}
-        </div>
-      )}
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4">
+        {!session && <ThemePicker source={source} value={t.theme} disabled={t.loading} onChange={t.onTheme} />}
+        {puzzle && solve.status === 'failed' && t.wrongUci && (
+          <PuzzleWhy key={t.wrongUci} puzzle={puzzle} fen={solve.fen} uci={t.wrongUci} solve={solve} band={band} />
+        )}
+        {puzzle && session && solve.status !== 'playing' && session.renderAfter(puzzle, solve.status === 'solved')}
+        {puzzle && solve.status !== 'playing' && (
+          <PositionChat fen={solve.fen} band={band} context={`Puzzle (themes: ${puzzle.themes.join(', ') || 'none'})`} />
+        )}
+      </div>
     </div>
   );
 }

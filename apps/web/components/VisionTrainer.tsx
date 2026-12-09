@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Board } from './Board';
+import { Button, Section } from '@/components/ui';
 import { NameSquareForm } from './vision/NameSquareForm';
 import { VisionSetup } from './vision/VisionSetup';
 import {
@@ -85,21 +86,18 @@ export function VisionTrainer() {
 
   if (phase === 'done') {
     return (
-      <section aria-labelledby="vision-end" className="card-hero flex flex-col items-center gap-4 text-center">
-        <h2 id="vision-end" className="text-h1 font-black">
-          Round over
-        </h2>
-        <p className="text-xl">
-          Score <span className="font-black tabular-nums">{score}</span> as {side === 'white' ? 'White' : 'Black'}
+      <Section title="Round over">
+        <p className="text-lg text-ink">
+          Score <span className="font-semibold tabular-nums">{score}</span> as {side === 'white' ? 'White' : 'Black'}
         </p>
         <p className="text-subtle">
           Best ({mode === 'find' ? 'Find the square' : 'Name the square'}) as {side === 'white' ? 'White' : 'Black'}:{' '}
-          <span className="font-bold tabular-nums">{best}</span>
+          <span className="font-semibold tabular-nums">{best}</span>
         </p>
-        <button type="button" className="btn btn-primary" onClick={start}>
+        <Button variant="primary" className="w-fit" onClick={start}>
           Play again
-        </button>
-      </section>
+        </Button>
+      </Section>
     );
   }
 
@@ -116,7 +114,7 @@ export function VisionTrainer() {
           onStart={start}
         />
       ) : (
-        <div className="flex items-center justify-between font-bold tabular-nums">
+        <div className="flex items-center justify-between font-semibold tabular-nums">
           <span>Time {secondsLeft}s</span>
           <span>Score {score}</span>
         </div>
@@ -124,13 +122,13 @@ export function VisionTrainer() {
 
       <div className="flex min-h-[4.5rem] flex-col items-center justify-center text-center">
         {phase === 'playing' && mode === 'find' && (
-          <p aria-live="polite" className="text-display font-black">
+          <p aria-live="polite" className="text-display">
             {target}
           </p>
         )}
         {naming && <NameSquareForm onGuess={onGuess} />}
         {phase === 'playing' && miss && (
-          <p key={miss.id} role="status" className="animate-shake font-bold text-danger">
+          <p key={miss.id} role="status" className="animate-shake font-semibold text-danger">
             Not that square
           </p>
         )}

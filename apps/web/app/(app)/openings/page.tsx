@@ -5,8 +5,9 @@ import { OpeningsTable } from '@/components/openings/OpeningsTable';
 import { api, ApiError } from '@/lib/api';
 import { loadOrNull } from '@/lib/load';
 import type { OpeningsMineResponse } from '@/lib/types/openings-mine';
+import { Disclosure, EmptyState, Notice, Page, PageHeader, Section } from '@/components/ui';
 
-export default async function Page() {
+export default async function OpeningsPage() {
   let data: OpeningsMineResponse | null = null;
   try {
     data = await loadOrNull(api<OpeningsMineResponse>('/openings/mine'));
@@ -14,9 +15,7 @@ export default async function Page() {
     if (!(err instanceof ApiError)) throw err;
     return (
       <Shell>
-        <div role="alert" className="card">
-          Your openings could not load. Try again later.
-        </div>
+        <Notice tone="error">Your openings could not load. Try again later.</Notice>
       </Shell>
     );
   }
@@ -24,7 +23,7 @@ export default async function Page() {
   if (!data) {
     return (
       <Shell>
-        <p className="card text-subtle">Sync games to see your openings.</p>
+        <EmptyState title="Sync games to see your openings." />
       </Shell>
     );
   }
@@ -35,45 +34,31 @@ export default async function Page() {
 
   return (
     <Shell>
-      <section aria-labelledby="play-title" className="flex flex-col gap-3">
-        <h2 id="play-title" className="text-lg font-semibold">
-          What you play
-        </h2>
-        {data.openings.length === 0 ? (
-          <p className="text-subtle">Sync games to see your openings.</p>
-        ) : (
-          <OpeningsTable rows={data.openings} />
-        )}
-      </section>
+      <Section title="What you play">
+        {data.openings.length === 0 ? <EmptyState title="Sync games to see your openings." /> : <OpeningsTable rows={data.openings} />}
+      </Section>
 
-      <section aria-labelledby="wrong-title" className="flex flex-col gap-3">
-        <h2 id="wrong-title" className="text-lg font-semibold">
-          Where you go wrong
-        </h2>
+      <Section title="Where you go wrong">
         {repeated.length > 0 ? (
           <MistakeList mistakes={repeated} />
         ) : (
           <>
             <p className="text-subtle">No repeated opening mistakes in your last 100 games. Nice.</p>
             {oneOffs.length > 0 && (
-              <details className="card">
-                <summary className="cursor-pointer font-semibold">One-offs</summary>
-                <div className="mt-3">
-                  <MistakeList mistakes={oneOffs} />
-                </div>
-              </details>
+              <Disclosure summary="One-offs">
+                <MistakeList mistakes={oneOffs} />
+              </Disclosure>
             )}
           </>
         )}
-      </section>
+      </Section>
 
       {data.mistakes.length > 0 && (
-        <section id="drill" aria-labelledby="drill-title" className="flex flex-col gap-3">
-          <h2 id="drill-title" className="text-lg font-semibold">
-            Drill these positions
-          </h2>
-          <MistakeDrill mistakes={data.mistakes} />
-        </section>
+        <div id="drill">
+          <Section title="Drill these positions">
+            <MistakeDrill mistakes={data.mistakes} />
+          </Section>
+        </div>
       )}
     </Shell>
   );
@@ -82,12 +67,9 @@ export default async function Page() {
 // Shared frame: the title and subtitle on every state.
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Your openings</h1>
-        <p className="text-subtle">Built from your last 100 games.</p>
-      </header>
+    <Page>
+      <PageHeader title="Your openings" subtitle="Built from your last 100 games." />
       {children}
-    </div>
+    </Page>
   );
 }

@@ -4,8 +4,13 @@ import { ACTIONS } from './actions';
 import { weaknessAdvice } from './advice';
 import type { CoachNote, NoteFacts } from './note';
 
+// Plain names for the trend keys the coach note can mention (the rest are humanized).
+const TREND_NAMES: Record<string, string | undefined> = {
+  hung_pieces_per_game: 'Pieces left unprotected per game',
+};
+
 function trendSentence(trend: NoteFacts['trends'][number]): string {
-  const name = humanize(trend.key);
+  const name = TREND_NAMES[trend.key] ?? humanize(trend.key);
   return trend.previous === null
     ? `${name} is now ${trend.recent}.`
     : `${name}: was ${trend.previous}, now ${trend.recent}.`;

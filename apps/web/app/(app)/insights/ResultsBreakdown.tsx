@@ -12,39 +12,41 @@ function rows(counts: Record<string, ResultCounts & { games?: number }>): Row[] 
 
 function ResultTable({ caption, data }: { caption: string; data: Row[] }) {
   return (
-    <table className="w-full min-w-[320px] text-left text-sm">
-      <caption className="mb-2 text-left font-semibold">{caption}</caption>
-      <thead className="text-subtle">
-        <tr>
-          <th scope="col" className="py-2 pr-3 font-semibold">
-            Group
-          </th>
-          <th scope="col" className="py-2 pr-3 text-right font-semibold">
-            Games
-          </th>
-          <th scope="col" className="py-2 pr-3 text-right font-semibold">
-            W/L/D
-          </th>
-          <th scope="col" className="py-2 text-right font-semibold">
-            Score
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((r) => (
-          <tr key={r.name} className="border-t border-line">
-            <th scope="row" className="py-2 pr-3 text-left font-semibold capitalize">
-              {r.name}
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[320px] text-left text-sm">
+        <caption className="mb-2 text-left font-semibold">{caption}</caption>
+        <thead className="text-subtle">
+          <tr>
+            <th scope="col" className="py-2 pr-3 font-semibold">
+              Group
             </th>
-            <td className="py-2 pr-3 text-right tabular-nums">{r.games}</td>
-            <td className="py-2 pr-3 text-right tabular-nums">
-              {r.win}/{r.loss}/{r.draw}
-            </td>
-            <td className="py-2 text-right tabular-nums">{formatScore(r)}</td>
+            <th scope="col" className="py-2 pr-3 text-right font-semibold">
+              Games
+            </th>
+            <th scope="col" className="py-2 pr-3 text-right font-semibold">
+              Wins / losses / draws
+            </th>
+            <th scope="col" className="py-2 text-right font-semibold">
+              Score
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {data.map((r) => (
+            <tr key={r.name} className="border-t border-line">
+              <th scope="row" className="py-2 pr-3 text-left font-semibold capitalize">
+                {r.name}
+              </th>
+              <td className="py-2 pr-3 text-right tabular-nums">{r.games}</td>
+              <td className="py-2 pr-3 text-right tabular-nums">
+                {r.win}/{r.loss}/{r.draw}
+              </td>
+              <td className="py-2 text-right tabular-nums">{formatScore(r)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -61,12 +63,8 @@ export function ResultsBreakdown({
   if (timeRows.length === 0) return <p className="text-subtle">No games yet.</p>;
   return (
     <div className="flex flex-col gap-6">
-      <div className="overflow-x-auto">
-        <ResultTable caption="By time control" data={timeRows} />
-      </div>
-      <div className="overflow-x-auto">
-        <ResultTable caption="By colour" data={colorRows} />
-      </div>
+      <ResultTable caption="By time control" data={timeRows} />
+      <ResultTable caption="By colour" data={colorRows} />
     </div>
   );
 }

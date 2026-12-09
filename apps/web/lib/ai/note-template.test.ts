@@ -21,7 +21,7 @@ describe('coachNoteTemplate', () => {
     expect(note.source).toBe('template');
     expect(note.title).toBe('Your biggest leak: Piece safety');
     expect(note.body).toBe(
-      'Before each move, check what your move leaves undefended. Hung pieces per game: was 3, now 2.',
+      'Before each move, check what your move leaves undefended. Pieces left unprotected per game: was 3, now 2.',
     );
     expect(note.action).toEqual({ id: 'mistakes', label: 'Fix your mistakes' });
   });
@@ -70,6 +70,6 @@ describe('coachNoteTemplate', () => {
   });
 
   it('weaknessAdvice returns the label for a known key', () => {
-    expect(weaknessAdvice('time_use').label).toBe('Time use');
+    expect(weaknessAdvice('time_use').label).toBe('Using your clock');
   });
 });

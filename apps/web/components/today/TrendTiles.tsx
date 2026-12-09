@@ -1,3 +1,4 @@
+import { Section, Stat } from '@/components/ui';
 import { trendState, type Trend } from '@/lib/progress';
 import type { Progress, TrendMetric } from '@/lib/types/progress';
 
@@ -8,11 +9,11 @@ const MIN_GAMES = 6;
 // Tiles in display order, with a friendly label and value format per metric key.
 const TILES: Record<string, { label: string; format: (n: number) => string }> = {
   blunders_per_game: {
-    label: 'Blunders per game',
+    label: 'Big mistakes per game',
     format: (n) => n.toFixed(1),
   },
   hung_pieces_per_game: {
-    label: 'Hung pieces per game',
+    label: 'Pieces left unprotected per game',
     format: (n) => n.toFixed(1),
   },
   avg_seconds_per_move: {
@@ -21,48 +22,31 @@ const TILES: Record<string, { label: string; format: (n: number) => string }> = 
   },
 };
 
-const WORD: Record<Trend, string> = {
-  better: 'better',
-  worse: 'worse',
-  same: 'same',
-};
-const COLOUR: Record<Trend, string> = {
-  better: 'text-accent',
-  worse: 'text-danger',
-  same: 'text-subtle',
-};
+const WORD: Record<Trend, string> = { better: 'better', worse: 'worse', same: 'same' };
+const COLOUR: Record<Trend, string> = { better: 'text-accent', worse: 'text-danger', same: 'text-subtle' };
 
-function Tile({ metric }: { metric: TrendMetric }) {
-  const tile = TILES[metric.key];
+function TrendHint({ metric }: { metric: TrendMetric }) {
   const state = metric.previous === null ? null : trendState(metric.recent, metric.previous, metric.better);
-  const arrow = state === 'same' || state === null ? '→' : metric.recent > (metric.previous ?? 0) ? '▲' : '▼';
+  if (state === null) return null;
+  const arrow = state === 'same' ? '→' : metric.recent > (metric.previous ?? 0) ? '▲' : '▼';
   return (
-    <li className="card-raised flex flex-col gap-1 p-4">
-      <p className="text-sm font-semibold text-subtle">{tile.label}</p>
-      <p className="text-h2 tabular-nums">{tile.format(metric.recent)}</p>
-      {state && (
-        <p className={`flex items-center gap-1 text-sm font-bold ${COLOUR[state]}`}>
-          <span aria-hidden="true">{arrow}</span>
-          <span>{WORD[state]}</span>
-        </p>
-      )}
-    </li>
+    <span className={`inline-flex items-center gap-1 font-semibold ${COLOUR[state]}`}>
+      <span aria-hidden="true">{arrow}</span>
+      <span>{WORD[state]}</span>
+    </span>
   );
 }
 
 // "Am I improving?" tiles, compared with the previous window of the user's own games.
 export function TrendTiles({ trends, analysed }: { trends: Progress['trends']; analysed: number }) {
   return (
-    <section aria-labelledby="trend-title" className="flex flex-col gap-3">
-      <h2 id="trend-title" className="text-h2">
-        Am I improving?
-      </h2>
+    <Section title="Am I improving?">
       {trends ? (
         <Tiles trends={trends} />
       ) : (
         <p className="text-subtle">Analyse {Math.max(0, MIN_GAMES - analysed)} more games to see your trends</p>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -71,9 +55,11 @@ function Tiles({ trends }: { trends: Trends }) {
   if (metrics.length === 0) return null;
   return (
     <>
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-3">
         {metrics.map((metric) => (
-          <Tile key={metric.key} metric={metric} />
+          <li key={metric.key}>
+            <Stat label={TILES[metric.key].label} value={TILES[metric.key].format(metric.recent)} hint={<TrendHint metric={metric} />} />
+          </li>
         ))}
       </ul>
       <p className="text-sm text-faint">vs previous {trends.window} games</p>

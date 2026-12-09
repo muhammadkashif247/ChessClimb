@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import type { PuzzleOrigin as Origin } from '@/lib/types';
 import { originHeader, originPrompt, originReveal, reviewHref } from '@/lib/puzzle-origin';
+import { Button } from '@/components/ui';
 
 type Props = {
   origin: Origin;
@@ -12,21 +12,15 @@ type Props = {
 
 // Library puzzles have no origin, so the trainer does not render this for them.
 export function PuzzleOrigin({ origin, finished }: Props) {
-  if (!finished) {
-    return (
-      <section aria-label="Puzzle origin" className="card flex flex-col gap-1">
-        <p className="text-sm font-semibold text-subtle">{originHeader(origin)}</p>
-        <p className="text-lg font-semibold">{originPrompt(origin)}</p>
-      </section>
-    );
-  }
   return (
-    <section aria-label="Puzzle origin" className="card flex flex-col gap-2">
-      <p className="text-sm font-semibold text-subtle">{originHeader(origin)}</p>
-      <p className="text-lg font-semibold">{originReveal(origin)}</p>
-      <Link href={reviewHref(origin)} className="inline-flex min-h-11 w-fit items-center font-semibold text-accent underline underline-offset-4">
-        See it in your game
-      </Link>
+    <section aria-label="Puzzle origin" className="flex flex-col gap-1">
+      <p className="text-sm text-subtle">{originHeader(origin)}</p>
+      <p className="font-semibold text-ink">{finished ? originReveal(origin) : originPrompt(origin)}</p>
+      {finished && (
+        <Button variant="ghost" href={reviewHref(origin)} className="w-fit">
+          See it in your game
+        </Button>
+      )}
     </section>
   );
 }

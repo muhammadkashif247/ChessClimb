@@ -1,12 +1,13 @@
 'use client';
 
 import type { FormEvent, RefObject } from 'react';
+import { Button } from '@/components/ui';
 
 export const CHIPS = [
   'Where did I go wrong?',
   'What was my best moment?',
   'Explain the board on screen',
-  'What should I practise from this game?',
+  'What should I practice from this game?',
 ];
 const MAX_QUESTION = 500;
 
@@ -15,9 +16,9 @@ export function Chips({ busy, onPick }: { busy: boolean; onPick: (chip: string) 
   return (
     <li className="flex flex-col gap-2">
       {CHIPS.map((chip) => (
-        <button key={chip} type="button" className="btn justify-start text-left" disabled={busy} onClick={() => onPick(chip)}>
+        <Button key={chip} block className="justify-start text-left" disabled={busy} onClick={() => onPick(chip)}>
           {chip}
-        </button>
+        </Button>
       ))}
     </li>
   );
@@ -59,9 +60,9 @@ export function QuestionForm({
           disabled={busy}
         />
       </label>
-      <button type="submit" className="btn btn-primary w-fit" disabled={busy || !draft.trim()}>
+      <Button type="submit" variant="primary" className="self-start" disabled={busy || !draft.trim()}>
         Send
-      </button>
+      </Button>
     </form>
   );
 }

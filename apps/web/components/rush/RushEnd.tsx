@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { RUSH_STRIKE_LIMIT, remainingMs, type RushState } from '@/lib/rush';
+import { Badge, Button, ListRow, Section } from '@/components/ui';
 
 function endReason(state: RushState): string {
   if (state.strikes >= RUSH_STRIKE_LIMIT) return 'Three strikes. Run over.';
@@ -9,45 +9,40 @@ function endReason(state: RushState): string {
   return 'You ran out of puzzles.';
 }
 
-// Score, best, a "New best!" mark, the missed positions, and Play again.
+// Score, best, a "New best" badge, the missed positions, and Play again.
 export function RushEnd({ state, busy, onAgain }: { state: RushState; busy: boolean; onAgain: () => void }) {
   const best = Math.max(state.best, state.solved);
   const isNewBest = state.solved > state.best;
+  const solvedText = `Solved ${state.solved} ${state.solved === 1 ? 'puzzle' : 'puzzles'}`;
   return (
-    <section aria-labelledby="rush-end-title" className="flex flex-col gap-6">
-      <div className="card-hero flex flex-col gap-3">
-        <h2 id="rush-end-title" className="text-h1">
-          {endReason(state)}
-        </h2>
-        <p className="text-xl font-bold tabular-nums">
-          Solved {state.solved} {state.solved === 1 ? 'puzzle' : 'puzzles'}
+    <div className="flex flex-col gap-6">
+      <Section title={endReason(state)}>
+        <p className="flex items-center gap-2 text-lg text-accent">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+          {solvedText}
         </p>
-        <p className="text-subtle">
-          Best for {state.mode} minutes: <span className="font-semibold tabular-nums">{best}</span>
-          {isNewBest && (
-            <span className="ml-2 rounded-full bg-gold px-2.5 py-0.5 text-sm font-bold text-ink">New best!</span>
-          )}
+        <p className="flex flex-wrap items-center gap-2 text-subtle">
+          {`Best for ${state.mode} minutes: ${best}`}
+          {isNewBest && <Badge tone="accent">New best</Badge>}
         </p>
-        <button type="button" className="btn btn-primary w-full sm:w-fit" disabled={busy} onClick={onAgain}>
+        <Button variant="primary" className="w-fit" disabled={busy} onClick={onAgain}>
           Play again
-        </button>
-      </div>
+        </Button>
+      </Section>
 
       {state.missed.length > 0 && (
-        <div className="card flex flex-col gap-3">
-          <h3 className="text-h2">Missed puzzles</h3>
-          <ol className="flex flex-col gap-2">
+        <Section title="Missed puzzles">
+          <ul className="flex flex-col divide-y divide-line">
             {state.missed.map((m, i) => (
-              <li key={m.puzzleId} className="flex flex-wrap items-center justify-between gap-2">
-                <span>Puzzle {i + 1}</span>
-                <Link className="font-semibold text-accent underline" href={`/analysis?fen=${encodeURIComponent(m.fen)}`}>
-                  Open in analysis
-                </Link>
+              <li key={m.puzzleId}>
+                <ListRow href={`/analysis?fen=${encodeURIComponent(m.fen)}`} title={`Puzzle ${i + 1}`} meta="Open in analysis" />
               </li>
             ))}
-          </ol>
-        </div>
+          </ul>
+        </Section>
       )}
-    </section>
+    </div>
   );
 }

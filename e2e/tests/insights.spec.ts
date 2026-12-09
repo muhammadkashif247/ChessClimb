@@ -4,7 +4,8 @@ test.use({ storageState: PLAYER_STATE });
 
 test('insights: rating history renders, openings have rows, loss methods sum to the loss count', async ({ page }) => {
   await page.goto('/insights');
-  await expect(page.getByRole('heading', { name: 'Insights', exact: true })).toBeVisible();
+  await page.getByText('More detail', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible();
 
   const chart = page.getByRole('img', { name: /rating over time/i });
   await expect(chart).toBeVisible();
@@ -14,7 +15,7 @@ test('insights: rating history renders, openings have rows, loss methods sum to 
 
   // The loss bars read "N (P%)": together they must equal the number of losses in the games list.
   const counts = await page
-    .locator('section[aria-labelledby="losses-title"] li span.tabular-nums')
+    .locator('section:has(h2:text-is("How your games end")) li span:has-text("%)")')
     .allTextContents();
   expect(counts.length).toBeGreaterThan(0);
   const sum = counts.reduce((acc, text) => acc + Number(/^(\d+)/.exec(text.trim())![1]), 0);

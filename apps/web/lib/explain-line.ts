@@ -1,6 +1,7 @@
 // Plain-English steps for a short line (spec 16 §2.1). Every sentence comes from move facts; no LLM, no engine.
 import { Chess, type Move } from 'chess.js';
 import { parseUci } from '@/lib/chess';
+import { PIECE_NAMES } from '@/lib/labels';
 import type { Side } from '@/lib/review/score';
 
 export type ExplainStep = {
@@ -13,15 +14,6 @@ export type ExplainStep = {
 };
 
 export const MAX_STEPS = 4;
-
-const PIECE_NAMES: Record<string, string> = {
-  p: 'pawn',
-  n: 'knight',
-  b: 'bishop',
-  r: 'rook',
-  q: 'queen',
-  k: 'king',
-};
 
 // "You" takes the base verb; "Your opponent" takes the verb with -s.
 function sentence(move: Move, mover: Side, userColor: Side, after: Chess): string {

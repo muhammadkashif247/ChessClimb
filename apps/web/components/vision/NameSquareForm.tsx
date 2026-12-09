@@ -15,7 +15,7 @@ export function NameSquareForm({ onGuess }: { onGuess: (input: string) => void }
 
   return (
     <form onSubmit={submit} className="flex flex-col items-center gap-2">
-      <label htmlFor="vision-square-name" className="font-extrabold">
+      <label htmlFor="vision-square-name" className="font-semibold">
         Square name
       </label>
       <input
@@ -28,7 +28,7 @@ export function NameSquareForm({ onGuess }: { onGuess: (input: string) => void }
         spellCheck={false}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        className="min-h-12 w-32 rounded-md border-2 border-line-strong bg-surface px-3 text-center text-xl font-bold text-ink"
+        className="min-h-12 w-32 rounded-md border border-line-strong bg-surface px-3 text-center text-xl font-semibold text-ink"
       />
     </form>
   );

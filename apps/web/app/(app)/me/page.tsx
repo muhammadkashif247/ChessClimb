@@ -1,29 +1,36 @@
-import Link from 'next/link';
 import { DeviceCodeCard } from '@/components/DeviceCodeCard';
-import { InstallRow } from './InstallRow';
-import { MeActions } from '@/components/MeActions';
+import { DeleteAccount, MeActions } from '@/components/MeActions';
+import { SiteFooter } from '@/components/SiteFooter';
+import { ListRow, Page, PageHeader, Section } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { User } from '@/lib/types';
+import { InstallRow } from './InstallRow';
 
+// More: account, the learning tools, settings and your data. Delete account is the last action.
 export default async function MePage() {
   const user = await api<User>('/me');
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">Me</h1>
-      <Link href="/settings/ai" className="inline-flex min-h-11 items-center text-accent underline">AI coach key</Link>
-      <InstallRow />
-      <DeviceCodeCard />
-      <section className="card flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Your data</h2>
+    <Page>
+      <PageHeader title="More" subtitle="Account, learning and settings" />
+      <MeActions user={user} />
+      <Section title="Learn">
+        <ListRow href="/lessons" title="Lessons" meta="Short lessons for your rating" />
+        <ListRow href="/coach" title="AI coach" meta="Ask about your games and your plan" />
+        <ListRow href="/analysis" title="Analysis board" meta="Play out a line and check the best move" />
+      </Section>
+      <Section title="Settings">
+        <ListRow href="/settings/ai" title="AI coach settings" meta="Use your own key" />
+        <DeviceCodeCard />
+        <InstallRow />
+      </Section>
+      <Section title="Your data">
         <p className="text-subtle">
           We store your game summaries, analysis of your newest 100 games, puzzles from your mistakes and your
           progress. To remove it all, use Delete account below.
         </p>
-        <Link href="/how-it-works" className="inline-flex min-h-11 items-center text-accent underline">
-          How ChessClimb works
-        </Link>
-      </section>
-      <MeActions user={user} />
-    </div>
+        <DeleteAccount />
+      </Section>
+      <SiteFooter />
+    </Page>
   );
 }

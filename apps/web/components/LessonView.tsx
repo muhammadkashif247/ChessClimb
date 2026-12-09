@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { Board } from './Board';
 import { MarkdownLite } from './MarkdownLite';
@@ -8,6 +7,7 @@ import { QuizBoard } from './QuizBoard';
 import { TutorialList } from './TutorialList';
 import { clientApi } from '@/lib/client-api';
 import type { LessonContent, Tutorial } from '@/lib/types';
+import { Button, Notice, PageHeader, Section } from '@/components/ui';
 
 const noMove = () => false;
 
@@ -43,10 +43,7 @@ export function LessonView({ id, content, tutorials }: Props) {
 
   return (
     <article className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{content.title}</h1>
-        <p className="text-subtle">{content.summary}</p>
-      </header>
+      <PageHeader title={content.title} subtitle={content.summary} />
 
       {content.sections.map((section, i) => (
         <section key={i} aria-labelledby={`section-${i}`} className="flex flex-col gap-4">
@@ -75,25 +72,25 @@ export function LessonView({ id, content, tutorials }: Props) {
 
       <TutorialList tutorials={tutorials} />
 
-      <section className="card flex flex-col gap-3">
+      <Section>
         {done ? (
           <>
             <p role="status" className="font-semibold">
               Lesson completed. Nice work.
             </p>
-            <Link href="/lessons" className="btn w-fit">
+            <Button href="/lessons" className="self-start">
               Back to lessons
-            </Link>
+            </Button>
           </>
         ) : (
           <>
-            <button type="button" className="btn btn-primary w-fit" onClick={() => void complete()} disabled={saving}>
+            <Button variant="primary" className="self-start" onClick={() => void complete()} disabled={saving}>
               {saving ? 'Saving…' : 'Mark lesson complete'}
-            </button>
-            {error && <p role="alert">{error}</p>}
+            </Button>
+            {error && <Notice tone="error">{error}</Notice>}
           </>
         )}
-      </section>
+      </Section>
     </article>
   );
 }

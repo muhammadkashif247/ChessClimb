@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { getLowPower, setLowPower } from '@/lib/engine/low-power';
 import type { AnalysisProgress } from '@/lib/runner/analysis';
 import { pauseAnalysis, resumeAnalysis, setLowPowerMode } from '@/lib/runner/analysis';
+import { Button } from '@/components/ui';
 
 type Props = { paused: AnalysisProgress['paused'] | undefined };
 
@@ -20,9 +21,9 @@ export function AnalyserControls({ paused }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" className="btn w-fit" onClick={() => (userPaused ? resumeAnalysis() : pauseAnalysis())}>
+      <Button className="self-start" onClick={() => (userPaused ? resumeAnalysis() : pauseAnalysis())}>
         {userPaused ? 'Resume' : 'Pause'}
-      </button>
+      </Button>
       <label className="flex cursor-pointer items-center justify-between gap-3">
         <span className="font-semibold">Use less power</span>
         <input

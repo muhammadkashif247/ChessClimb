@@ -6,6 +6,7 @@ import { clientApi, ClientApiError } from '@/lib/client-api';
 import { applyUci } from '@/lib/chess';
 import { formatDate } from '@/lib/format';
 import { drillMoveOk } from './train-engine';
+import { Button, EmptyState, Notice, Section } from '@/components/ui';
 import type { DrillAnswerRequest, DrillAnswerResponse, DrillNextResponse } from '@/lib/types';
 
 type Phase = 'loading' | 'empty' | 'error' | 'choose' | 'move' | 'saving' | 'answered';
@@ -77,21 +78,13 @@ export function DrillQuestion() {
     );
   }
   if (phase === 'empty') {
-    return (
-      <section className="card flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">No drill positions yet</h2>
-        <p className="text-subtle">Play and sync more games. The drill uses your own blunders.</p>
-      </section>
-    );
+    return <EmptyState title="No drill positions yet" hint="Play and sync more games. The drill uses your own blunders." />;
   }
   if (phase === 'error' || !question) {
     return (
-      <section role="alert" className="card flex flex-col gap-3">
-        <p>The drill could not load.</p>
-        <button type="button" className="btn w-fit" onClick={() => void load()}>
-          Try again
-        </button>
-      </section>
+      <Notice tone="error" action={<Button onClick={() => void load()}>Try again</Button>}>
+        The drill could not load.
+      </Notice>
     );
   }
 
@@ -109,7 +102,7 @@ export function DrillQuestion() {
         onMove={phase === 'move' ? onMove : noMove}
       />
 
-      <section className="card flex flex-col gap-4">
+      <Section>
         {question.origin && (
           <p className="text-sm text-subtle">
             {`From your game vs ${question.origin.opp_username} · ${formatDate(question.origin.end_time)} · move ${question.origin.move_no}`}
@@ -120,7 +113,7 @@ export function DrillQuestion() {
             <legend className="mb-2 text-sm font-semibold text-subtle">Step 1 of 2</legend>
             <p className="text-lg font-semibold">{question.question}</p>
             {question.options.map((option) => (
-              <label key={option.id} className="btn justify-start gap-3 text-left">
+              <label key={option.id} className="flex min-h-12 items-center gap-3 rounded-md border border-line px-3 py-2 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
                 <input
                   type="radio"
                   name="drill-option"
@@ -131,14 +124,9 @@ export function DrillQuestion() {
                 {option.text}
               </label>
             ))}
-            <button
-              type="button"
-              className="btn btn-primary w-fit"
-              disabled={optionId === null}
-              onClick={() => setPhase('move')}
-            >
+            <Button variant="primary" className="w-fit" disabled={optionId === null} onClick={() => setPhase('move')}>
               Next: play your move
-            </button>
+            </Button>
           </fieldset>
         )}
 
@@ -147,7 +135,7 @@ export function DrillQuestion() {
             <p className="text-sm font-semibold text-subtle">Step 2 of 2</p>
             <p className="text-lg font-semibold">Play your best move on the board.</p>
             {phase === 'saving' && <p role="status">Checking your move…</p>}
-            {message && <p role="alert" className="text-danger">{message}</p>}
+            {message && <Notice tone="error">{message}</Notice>}
           </div>
         )}
 
@@ -156,12 +144,12 @@ export function DrillQuestion() {
             <p className="text-lg font-semibold">{answer.passed ? 'Passed' : 'Not passed this time'}</p>
             <p>{answer.threat_correct ? 'Your answer about the threat was right.' : `The threat was: ${correctText}.`}</p>
             <p>{answer.move_ok ? 'Your move was good.' : `A better move was ${answer.best_san}.`}</p>
-            <button type="button" className="btn btn-primary w-fit" onClick={() => void load()}>
+            <Button variant="primary" className="w-fit" onClick={() => void load()}>
               Next
-            </button>
+            </Button>
           </div>
         )}
-      </section>
+      </Section>
     </div>
   );
 }

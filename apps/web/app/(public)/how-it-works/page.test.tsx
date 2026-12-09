@@ -4,10 +4,10 @@ import HowItWorksPage from './page';
 
 describe('How ChessClimb works page', () => {
   it.each(['Your games', 'Analysis', 'Training', 'AI coach', 'Your data', 'Signing in on another device'])(
-    'has the %s section',
+    'has the %s item',
     (title) => {
       render(<HowItWorksPage />);
-      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
     },
   );
 

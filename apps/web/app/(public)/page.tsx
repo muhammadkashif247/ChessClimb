@@ -1,15 +1,15 @@
-import Link from 'next/link';
+import { Button } from '@/components/ui';
 
 export default function LandingPage() {
   return (
     <>
       <h1 className="text-display text-accent">ChessClimb</h1>
       <p className="text-lg text-subtle">
-        Find out why you lose, then climb the rating ladder one measured goal at a time.
+        Find out why you lose, then climb to your next rating target one measured goal at a time.
       </p>
-      <Link href="/login" className="btn btn-primary min-h-14 w-full text-lg">
+      <Button href="/login" variant="primary" block className="min-h-14 text-lg">
         Start with your chess.com username
-      </Link>
+      </Button>
       <p className="text-sm text-faint">Free and ad-free. No trackers.</p>
     </>
   );

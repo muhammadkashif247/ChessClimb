@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bubble } from './CoachBubble';
 import { askPosition, type HistoryTurn, type PositionAnswer } from '@/lib/ai/position-chat';
 import { getSettings } from '@/lib/ai/settings';
+import { Button, Disclosure } from '@/components/ui';
 
 const MAX_QUESTION = 500;
 
@@ -12,7 +13,7 @@ type Pair = { question: string; answer: PositionAnswer | null };
 
 const SOURCE_NOTE = {
   ai: 'Written by your AI',
-  engine: 'Built from the engine',
+  engine: 'Built from your game',
 } as const;
 
 // Turns the answered pairs into the history the model sees (plain user and assistant turns).
@@ -68,9 +69,8 @@ export function PositionChat({ fen, band, context = '' }: { fen: string; band: s
   const notice = pairs.at(-1)?.answer?.notice ?? null;
 
   return (
-    <details className="card">
-      <summary className="cursor-pointer font-semibold">Ask about this position</summary>
-      <div className="mt-4 flex flex-col gap-4">
+    <Disclosure summary="Ask about this position">
+      <div className="flex flex-col gap-4">
         {hasKey === false && (
           <p className="text-sm text-subtle">
             Answers use the engine alone. <Link href="/settings/ai" className="underline">Add your AI key</Link> for
@@ -118,11 +118,11 @@ export function PositionChat({ fen, band, context = '' }: { fen: string; band: s
               disabled={busy}
             />
           </label>
-          <button type="submit" className="btn btn-primary w-fit" disabled={busy || !draft.trim()}>
+          <Button type="submit" variant="primary" className="self-start" disabled={busy || !draft.trim()}>
             Send
-          </button>
+          </Button>
         </form>
       </div>
-    </details>
+    </Disclosure>
   );
 }

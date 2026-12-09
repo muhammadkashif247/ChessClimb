@@ -1,10 +1,11 @@
 import { MistakesSession } from '@/components/mistakes/MistakesSession';
+import { Page, PageHeader } from '@/components/ui';
 
-export default function Page() {
+export default function MistakesPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Fix your mistakes</h1>
+    <Page>
+      <PageHeader title="Fix your mistakes" subtitle="Replay five positions you got wrong, then name the habit that would have saved you." />
       <MistakesSession />
-    </div>
+    </Page>
   );
 }

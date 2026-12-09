@@ -101,7 +101,7 @@ describe('GameAssistant chips and questions', () => {
       'Where did I go wrong?',
       'What was my best moment?',
       'Explain the board on screen',
-      'What should I practise from this game?',
+      'What should I practice from this game?',
     ]) {
       expect(screen.getByRole('button', { name: chip })).toBeInTheDocument();
     }
@@ -169,7 +169,7 @@ describe('GameAssistant chips and questions', () => {
     render(<Harness analysis={analysisWith()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
     fireEvent.click(screen.getByRole('button', { name: 'Where did I go wrong?' }));
-    expect(await screen.findByText('Built from the engine')).toBeInTheDocument();
+    expect(await screen.findByText('Built from your game')).toBeInTheDocument();
     expect(screen.queryByText(/named a move the engine didn't give/)).not.toBeInTheDocument();
   });
 

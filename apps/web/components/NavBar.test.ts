@@ -7,7 +7,7 @@ const tab = (label: string) => {
   return item;
 };
 
-const TABS = ['Today', 'Train', 'Games', 'Insights', 'Learn', 'Me'];
+const TABS = ['Today', 'Train', 'Games', 'Progress', 'More'];
 
 // The one tab that lights up for a route, or undefined when none does.
 function activeTabFor(path: string): string | undefined {
@@ -15,7 +15,7 @@ function activeTabFor(path: string): string | undefined {
 }
 
 describe('NavBar tabs', () => {
-  it('has the six tabs in order', () => {
+  it('has the five tabs in order', () => {
     expect(NAV_ITEMS.map((i) => i.label)).toEqual(TABS);
   });
 
@@ -40,17 +40,19 @@ describe('NavBar tabs', () => {
     expect(activeTabFor(path)).toBe('Games');
   });
 
-  it.each(['/insights', '/ladder'])('highlights Insights on %s', (path) => {
-    expect(activeTabFor(path)).toBe('Insights');
+  it.each(['/insights', '/ladder'])('highlights Progress on %s', (path) => {
+    expect(activeTabFor(path)).toBe('Progress');
   });
 
-  it.each(['/learn', '/lessons', '/coach', '/analysis'])('highlights Learn on %s', (path) => {
-    expect(activeTabFor(path)).toBe('Learn');
-  });
+  it.each(['/me', '/learn', '/lessons', '/coach', '/analysis', '/settings', '/settings/ai', '/onboarding'])(
+    'highlights More on %s',
+    (path) => {
+      expect(activeTabFor(path)).toBe('More');
+    },
+  );
 
-  it('highlights Today on /today and Me on /me', () => {
+  it('highlights Today on /today', () => {
     expect(activeTabFor('/today')).toBe('Today');
-    expect(activeTabFor('/me')).toBe('Me');
   });
 
   it('does not match a sibling route that only shares a prefix', () => {

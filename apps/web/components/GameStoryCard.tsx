@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { gameStory, storyFacts, storyTemplate, type GameStory, type StoryInput } from '@/lib/ai/story';
+import { Badge } from '@/components/ui';
 
 type Shown = { story: GameStory; source: 'ai' | 'template' };
 
@@ -31,12 +32,10 @@ export function GameStoryCard({ game, moves, series, sans }: StoryInput) {
         <h2 id="story-title" className="text-lg font-semibold">
           Game story
         </h2>
-        <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold">
-          {shown.source === 'ai' ? 'Written by your AI' : 'Built from the engine'}
-        </span>
+        <Badge>{shown.source === 'ai' ? 'Written by your AI' : 'Built from your game'}</Badge>
       </div>
       <div aria-live="polite" className="flex flex-col gap-3">
-        <p className="font-display text-xl font-black">{shown.story.headline}</p>
+        <p className="text-xl font-semibold">{shown.story.headline}</p>
         <p>{shown.story.story}</p>
         <p className="rounded-md bg-accent-soft p-3">
           <span className="font-semibold">Lesson: </span>

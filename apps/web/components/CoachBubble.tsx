@@ -1,15 +1,15 @@
-import Link from 'next/link';
 import type { ActionRef } from '@/lib/ai/actions';
 import { MarkdownLite } from './MarkdownLite';
+import { Button } from '@/components/ui';
 
 function Actions({ actions }: { actions: ActionRef[] }) {
   if (actions.length === 0) return null;
   return (
     <div className="mt-3 flex flex-wrap gap-2">
       {actions.map((a) => (
-        <Link key={a.id} href={a.href} className="btn text-sm">
+        <Button key={a.id} href={a.href} className="text-sm">
           {a.label}
-        </Link>
+        </Button>
       ))}
     </div>
   );

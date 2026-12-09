@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Board } from '@/components/Board';
+import { Button, Section } from '@/components/ui';
 import { getEngine } from '@/lib/engine/engine';
 import { uciToSan } from '@/lib/chess';
 import { gradeRetry, retryTargets } from '@/lib/review/retry';
@@ -27,17 +28,14 @@ export function RetryMistakes({ analysis, onExit }: { analysis: Analysis; onExit
   const move = targets[index];
   if (!move) {
     return (
-      <section aria-labelledby="retry-done" className="card flex flex-col gap-4">
-        <h2 id="retry-done" className="text-lg font-semibold">
-          Retry finished
-        </h2>
+      <Section title="Retry finished">
         <p className="text-lg font-semibold tabular-nums">
           {found} of {targets.length} found
         </p>
-        <button type="button" className="btn btn-primary self-start" onClick={onExit}>
+        <Button variant="primary" className="self-start" onClick={onExit}>
           Back to the review
-        </button>
-      </section>
+        </Button>
+      </Section>
     );
   }
 
@@ -74,15 +72,10 @@ export function RetryMistakes({ analysis, onExit }: { analysis: Analysis; onExit
   }
 
   return (
-    <section aria-labelledby="retry-title" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="retry-title" className="text-lg font-semibold">
-          Find a better move than {move.played_san}
-        </h2>
-        <span className="text-sm text-subtle tabular-nums">
-          {index + 1} of {targets.length}
-        </span>
-      </div>
+    <Section
+      title={`Find a better move than ${move.played_san}`}
+      action={<span className="text-sm text-subtle tabular-nums">{index + 1} of {targets.length}</span>}
+    >
       <Board
         fen={fen}
         orientation={game.color}
@@ -92,7 +85,7 @@ export function RetryMistakes({ analysis, onExit }: { analysis: Analysis; onExit
           return false;
         }}
       />
-      <div aria-live="polite" className="card flex flex-col gap-3">
+      <div aria-live="polite" className="flex flex-col gap-3">
         {status === 'idle' && <p className="text-subtle">Drag a piece, or tap it and then its target square.</p>}
         {status === 'checking' && <p className="font-semibold">Checking…</p>}
         {status === 'right' && <p className="font-semibold text-accent">Correct. You played {played}.</p>}
@@ -104,20 +97,16 @@ export function RetryMistakes({ analysis, onExit }: { analysis: Analysis; onExit
             {move.pv_san.length > 0 && <span className="block text-sm text-subtle">Line: {move.pv_san.slice(0, 4).join(' ')}</span>}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          {status === 'wrong' && !showAnswer && (
-            <button type="button" className="btn" onClick={() => setShowAnswer(true)}>
-              Show the answer
-            </button>
-          )}
-          <button type="button" className="btn btn-primary" onClick={next}>
-            Next
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={onExit}>
-            Back to the review
-          </button>
-        </div>
       </div>
-    </section>
+      <div className="flex flex-wrap gap-2">
+        {status === 'wrong' && !showAnswer && <Button onClick={() => setShowAnswer(true)}>Show the answer</Button>}
+        <Button variant="primary" onClick={next}>
+          Next
+        </Button>
+        <Button variant="ghost" onClick={onExit}>
+          Back to the review
+        </Button>
+      </div>
+    </Section>
   );
 }

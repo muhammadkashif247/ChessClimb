@@ -25,14 +25,19 @@ type Props = {
 
 type Pending = { from: string; to: string; pieces: PromotionPiece[] };
 
-const LIGHT = '#f3e7d3';
-const DARK = '#7fa88a';
-const LAST_MOVE = { backgroundColor: 'rgb(255 194 51 / 0.45)' };
+const LIGHT = '#e8ecef';
+const DARK = '#8ca2ad';
+const LAST_MOVE = { backgroundColor: 'rgb(22 101 52 / 0.22)' };
 const TARGET = { background: 'radial-gradient(circle, rgba(0,0,0,0.28) 22%, transparent 24%)' };
-const SELECTED = { backgroundColor: 'rgb(34 197 94 / 0.35)' };
-const HIGHLIGHT = { backgroundColor: 'rgb(25 113 194 / 0.4)' };
-// Coordinates: bigger and bold in the page ink, readable on both square colours.
-const NOTATION: CSSProperties = { color: '#2B2A33', fontSize: '0.95rem', fontWeight: 800 };
+const SELECTED = { backgroundColor: 'rgb(22 101 52 / 0.35)' };
+const HIGHLIGHT = { backgroundColor: 'rgb(37 99 235 / 0.35)' };
+// Coordinates: small and faint, tucked into the square corners (rank top-left, file bottom-right) so they
+// never sit beside a piece. The position must be set here too, because these styles replace react-chessboard's.
+const NOTATION_BASE: CSSProperties = { fontSize: '0.6875rem', lineHeight: 1, fontWeight: 500, userSelect: 'none' };
+const RANK_NOTATION: CSSProperties = { ...NOTATION_BASE, position: 'absolute', top: 2, left: 3 };
+const FILE_NOTATION: CSSProperties = { ...NOTATION_BASE, position: 'absolute', bottom: 2, right: 3 };
+const LIGHT_NOTATION = '#64748b';
+const DARK_NOTATION = '#334155';
 
 // chess.js rejects some positions (the empty vision board has no kings). Those have no moves to offer.
 function movesFor(fen: string): string[] {
@@ -111,7 +116,7 @@ export function Board({
   const boardArrows: Arrow[] = (arrows ?? []).map((a) => ({
     startSquare: a.from,
     endSquare: a.to,
-    color: a.color ?? 'rgb(255 194 51 / 0.9)',
+    color: a.color ?? 'rgb(22 101 52 / 0.85)',
   }));
 
   return (
@@ -130,10 +135,10 @@ export function Board({
           onPieceDrop,
           onSquareClick: handleSquareClick,
           showNotation: showCoordinates,
-          alphaNotationStyle: NOTATION,
-          numericNotationStyle: NOTATION,
-          darkSquareNotationStyle: NOTATION,
-          lightSquareNotationStyle: NOTATION,
+          alphaNotationStyle: FILE_NOTATION,
+          numericNotationStyle: RANK_NOTATION,
+          darkSquareNotationStyle: { color: DARK_NOTATION },
+          lightSquareNotationStyle: { color: LIGHT_NOTATION },
         }}
       />
       {pending && (

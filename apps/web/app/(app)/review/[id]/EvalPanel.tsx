@@ -1,7 +1,8 @@
 import { ExplainCard } from '@/components/ExplainCard';
 import { MoveLabelBadge } from '@/components/MoveList';
-import { formatEval } from '@/lib/format';
+import { Button, Section } from '@/components/ui';
 import { explainFacts } from '@/lib/review/facts';
+import { evalBucket } from '@/lib/review/plain-eval';
 import type { LiveGame, LiveMove } from '@/lib/review/types';
 
 type Props = {
@@ -20,7 +21,7 @@ type Props = {
 };
 
 function Note({ text }: { text: string }) {
-  return <p className="card text-subtle">{text}</p>;
+  return <p className="text-subtle">{text}</p>;
 }
 
 const FLAGGED = ['inaccuracy', 'mistake', 'blunder'];
@@ -35,29 +36,23 @@ export function EvalPanel({ game, fens, san, move, complete, onShowWhy, playedIn
   }
 
   const mine = move.side === game.color;
-  const evalBefore = formatEval(move.cp_before, move.mate_before);
-  const evalAfter = formatEval(move.cp_after, move.mate_after);
+  const before = evalBucket(move.cp_before, move.mate_before);
+  const after = evalBucket(move.cp_after, move.mate_after);
   // Only inaccuracies, mistakes and blunders get an explanation.
   const flagged = FLAGGED.includes(move.label);
   const canShowWhy = mine && (move.label === 'mistake' || move.label === 'blunder') && onShowWhy !== undefined;
   const cacheKey = `${game.id}:${move.ply}`;
   return (
     <div className="flex flex-col gap-4">
-      <section aria-labelledby="eval-title" className="card flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="eval-title" className="text-lg font-semibold">
-            {mine ? 'Your move' : 'Opponent’s move'}: {move.played_san}
-          </h2>
-          <MoveLabelBadge label={move.label} />
-        </div>
+      <Section
+        title={`${mine ? 'Your move' : 'Opponent’s move'}: ${move.played_san}`}
+        action={<MoveLabelBadge label={move.label} />}
+      >
         <p>
-          Evaluation (for the side that moved):{' '}
-          <span className="font-semibold tabular-nums">
-            {evalBefore} → {evalAfter}
-          </span>
+          For the side that moved: <span className="font-semibold">{before}</span> → <span className="font-semibold">{after}</span>
         </p>
         {move.played_san === move.best_san ? (
-          <p>This is the engine’s best move.</p>
+          <p>This is the best move.</p>
         ) : (
           <p>
             Best move: <span className="font-semibold">{move.best_san}</span>
@@ -66,11 +61,11 @@ export function EvalPanel({ game, fens, san, move, complete, onShowWhy, playedIn
         {move.pv_san.length > 0 && <p className="text-sm text-subtle">Line: {move.pv_san.join(' ')}</p>}
         {playedIn !== undefined && <p className="text-sm font-semibold text-warn">Played in {playedIn} s</p>}
         {canShowWhy && (
-          <button type="button" className="btn w-fit" onClick={onShowWhy}>
+          <Button className="self-start" onClick={onShowWhy}>
             Show why
-          </button>
+          </Button>
         )}
-      </section>
+      </Section>
       {/* Keyed by ply so stepping to another move never shows the previous explanation. */}
       {flagged && (
         <ExplainCard key={cacheKey} cacheKey={cacheKey} facts={explainFacts(game, move, fens[move.ply])} />

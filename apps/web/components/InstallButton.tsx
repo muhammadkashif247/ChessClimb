@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Button } from '@/components/ui';
 
 export type PromptEvent = Event & { prompt: () => Promise<unknown> };
 
@@ -58,20 +59,19 @@ export function InstallButton() {
 
   return (
     <div className="fixed top-3 right-3 z-50 flex items-center gap-1 shadow-lg">
-      <button type="button" className="btn btn-primary min-h-11" onClick={() => void runInstallPrompt(prompt)}>
+      <Button variant="primary" className="min-h-11" onClick={() => void runInstallPrompt(prompt)}>
         Install app
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         aria-label="Hide the install button"
-        className="btn min-h-11 px-3"
+        className="min-h-11 px-3"
         onClick={() => {
           localStorage.setItem(DISMISSED_KEY, '1');
           setDismissed(true);
         }}
       >
         ×
-      </button>
+      </Button>
     </div>
   );
 }

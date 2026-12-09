@@ -5,6 +5,7 @@ import { clientApi } from '@/lib/client-api';
 import { isUserTurn } from '@/lib/puzzle-solve';
 import { IDLE_RUSH, browserStore, readBest, rushReducer, saveBest, type RushMode } from '@/lib/rush';
 import type { Puzzle } from '@/lib/types';
+import { Notice } from '@/components/ui';
 import { ModePicker } from './ModePicker';
 import { RushEnd } from './RushEnd';
 import { RushPlay } from './RushPlay';
@@ -59,11 +60,7 @@ export function RushClient() {
 
   return (
     <div className="flex flex-col gap-6">
-      {error && (
-        <p role="alert" className="card text-danger-edge">
-          {error}
-        </p>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
       {state.phase === 'idle' && <ModePicker busy={busy} onStart={start} />}
       {state.phase === 'playing' && <RushPlay state={state} onMove={onMove} />}
       {state.phase === 'ended' && <RushEnd state={state} busy={busy !== null} onAgain={() => start(state.mode)} />}

@@ -4,7 +4,7 @@ import { keyMoments, sideSummary, type ScoredMove, type Side } from '@/lib/revie
 import { ratingBand } from '@/lib/review/facts';
 import type { Analysis, LiveMove } from '@/lib/review/types';
 import type { Label } from '@/lib/engine/win';
-import { evalText } from './format';
+import { evalBucket } from '@/lib/review/plain-eval';
 import { grounded } from './grounded';
 import { explainSystem } from './prompts';
 import { allMovesAllowed, numbersFromFacts } from './validate';
@@ -21,8 +21,9 @@ export type StoryFacts = {
     played_san: string;
     best_san: string;
     label: Label;
-    eval_before: string;
-    eval_after: string;
+    // Plain buckets for the mover, e.g. "about equal" or "clearly worse". No numbers.
+    before: string;
+    after: string;
   }[];
   player_band: string;
 };
@@ -59,8 +60,8 @@ export function storyFacts({ game, moves, series }: StoryInput): StoryFacts {
         played_san: move.played_san,
         best_san: move.best_san,
         label: move.label,
-        eval_before: evalText(move.cp_before, move.mate_before),
-        eval_after: evalText(move.cp_after, move.mate_after),
+        before: evalBucket(move.cp_before, move.mate_before),
+        after: evalBucket(move.cp_after, move.mate_after),
       },
     ];
   });
@@ -89,7 +90,7 @@ function storySystem(band: string): string {
 }
 
 const RESULT_WORD: Record<string, string> = { win: 'won', loss: 'lost', draw: 'drew' };
-const SLIP_WORDS: Partial<Record<Label, string>> = { blunder: 'blunders', mistake: 'mistakes', inaccuracy: 'inaccuracies' };
+const KIND_PHRASE: Partial<Record<Label, string>> = { blunder: 'a big mistake', mistake: 'a mistake', inaccuracy: 'an inaccuracy' };
 
 /** The deterministic story: no key, or any AI failure. */
 export function storyTemplate(facts: StoryFacts): GameStory {
@@ -99,19 +100,19 @@ export function storyTemplate(facts: StoryFacts): GameStory {
     you.accuracy === null ? `You ${word} this game` : `You ${word} with ${you.accuracy}% accuracy`;
 
   const km = facts.key_moments[0];
-  const who = km?.side === facts.you ? 'you' : 'they';
+  const whose = km?.side === facts.you ? 'you' : 'them';
   const story = km
     ? km.played_san === km.best_san
-      ? `Move ${km.move_number}: ${who} played ${km.played_san}, the best move. The evaluation went from ${km.eval_before} to ${km.eval_after}.`
-      : `Move ${km.move_number}: ${who} played ${km.played_san}; ${km.best_san} was stronger. The evaluation went from ${km.eval_before} to ${km.eval_after}.`
+      ? `Move ${km.move_number}: ${whose === 'you' ? 'you' : 'they'} played ${km.played_san}, the best move. For ${whose}, the position went from ${km.before} to ${km.after}.`
+      : `Move ${km.move_number}: ${whose === 'you' ? 'you' : 'they'} played ${km.played_san}; ${km.best_san} was stronger. For ${whose}, the position went from ${km.before} to ${km.after}.`
     : 'No big swings showed up in this game.';
 
-  const slips = (['blunder', 'mistake', 'inaccuracy'] as Label[]).reduce<Label | null>(
+  const common = (['blunder', 'mistake', 'inaccuracy'] as Label[]).reduce<Label | null>(
     (top, l) => (you.counts[l] > (top ? you.counts[top] : 0) ? l : top),
     null,
   );
-  const lesson = slips
-    ? `Your most common slips were ${SLIP_WORDS[slips]}. Pause before each move.`
+  const lesson = common
+    ? `Your most common kind of mistake was ${KIND_PHRASE[common]}. Pause before each move.`
     : 'Keep this same care in your next game.';
 
   return { headline, story, lesson };

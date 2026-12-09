@@ -14,7 +14,7 @@ const base: GameSummary = {
   my_rating: 1500,
   opp_username: 'rival',
   opp_rating: 1520,
-  opening: "Kings Gambit Accepted",
+  opening: 'Kings Gambit Accepted',
   ply_count: 40,
   analysis_status: 'done',
   tags: [],
@@ -32,21 +32,11 @@ const renderRow = (game: Partial<GameSummary>) =>
   );
 
 describe('GameRow analysed', () => {
-  it('shows rounded accuracy and pluralised error counts', () => {
+  it('shows the opponent and rounded accuracy', () => {
     renderRow({});
+    expect(screen.getByText('vs rival')).toBeInTheDocument();
     expect(screen.getByText('Accuracy 72')).toBeInTheDocument();
-    expect(screen.getByText('2 mistakes · 1 blunder')).toBeInTheDocument();
     expect(screen.queryByText('Review')).toBeNull();
-  });
-
-  it('uses singular forms for one of each', () => {
-    renderRow({ mistakes: 1, blunders: 1 });
-    expect(screen.getByText('1 mistake · 1 blunder')).toBeInTheDocument();
-  });
-
-  it('says No mistakes when both counts are zero', () => {
-    renderRow({ mistakes: 0, blunders: 0 });
-    expect(screen.getByText('No mistakes')).toBeInTheDocument();
   });
 
   it('shows New only when the game is not reviewed yet', () => {
@@ -61,10 +51,16 @@ describe('GameRow analysed', () => {
     renderRow({});
     expect(screen.getByRole('link')).toHaveAttribute('href', '/review/g1');
   });
+
+  it('leaves the opening and error counts off the row', () => {
+    renderRow({});
+    expect(screen.queryByText(/King's Gambit/)).toBeNull();
+    expect(screen.queryByText(/mistake/)).toBeNull();
+  });
 });
 
 describe('GameRow not analysed', () => {
-  it('shows a Review chip instead of accuracy', () => {
+  it('shows a Review badge instead of accuracy', () => {
     renderRow({ accuracy: null, mistakes: 0, blunders: 0, reviewed: false });
     expect(screen.getByText('Review')).toBeInTheDocument();
     expect(screen.queryByText(/Accuracy/)).toBeNull();
@@ -72,21 +68,14 @@ describe('GameRow not analysed', () => {
   });
 });
 
-describe('GameRow header line', () => {
-  it('shows the year for an earlier year and tidies the opening name', () => {
+describe('GameRow date', () => {
+  it('shows the year for an earlier year', () => {
     renderRow({});
     expect(screen.getByText(/2020/)).toBeInTheDocument();
-    expect(screen.getByText(/King's Gambit Accepted/)).toBeInTheDocument();
-    expect(screen.getByText(/you played White/)).toBeInTheDocument();
   });
 
   it('omits the year for a game from this year', () => {
     renderRow({ end_time: new Date().toISOString() });
     expect(screen.queryByText(new RegExp(String(new Date().getUTCFullYear())))).toBeNull();
-  });
-
-  it('falls back to Opening unknown', () => {
-    renderRow({ opening: null });
-    expect(screen.getByText(/Opening unknown/)).toBeInTheDocument();
   });
 });

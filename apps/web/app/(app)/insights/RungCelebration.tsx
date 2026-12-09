@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Confetti } from '@/components/Confetti';
+import { Notice } from '@/components/ui';
 
 export const RUNG_KEY = 'cc:rung';
 
-// Celebrates a new rung once: the first visit only stores the floor, later rises show confetti and store it.
+// Notes a new target once: the first visit only stores the floor, later rises show one line and store it.
 export function RungCelebration({ rating }: { rating: number | null }) {
   const [reached, setReached] = useState<number | null>(null);
 
@@ -23,9 +23,8 @@ export function RungCelebration({ rating }: { rating: number | null }) {
 
   if (reached === null) return null;
   return (
-    <div role="status" className="card-hero flex flex-col items-center gap-2 text-center">
-      <Confetti />
-      <p className="text-lg font-semibold">New rung reached: {reached}!</p>
-    </div>
+    <Notice tone="success">
+      <span className="font-semibold">New target reached: {reached}</span>
+    </Notice>
   );
 }

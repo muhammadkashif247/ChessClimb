@@ -2,6 +2,7 @@
 // the idea comes from the solution move and the puzzle kind, never from the user's own mistake.
 import { Chess, type Move, type Square } from 'chess.js';
 import { parseUci } from './chess';
+import { PIECE_NAMES } from './labels';
 import { isUserTurn, type Solve } from './puzzle-solve';
 import type { Puzzle } from './types';
 
@@ -13,8 +14,6 @@ export type HintSteps = {
   square: string;
   themes: string[];
 };
-
-const PIECE_NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
 export const IDEA = {
   mate: 'There is a checkmate.',

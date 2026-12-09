@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { GameRow } from '@/components/GameRow';
+import { Button, EmptyState, Page, PageHeader, Segmented } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { GameFilter, GameSummary, Paged } from '@/lib/types';
 
@@ -33,29 +33,20 @@ export default async function GamesPage({
   const pageHref = (p: number) => `/games?filter=${filter}&page=${p}`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Your games</h1>
-        <p className="text-subtle">Newest first. Tap a game to review it.</p>
-      </div>
+    <Page>
+      <PageHeader title="Your games" subtitle="Newest first. Tap a game to review it." />
 
-      <nav aria-label="Game filter" className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Link
-            key={f.value}
-            href={`/games?filter=${f.value}`}
-            aria-current={f.value === filter ? 'page' : undefined}
-            className={`btn ${f.value === filter ? 'btn-primary' : ''}`}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+      <Segmented
+        label="Game filter"
+        options={FILTERS}
+        value={filter}
+        hrefOf={(value) => `/games?filter=${value}`}
+      />
 
       {data.items.length === 0 ? (
-        <p className="text-subtle">No games here yet.</p>
+        <EmptyState title="No games here yet." />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y divide-line">
           {data.items.map((game) => (
             <GameRow key={game.id} game={game} />
           ))}
@@ -63,24 +54,12 @@ export default async function GamesPage({
       )}
 
       <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-        {page > 1 ? (
-          <Link href={pageHref(page - 1)} className="btn">
-            Newer
-          </Link>
-        ) : (
-          <span />
-        )}
+        {page > 1 ? <Button href={pageHref(page - 1)}>Newer</Button> : <span />}
         <span className="text-sm text-subtle">
           Page {page} of {lastPage}
         </span>
-        {page < lastPage ? (
-          <Link href={pageHref(page + 1)} className="btn">
-            Older
-          </Link>
-        ) : (
-          <span />
-        )}
+        {page < lastPage ? <Button href={pageHref(page + 1)}>Older</Button> : <span />}
       </nav>
-    </div>
+    </Page>
   );
 }

@@ -6,10 +6,10 @@ vi.mock('@/lib/api', () => ({ api: vi.fn(async () => ({ mistakes_due: 0 })) }));
 vi.mock('@/lib/load', () => ({ loadOrNull: async (p: Promise<unknown>) => p }));
 
 describe('Train page', () => {
-  it('splits the links into your games and extra practice', async () => {
+  it('lists the games and more practice as rows', async () => {
     render(await Page());
     const own = screen.getByRole('region', { name: 'From your games' });
-    const extra = screen.getByRole('region', { name: 'Extra practice (not from your games)' });
+    const extra = screen.getByRole('region', { name: 'More practice' });
     expect(within(own).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
       '/puzzles',
       '/scenarios',

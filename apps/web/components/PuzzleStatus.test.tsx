@@ -35,7 +35,7 @@ function renderStatus(delta: number | null, extra: { solve?: Solve; checking?: b
 describe('PuzzleStatus puzzle and score display', () => {
   it('shows the puzzle rating, not the user rating', () => {
     renderStatus(null);
-    expect(screen.getByText(/This puzzle: 1200/)).toBeInTheDocument();
+    expect(screen.getByText(/Difficulty 1200/)).toBeInTheDocument();
     expect(screen.queryByText(/Puzzle rating/)).not.toBeInTheDocument();
   });
 

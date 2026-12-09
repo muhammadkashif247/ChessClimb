@@ -25,14 +25,14 @@ test('scenarios: play legal moves against the browser engine to the end, see res
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
     if (game.isGameOver()) break;
     const row = page.locator('ol li').nth(i);
-    await expect(result.or(row.filter({ hasText: 'engine' }))).toBeVisible({ timeout: 60_000 });
+    await expect(result.or(row.filter({ hasText: 'computer' }))).toBeVisible({ timeout: 60_000 });
     if (await result.isVisible()) break;
-    game.move(/engine (\S+)/.exec((await row.textContent())!)![1]);
+    game.move(/computer plays (\S+)/.exec((await row.textContent())!)![1]);
     if (game.isGameOver()) break;
   }
 
   await expect(result).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText(/Final evaluation \(you\)/)).toBeVisible();
+  await expect(page.getByText(/At the end you were/).first()).toBeVisible();
   await expect(page.getByText('Verdict:')).toBeVisible();
   await expect(page.getByText('Key moment:')).toBeVisible();
   await expect(page.getByText('Tip:')).toBeVisible();

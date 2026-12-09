@@ -8,6 +8,7 @@ import { NoKeyNotice } from './NoKeyNotice';
 import { clientApi } from '@/lib/client-api';
 import { getSettings } from '@/lib/ai/settings';
 import type { LessonContent, LessonDetail } from '@/lib/types';
+import { Notice } from '@/components/ui';
 
 type State =
   | { kind: 'loading' }
@@ -34,7 +35,7 @@ export function LessonLoader({ lessonId }: { lessonId: string }) {
 
   if (state.kind === 'loading') {
     return (
-      <div role="status" aria-label="Lesson loading" className="card flex items-center gap-3">
+      <div role="status" aria-label="Lesson loading" className="flex items-center gap-3">
         <span
           aria-hidden="true"
           className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none"
@@ -45,9 +46,7 @@ export function LessonLoader({ lessonId }: { lessonId: string }) {
   }
   if (state.kind === 'error') {
     return (
-      <section role="alert" className="card">
-        <p>This lesson could not load. Check your connection and try again.</p>
-      </section>
+      <Notice tone="error">This lesson could not load. Check your connection and try again.</Notice>
     );
   }
 

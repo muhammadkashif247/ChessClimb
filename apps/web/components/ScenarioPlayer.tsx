@@ -85,7 +85,7 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
       if (isOver(next)) void finish(r, line, next);
       else setPhase('active');
     } catch {
-      setMessage('The engine could not reply. Start the scenario again.');
+      setMessage('The computer could not reply. Start the scenario again.');
       setPhase('error');
     }
   }
@@ -121,7 +121,7 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
   if (phase === 'idle' || phase === 'starting' || phase === 'error') {
     return (
       <section className="card flex flex-col gap-3">
-        <p className="text-subtle">You play the side from the real game. The engine answers each move.</p>
+        <p className="text-subtle">You play the side from the real game. The computer answers each move.</p>
         {message && <p role="alert">{message}</p>}
         <button type="button" className="btn btn-primary w-fit" onClick={() => void start()} disabled={phase === 'starting'}>
           {phase === 'starting' ? 'Starting…' : 'Start scenario'}
@@ -144,7 +144,7 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
 
   const movesLeft = Math.max(0, run.moves_left - turns.length);
   const status =
-    phase === 'engine' ? 'The engine is thinking…' : phase === 'finishing' ? 'Checking the final position…' : 'Your move.';
+    phase === 'engine' ? 'The computer is thinking…' : phase === 'finishing' ? 'Checking the final position…' : 'Your move.';
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <Board fen={fen} orientation={run.orientation} onMove={phase === 'active' ? onMove : noMove} lastMove={null} />
@@ -160,7 +160,7 @@ export function ScenarioPlayer({ scenarioId }: { scenarioId: string }) {
             {turns.map((t, i) => (
               <li key={i} className="tabular-nums">
                 {i + 1}. You {t.you}
-                {t.engine ? `, engine ${t.engine}` : ''}
+                {t.engine ? `, computer plays ${t.engine}` : ''}
               </li>
             ))}
           </ol>

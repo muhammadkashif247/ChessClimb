@@ -125,9 +125,10 @@ describe('Board', () => {
     expect(screen.queryByText('You play Black')).not.toBeInTheDocument();
   });
 
-  it('draws bold, larger coordinates', () => {
+  it('draws small coordinates in the square corners, so they do not sit beside a piece', () => {
     render(<Board fen={START} onMove={vi.fn()} />);
-    expect(captured.options!.alphaNotationStyle).toMatchObject({ fontWeight: 800, color: '#2B2A33' });
-    expect(captured.options!.numericNotationStyle).toMatchObject({ fontWeight: 800 });
+    expect(captured.options!.alphaNotationStyle).toMatchObject({ position: 'absolute', fontSize: '0.6875rem', right: 3 });
+    expect(captured.options!.numericNotationStyle).toMatchObject({ position: 'absolute', fontSize: '0.6875rem', left: 3 });
+    expect(captured.options!.lightSquareNotationStyle).toMatchObject({ color: '#64748b' });
   });
 });

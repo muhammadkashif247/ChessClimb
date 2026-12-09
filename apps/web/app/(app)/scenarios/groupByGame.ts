@@ -1,3 +1,4 @@
+import { RESULT_LABELS } from '@/lib/labels';
 import type { ScenarioItem } from '@/lib/types/scenarios';
 
 export type GameGroup = {
@@ -8,10 +9,8 @@ export type GameGroup = {
   items: ScenarioItem[];
 };
 
-const RESULT_WORD: Record<string, string> = { win: 'Won', loss: 'Lost', draw: 'Draw' };
-
 export function resultWord(result: string): string {
-  return RESULT_WORD[result] ?? result;
+  return RESULT_LABELS[result] ?? result;
 }
 
 // Scenarios from every theme, grouped by game: newest game first, moves in order within a game.

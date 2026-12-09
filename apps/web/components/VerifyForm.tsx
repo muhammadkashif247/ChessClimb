@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Button, Disclosure, Notice, PageHeader, Section } from '@/components/ui';
 import { readApiError } from '@/lib/http';
 import { clearLocalData } from '@/lib/local-data';
 import { loadVerification } from '@/lib/verification';
@@ -68,11 +68,10 @@ export function VerifyForm() {
   if (verification === null) {
     return (
       <>
-        <h1 className="text-h1">This verification is gone</h1>
-        <p className="text-subtle">It expired or was opened in a new tab. Start again with your username.</p>
-        <Link href="/login" className="btn btn-primary w-full">
+        <PageHeader title="This verification is gone" subtitle="It expired or was opened in a new tab. Start again with your username." />
+        <Button href="/login" variant="primary" block>
           Start again
-        </Link>
+        </Button>
       </>
     );
   }
@@ -81,28 +80,29 @@ export function VerifyForm() {
 
   return (
     <>
-      <h1 className="text-h1">Prove it is your account</h1>
-      <p className="text-subtle">
-        Code expires at <ExpiresAt iso={verification.expires_at} />.
-      </p>
+      <PageHeader
+        title="Prove it is your account"
+        subtitle={
+          <>
+            Code expires at <ExpiresAt iso={verification.expires_at} />.
+          </>
+        }
+      />
 
-      <div className="card flex flex-col gap-3">
-        <p className="text-sm text-subtle">Your code</p>
-        <code className="rounded-md bg-surface-3 px-3 py-2 text-lg font-extrabold break-all">
-          {verification.code}
-        </code>
-        <button type="button" className="btn" onClick={() => copyCode(verification.code)}>
+      <Section title="Your code">
+        <code className="break-all rounded-md bg-surface-3 px-3 py-2 text-lg font-semibold">{verification.code}</code>
+        <Button className="self-start" onClick={() => copyCode(verification.code)}>
           Copy code
-        </button>
+        </Button>
         <p aria-live="polite" className="text-sm text-subtle">
           {copied ? 'Copied.' : ''}
         </p>
-      </div>
+      </Section>
 
       <ol className="list-decimal space-y-2 pl-5">
         <li>
           Open{' '}
-          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-accent underline">
+          <a href={PROFILE_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">
             your chess.com profile settings
           </a>
           .
@@ -111,9 +111,8 @@ export function VerifyForm() {
         <li>Come back here and press Verify.</li>
       </ol>
 
-      <details className="card">
-        <summary className="min-h-11 cursor-pointer font-extrabold">Why a code in your Location?</summary>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-subtle">
+      <Disclosure summary="Why a code in your Location?">
+        <ul className="list-disc space-y-2 pl-5 text-subtle">
           <li>
             It proves the chess.com account is yours without asking for your password. We only read your public
             chess.com profile, which anyone can see.
@@ -125,26 +124,17 @@ export function VerifyForm() {
             press Verify again.
           </li>
         </ul>
-      </details>
+      </Disclosure>
 
-      {errorText && (
-        <p role="alert" className="font-bold text-danger">
-          {errorText}
-        </p>
-      )}
+      {errorText && <Notice tone="error">{errorText}</Notice>}
       {error?.code === 'expired' ? (
-        <Link href="/login" className="btn btn-primary w-full">
+        <Button href="/login" variant="primary" block>
           Start again
-        </Link>
+        </Button>
       ) : (
-        <button
-          type="button"
-          className="btn btn-primary w-full"
-          disabled={busy}
-          onClick={() => onVerify(verification)}
-        >
+        <Button variant="primary" block disabled={busy} onClick={() => onVerify(verification)}>
           {busy ? 'Verifying…' : 'Verify'}
-        </button>
+        </Button>
       )}
     </>
   );

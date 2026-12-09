@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AiError, listModels } from '@/lib/ai/client';
 import { PROVIDERS, getSettings, removeSettings, saveSettings, type AiSettings, type Provider } from '@/lib/ai/settings';
 import { KeyNotice } from './KeyNotice';
+import { Button, Page, PageHeader } from '@/components/ui';
 
 function describe(err: unknown, label: string): string {
   if (!(err instanceof AiError)) return 'Something went wrong. Try again.';
@@ -91,12 +92,11 @@ export default function AiSettingsPage() {
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">AI coach key</h1>
-      <p className="text-subtle">
-        Bring your own free {label} key to get AI explanations. Without a key you still get the built-in
-        explanations.
-      </p>
+    <Page>
+      <PageHeader
+        title="AI coach settings"
+        subtitle={`Bring your own free ${label} key to get AI explanations. Without a key you still get the built-in explanations.`}
+      />
 
       <form
         className="flex flex-col gap-4"
@@ -119,7 +119,7 @@ export default function AiSettingsPage() {
               setModels(null);
               setMessage(null);
             }}
-            className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+            className="min-h-11 rounded-md border border-line bg-surface px-3 font-normal text-ink"
           >
             {(Object.keys(PROVIDERS) as Provider[]).map((p) => (
               <option key={p} value={p}>
@@ -139,7 +139,7 @@ export default function AiSettingsPage() {
             spellCheck={false}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+            className="min-h-11 rounded-md border border-line bg-surface px-3 font-normal text-ink"
           />
         </label>
 
@@ -152,7 +152,7 @@ export default function AiSettingsPage() {
               name="ai-model"
               value={selectedModel}
               onChange={(e) => setModel(e.target.value)}
-              className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+              className="min-h-11 rounded-md border border-line bg-surface px-3 font-normal text-ink"
             >
               {options.map((id) => (
                 <option key={id} value={id}>
@@ -170,22 +170,22 @@ export default function AiSettingsPage() {
               placeholder={PROVIDERS[provider].defaultModel}
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              className="min-h-11 rounded-xl border border-line bg-surface px-3 font-normal text-ink"
+              className="min-h-11 rounded-md border border-line bg-surface px-3 font-normal text-ink"
             />
           )}
         </label>
 
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <Button type="submit" variant="primary" disabled={busy}>
             Save
-          </button>
-          <button type="button" className="btn" disabled={busy} onClick={test}>
+          </Button>
+          <Button disabled={busy} onClick={test}>
             {busy ? 'Testing…' : 'Test key'}
-          </button>
+          </Button>
           {hasKey && (
-            <button type="button" className="btn" disabled={busy} onClick={remove}>
+            <Button disabled={busy} onClick={remove}>
               Remove key
-            </button>
+            </Button>
           )}
         </div>
       </form>
@@ -195,6 +195,6 @@ export default function AiSettingsPage() {
           {message}
         </p>
       )}
-    </div>
+    </Page>
   );
 }

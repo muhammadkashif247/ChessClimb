@@ -23,7 +23,7 @@ function move(over: Partial<LiveMove>): LiveMove {
 
 describe('moveSentence', () => {
   it('calls the engine top choice best', () => {
-    expect(moveSentence(move({ label: 'best', played_san: 'd4' }))).toBe('d4 is the engine’s top choice.');
+    expect(moveSentence(move({ label: 'best', played_san: 'd4' }))).toBe('d4 is the best move.');
   });
 
   it('says a good move keeps the balance', () => {
@@ -32,7 +32,7 @@ describe('moveSentence', () => {
 
   it('gives the win chance before and after from the mover’s view, rounded, with the better move', () => {
     const m = move({ label: 'blunder', played_san: 'Qh5', best_san: 'Nc3', win_before: 61.6, win_after: 38.2 });
-    expect(moveSentence(m)).toBe('Qh5 is a blunder: the win chance goes from 62% to 38%. Better was Nc3.');
+    expect(moveSentence(m)).toBe('Qh5 is a big mistake: the win chance goes from 62% to 38%. Better was Nc3.');
   });
 
   it('uses the right article for an inaccuracy and a mistake', () => {

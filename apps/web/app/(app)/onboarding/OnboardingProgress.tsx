@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AnalyserPanel } from '@/components/AnalyserPanel';
 import { liveLine } from '@/components/analyser/format';
@@ -8,6 +7,7 @@ import { clientApi } from '@/lib/client-api';
 import { useAnalysisProgress } from '@/lib/runner/analysis';
 import { primeSync, runSync, useSyncProgress } from '@/lib/runner/sync';
 import type { User } from '@/lib/types';
+import { Button, Section } from '@/components/ui';
 
 export function OnboardingProgress() {
   const sync = useSyncProgress();
@@ -45,7 +45,7 @@ export function OnboardingProgress() {
   const analysisTotal = analysis.deepTotal ?? 0;
 
   return (
-    <div className="card flex flex-col gap-5">
+    <Section>
       <div className="flex flex-col gap-2">
         <p className="font-semibold">{downloadLine}</p>
         <progress
@@ -75,28 +75,28 @@ export function OnboardingProgress() {
         <p className="text-sm text-subtle">
           Keep this tab open. Closing it pauses the analysis, and it continues next time you open ChessClimb.
         </p>
-        <button type="button" className="btn w-fit" aria-haspopup="dialog" onClick={() => setAnalyserOpen(true)}>
+        <Button className="self-start" aria-haspopup="dialog" onClick={() => setAnalyserOpen(true)}>
           Open the analyser
-        </button>
+        </Button>
       </div>
 
       {analyserOpen && <AnalyserPanel onClose={() => setAnalyserOpen(false)} />}
 
       {sync.error && (
         <p role="alert" className="text-danger">
-          The download hit a problem. You can continue and try Sync now later from Me.
+          The download hit a problem. You can continue and try Sync now later from More.
         </p>
       )}
 
       {canContinue ? (
-        <Link href="/today" className="btn btn-primary w-fit">
+        <Button href="/today" variant="primary" className="self-start">
           Continue
-        </Link>
+        </Button>
       ) : (
-        <button type="button" className="btn w-fit" disabled>
+        <Button className="self-start" disabled>
           Continue
-        </button>
+        </Button>
       )}
-    </div>
+    </Section>
   );
 }

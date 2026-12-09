@@ -1,10 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Weakness, WeaknessMetrics } from '@/lib/types';
+import type { Weakness } from '@/lib/types';
 import type { Progress } from '@/lib/types/progress';
 import { WeaknessCard } from './WeaknessCard';
 
-const METRICS = { hung_pieces_per_game: 1.5, early_loss_pct: 0.2 } as WeaknessMetrics;
 const ITEM: Weakness['top'][number] = { key: 'piece_safety', score: 3, evidence: 'hung pieces in 3 games' };
 
 function progressWith(previous: number | null, recent: number): Progress {
@@ -21,25 +20,30 @@ function progressWith(previous: number | null, recent: number): Progress {
 
 describe('WeaknessCard', () => {
   it('shows the was → now line with the row formatter and an improving pill', () => {
-    render(<WeaknessCard item={ITEM} metrics={METRICS} progress={progressWith(2, 1)} />);
+    render(<WeaknessCard item={ITEM} progress={progressWith(2, 1)} />);
     expect(screen.getByText('was 2.0 → now 1.0')).toBeInTheDocument();
     expect(screen.getByText('Improving')).toBeInTheDocument();
   });
 
   it('shows a worse pill when a lower-is-better metric rises', () => {
-    render(<WeaknessCard item={ITEM} metrics={METRICS} progress={progressWith(1, 2)} />);
+    render(<WeaknessCard item={ITEM} progress={progressWith(1, 2)} />);
     expect(screen.getByText('Worse')).toBeInTheDocument();
   });
 
   it('shows holding without a was line when there is no previous value', () => {
-    render(<WeaknessCard item={ITEM} metrics={METRICS} progress={progressWith(null, 1.5)} />);
+    render(<WeaknessCard item={ITEM} progress={progressWith(null, 1.5)} />);
     expect(screen.getByText('Holding')).toBeInTheDocument();
     expect(screen.queryByText(/was /)).toBeNull();
   });
 
+  it('shows the evidence once, without a repeated list of numbers', () => {
+    const { container } = render(<WeaknessCard item={ITEM} progress={progressWith(2, 1)} />);
+    expect(container.querySelector('dl')).toBeNull();
+    expect(screen.getByText('Hung pieces in 3 games')).toBeInTheDocument();
+  });
+
   it('shows no trend without progress', () => {
-    render(<WeaknessCard item={ITEM} metrics={METRICS} lead />);
-    expect(screen.getByText('Biggest leak')).toBeInTheDocument();
+    render(<WeaknessCard item={ITEM} />);
     expect(screen.queryByText(/Improving|Holding|Worse/)).toBeNull();
   });
 });

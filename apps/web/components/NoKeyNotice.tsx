@@ -10,7 +10,7 @@ export function NoKeyNotice({ reason }: Props) {
         {reason} ChessClimb uses your own Groq or OpenRouter key. It stays in this browser and is sent only to your
         provider.
       </p>
-      <Button href="/settings/ai" variant="primary" className="self-start">
+      <Button href="/settings/ai" variant="secondary" className="self-start">
         AI settings
       </Button>
     </Section>

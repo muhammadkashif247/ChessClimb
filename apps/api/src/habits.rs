@@ -70,11 +70,11 @@ pub fn lesson_theme(tag: &str) -> &'static str {
 pub fn phrase(tag: &str) -> &'static str {
     match tag {
         "hung_piece" => "hung a piece",
-        "opening_error" => "slipped in the opening",
+        "opening_error" => "made an opening mistake",
         "fast_blunder" => "blundered fast",
         "missed_tactic" => "missed a tactic",
         "missed_mate" => "missed a mate",
-        "failed_conversion" => "let a win slip",
+        "failed_conversion" => "didn't finish a winning game",
         "unused_clock_loss" => "lost with time left",
         _ => "resigned too early",
     }

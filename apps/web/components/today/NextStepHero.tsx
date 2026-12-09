@@ -12,6 +12,13 @@ type Props = {
   welcomeBack: boolean;
 };
 
+// A short verb phrase for the button. The plan row already names the item, so the label must not repeat it.
+function startLabel(item: PlanItem): string {
+  if (item.kind === 'puzzles') return 'Start: Fix your mistakes';
+  if (item.kind === 'review') return 'Start: Review your last game';
+  return 'Start your next step';
+}
+
 // The one thing to watch today: rating now, the next target, and the single primary Start button.
 export function NextStepHero({ ladder, next, welcomeBack }: Props) {
   const rating = ladder?.rating ?? null;
@@ -33,7 +40,7 @@ export function NextStepHero({ ladder, next, welcomeBack }: Props) {
           <ProgressBar percent={rungFloorPct(rating, ladder.target)} label={`Progress to ${ladder.target}`} />
           {next && href && (
             <Button variant="primary" block href={href} external={external}>
-              Start: {next.title}
+              {startLabel(next)}
             </Button>
           )}
           <div>

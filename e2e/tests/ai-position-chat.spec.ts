@@ -17,16 +17,16 @@ async function openReview(page: Page, gameId: string) {
   await page.getByRole('button', { name: 'Start review' }).click();
 }
 
-test('review: position chat answers in the AI voice, and the key never reaches the app', async ({ page, request }) => {
+test('review: the Assistant answers in the AI voice, and the key never reaches the app', async ({ page, request }) => {
   await seedKey(page);
   await resetLlm(request);
   const leaks = watchKeyLeaks(page);
 
   await openReview(page, await firstLossId(page));
-  const panel = page.locator('details').filter({ hasText: 'Ask about this position' });
-  await panel.locator('summary').click();
-  await panel.getByLabel('Your question').fill('What is the plan here?');
-  await panel.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Assistant' }).click();
+  const panel = page.getByRole('dialog', { name: /^Assistant/ });
+  await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: 'Explain the board on screen' }).click();
 
   await expect(panel.getByText('Written by your AI')).toBeVisible({ timeout: 30_000 });
   expect(await leaks(), 'the key must not reach the app origin').toEqual([]);

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Board } from '@/components/Board';
 import { EvalGraph } from '@/components/EvalGraph';
 import { MoveList } from '@/components/MoveList';
-import { PositionChat } from '@/components/PositionChat';
+import { GameAssistant } from '@/components/GameAssistant';
 import { ShowWhy } from '@/components/ShowWhy';
 import { ratingBand } from '@/lib/review/facts';
 import { retryTargets } from '@/lib/review/retry';
@@ -37,6 +37,7 @@ export function ReviewView({ analysis, initialPly = null }: Props) {
   const [retrying, setRetrying] = useState(false);
   // The move index being explained by "Show why", or null.
   const [whyMove, setWhyMove] = useState<number | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const current = Math.min(ply, last);
   const lastIndex = current - 1;
   const byPly = useMemo(() => new Map(moves.map((m) => [m.ply, m] as const)), [moves]);
@@ -69,58 +70,94 @@ export function ReviewView({ analysis, initialPly = null }: Props) {
     setStarted(true);
   };
 
+  // The assistant sits above both views. Its panel is a fixed 24rem column on lg: while it is open the review
+  // keeps clear of it (one column, margin on the right).
+  const assistant = (
+    <GameAssistant
+      analysis={analysis}
+      current={current}
+      band={ratingBand(game[game.color].rating)}
+      open={assistantOpen}
+      onOpenChange={setAssistantOpen}
+      onJump={(target) => {
+        setRetrying(false);
+        setWhyMove(null);
+        start(target);
+      }}
+    />
+  );
+  const shell = `flex flex-col gap-6 ${assistantOpen ? 'lg:mr-[24rem]' : ''}`;
+  const split = assistantOpen ? '' : 'lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8';
+
   if (!started) {
-    return <ReviewSummary game={game} moves={moves} series={series} sans={sans} complete={complete} onStart={() => start(0)} onJump={start} />;
+    return (
+      <div className={shell}>
+        <div className="flex justify-end">{assistant}</div>
+        <ReviewSummary
+          game={game}
+          moves={moves}
+          series={series}
+          sans={sans}
+          complete={complete}
+          onStart={() => start(0)}
+          onJump={start}
+        />
+      </div>
+    );
   }
 
   const whyFen = whyMove === null ? '' : fens[whyMove + 1];
   return (
-    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:items-start lg:gap-8">
-      <div className="flex flex-col gap-4">
-        {retrying ? (
-          <RetryMistakes analysis={analysis} onExit={() => setRetrying(false)} />
-        ) : whyMove !== null ? (
-          <ShowWhy
-            key={whyMove}
-            fen={whyFen}
-            moves={evals[whyMove + 1]?.pv_uci ?? []}
-            userColor={game.color}
-            onClose={() => setWhyMove(null)}
-          />
-        ) : (
-          <>
-            <Board
-              fen={fens[current]}
-              orientation={game.color}
-              onMove={rejectMove}
-              lastMove={lastIndex >= 0 ? game.moves_uci[lastIndex] : null}
+    <div className={shell}>
+      <div className="flex justify-end">{assistant}</div>
+      <div className={`flex flex-col gap-6 ${split}`}>
+        <div className="flex flex-col gap-4">
+          {retrying ? (
+            <RetryMistakes analysis={analysis} onExit={() => setRetrying(false)} />
+          ) : whyMove !== null ? (
+            <ShowWhy
+              key={whyMove}
+              fen={whyFen}
+              moves={evals[whyMove + 1]?.pv_uci ?? []}
+              userColor={game.color}
+              onClose={() => setWhyMove(null)}
             />
-            <ReviewNav current={current} last={last} nextMistake={nextMistake} go={go} />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-subtle">Position {current} of {last}. Use the arrow keys on a keyboard.</p>
-              <Link href={`/analysis?fen=${encodeURIComponent(fens[current])}`} className="btn">
-                Open in analysis board
-              </Link>
-            </div>
-            <Walkthrough current={current} last={last} move={move} complete={complete} go={go} />
-            <RetryButton analysis={analysis} onStart={() => setRetrying(true)} />
-            <EvalGraph series={series} total={fens.length} current={current} onSelect={go} marks={marks} />
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <Board
+                fen={fens[current]}
+                orientation={game.color}
+                onMove={rejectMove}
+                lastMove={lastIndex >= 0 ? game.moves_uci[lastIndex] : null}
+              />
+              <ReviewNav current={current} last={last} nextMistake={nextMistake} go={go} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-subtle">
+                  Position {current} of {last}. Use the arrow keys on a keyboard.
+                </p>
+                <Link href={`/analysis?fen=${encodeURIComponent(fens[current])}`} className="btn">
+                  Open in analysis board
+                </Link>
+              </div>
+              <Walkthrough current={current} last={last} move={move} complete={complete} go={go} />
+              <RetryButton analysis={analysis} onStart={() => setRetrying(true)} />
+              <EvalGraph series={series} total={fens.length} current={current} onSelect={go} marks={marks} />
+            </>
+          )}
+        </div>
 
-      <div className="flex flex-col gap-4">
-        <EvalPanel
-          game={game}
-          fens={fens}
-          san={lastIndex >= 0 ? sans[lastIndex] : null}
-          move={move}
-          complete={complete}
-          onShowWhy={move ? () => setWhyMove(move.ply) : undefined}
-          playedIn={move ? times.get(move.ply) : undefined}
-        />
-        <PositionChat fen={fens[current]} band={ratingBand(game[game.color].rating)} context={`Move ${current} of your game`} />
-        <MoveList sans={sans} analysis={moves} current={current} onSelect={setPly} times={times} />
+        <div className="flex flex-col gap-4">
+          <EvalPanel
+            game={game}
+            fens={fens}
+            san={lastIndex >= 0 ? sans[lastIndex] : null}
+            move={move}
+            complete={complete}
+            onShowWhy={move ? () => setWhyMove(move.ply) : undefined}
+            playedIn={move ? times.get(move.ply) : undefined}
+          />
+          <MoveList sans={sans} analysis={moves} current={current} onSelect={setPly} times={times} />
+        </div>
       </div>
     </div>
   );

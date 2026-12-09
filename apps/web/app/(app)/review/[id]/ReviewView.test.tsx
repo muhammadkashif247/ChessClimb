@@ -4,7 +4,6 @@ import { ReviewView } from './ReviewView';
 import { analysisWith } from './review-fixture';
 
 vi.mock('@/components/Board', () => ({ Board: () => null }));
-vi.mock('@/components/PositionChat', () => ({ PositionChat: () => null }));
 vi.mock('@/components/GameStoryCard', () => ({ GameStoryCard: () => null }));
 
 describe('ReviewView summary and step flow', () => {
@@ -13,6 +12,21 @@ describe('ReviewView summary and step flow', () => {
     expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start review' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+  });
+
+  it('offers the Assistant button on the summary', () => {
+    render(<ReviewView analysis={analysisWith()} />);
+    expect(screen.getByRole('button', { name: 'Assistant' })).toBeEnabled();
+  });
+
+  it('keeps the review clear of the open Assistant panel (one column, margin on the right)', () => {
+    const { container } = render(<ReviewView analysis={analysisWith()} initialPly={2} />);
+    const shell = container.firstElementChild as HTMLElement;
+    expect(shell).not.toHaveClass('lg:mr-[24rem]');
+    expect(shell.querySelector('.lg\\:grid')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
+    expect(shell).toHaveClass('lg:mr-[24rem]');
+    expect(shell.querySelector('.lg\\:grid')).toBeNull();
   });
 
   it('starts step mode at the first position, and Next steps forward', () => {

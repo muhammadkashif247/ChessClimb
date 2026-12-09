@@ -25,7 +25,8 @@ export const NAV_ITEMS: Item[] = [
       '/play',
     ],
   },
-  { href: '/insights', label: 'Insights', match: ['/insights', '/ladder', '/games', '/review'] },
+  { href: '/games', label: 'Games', match: ['/games', '/review'] },
+  { href: '/insights', label: 'Insights', match: ['/insights', '/ladder'] },
   { href: '/learn', label: 'Learn', match: ['/learn', '/lessons', '/coach', '/analysis'] },
   { href: '/me', label: 'Me', match: ['/me', '/onboarding'] },
 ];
@@ -72,6 +73,14 @@ const icons: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="1" />
     </>
   ),
+  Games: (
+    <>
+      <rect x="3" y="3" width="8" height="8" rx="1" />
+      <rect x="13" y="3" width="8" height="8" rx="1" />
+      <rect x="3" y="13" width="8" height="8" rx="1" />
+      <rect x="13" y="13" width="8" height="8" rx="1" />
+    </>
+  ),
   Insights: (
     <>
       <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
@@ -110,7 +119,7 @@ export function NavBar() {
         aria-label="Main tabs"
         className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item, pathname);
             return (
@@ -123,7 +132,7 @@ export function NavBar() {
                   }`}
                 >
                   <span
-                    className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? 'bg-accent-soft' : ''}`}
+                    className={`flex h-8 w-10 items-center justify-center rounded-full ${active ? 'bg-accent-soft' : ''}`}
                   >
                     <Icon label={item.label} size={26} />
                   </span>

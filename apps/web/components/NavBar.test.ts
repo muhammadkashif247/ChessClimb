@@ -7,7 +7,7 @@ const tab = (label: string) => {
   return item;
 };
 
-const TABS = ['Today', 'Train', 'Insights', 'Learn', 'Me'];
+const TABS = ['Today', 'Train', 'Games', 'Insights', 'Learn', 'Me'];
 
 // The one tab that lights up for a route, or undefined when none does.
 function activeTabFor(path: string): string | undefined {
@@ -15,7 +15,7 @@ function activeTabFor(path: string): string | undefined {
 }
 
 describe('NavBar tabs', () => {
-  it('has the five tabs in order', () => {
+  it('has the six tabs in order', () => {
     expect(NAV_ITEMS.map((i) => i.label)).toEqual(TABS);
   });
 
@@ -36,7 +36,11 @@ describe('NavBar tabs', () => {
     expect(activeTabFor(path)).toBe('Train');
   });
 
-  it.each(['/insights', '/ladder', '/games', '/review/abc'])('highlights Insights on %s', (path) => {
+  it.each(['/games', '/review/abc'])('highlights Games on %s', (path) => {
+    expect(activeTabFor(path)).toBe('Games');
+  });
+
+  it.each(['/insights', '/ladder'])('highlights Insights on %s', (path) => {
     expect(activeTabFor(path)).toBe('Insights');
   });
 

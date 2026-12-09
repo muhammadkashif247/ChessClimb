@@ -29,11 +29,14 @@ export function formatScore(row: { win: number; draw: number; games: number }): 
   return formatPct((row.win + row.draw / 2) / row.games);
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
+// Pass `now` to drop the year when the date falls in that UTC year (e.g. "9 Dec" in 2026).
+export function formatDate(iso: string, now?: Date): string {
+  const d = new Date(iso);
+  const sameYear = now !== undefined && d.getUTCFullYear() === now.getUTCFullYear();
+  return d.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
     timeZone: 'UTC',
   });
 }

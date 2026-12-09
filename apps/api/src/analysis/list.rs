@@ -22,12 +22,23 @@ pub struct GameSummary {
     pub ply_count: i32,
     pub analysis_status: String,
     pub tags: Vec<String>,
+    /// Mean per-move accuracy of the user's analysed moves (spec 17); null when none.
+    pub accuracy: Option<f64>,
+    pub mistakes: i64,
+    pub blunders: i64,
+    /// The user has opened the review page (`reviewed_at` is set).
+    pub reviewed: bool,
 }
 
 /// The columns of `GameSummary`, for queries that select from `games g`.
 pub const SUMMARY_COLUMNS: &str = "g.id, g.url, g.end_time, g.time_class, g.color, g.result, g.my_result_code, \
     g.my_rating, g.opp_username, g.opp_rating, g.opening, g.ply_count, g.analysis_status, \
-    coalesce((select array_agg(distinct t.tag order by t.tag) from game_tags t where t.game_id = g.id), '{}') as tags";
+    coalesce((select array_agg(distinct t.tag order by t.tag) from game_tags t where t.game_id = g.id), '{}') as tags, \
+    (select avg(least(100, greatest(0, 103.1668 * exp(-0.04354 * (m.win_before::float8 - m.win_after::float8)) - 3.1669)))::float8 \
+        from move_analysis m where m.game_id = g.id) as accuracy, \
+    (select count(*) filter (where m.label = 'mistake') from move_analysis m where m.game_id = g.id) as mistakes, \
+    (select count(*) filter (where m.label = 'blunder') from move_analysis m where m.game_id = g.id) as blunders, \
+    g.reviewed_at is not null as reviewed";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Filter {

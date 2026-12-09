@@ -34,7 +34,10 @@ export default async function GamesPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Games</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">Your games</h1>
+        <p className="text-subtle">Newest first. Tap a game to review it.</p>
+      </div>
 
       <nav aria-label="Game filter" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (

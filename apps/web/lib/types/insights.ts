@@ -73,6 +73,10 @@ export type GameSummary = {
   ply_count: number;
   analysis_status: 'none' | 'queued' | 'running' | 'done' | 'failed';
   tags: string[];
+  accuracy: number | null;
+  mistakes: number;
+  blunders: number;
+  reviewed: boolean;
 };
 
 export type MoveAnalysis = {

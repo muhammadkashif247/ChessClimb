@@ -46,7 +46,7 @@ describe('AnalyserPanel', () => {
 
   it('shows download, analysis, speed, time left and engines', () => {
     render(<AnalyserPanel onClose={() => undefined} />);
-    expect(screen.getByText('Downloading: 12 of 24 months, 300 games so far.')).toBeInTheDocument();
+    expect(screen.getByText('300 games downloaded so far, month 12 of 24.')).toBeInTheDocument();
     expect(screen.getByText('37 of 100 games analysed.')).toBeInTheDocument();
     expect(screen.getByText('vs opp, 3 Dec')).toBeInTheDocument();
     expect(screen.getByText('Speed: 4 positions/s · Time left: about 6 min')).toBeInTheDocument();

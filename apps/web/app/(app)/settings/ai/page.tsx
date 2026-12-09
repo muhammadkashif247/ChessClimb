@@ -47,9 +47,11 @@ export default function AiSettingsPage() {
     model: model.trim() || PROVIDERS[provider].defaultModel,
   });
   const selectedModel = model.trim() || PROVIDERS[provider].defaultModel;
+  const recommended = PROVIDERS[provider].defaultModel;
   const list = models?.provider === provider ? models.ids : null;
-  // A saved model the provider does not list still shows, as the first option.
-  const options = list && !list.includes(selectedModel) ? [selectedModel, ...list] : list;
+  // A saved model, or the recommended default, still shows when the provider does not list it.
+  const missing = [selectedModel, recommended].filter((id, i, all) => all.indexOf(id) === i && !list?.includes(id));
+  const options = list && [...missing, ...list];
 
   function save() {
     if (!key.trim()) {
@@ -154,7 +156,7 @@ export default function AiSettingsPage() {
             >
               {options.map((id) => (
                 <option key={id} value={id}>
-                  {id}
+                  {id === recommended ? `${id} (Recommended)` : id}
                 </option>
               ))}
             </select>

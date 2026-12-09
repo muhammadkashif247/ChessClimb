@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Puzzle } from '@/lib/types';
-import { startSolve } from '@/lib/puzzle-solve';
+import { startSolve, type Solve } from '@/lib/puzzle-solve';
 import { PuzzleStatus } from './PuzzleStatus';
 
 const puzzle: Puzzle = {
@@ -12,38 +12,54 @@ const puzzle: Puzzle = {
   has_setup: false,
   rating: 1200,
   themes: [],
+  origin: null,
 };
 
-function renderStatus(rating: number | null, delta: number | null) {
+function renderStatus(delta: number | null, extra: { solve?: Solve; checking?: boolean; alsoGood?: string | null } = {}) {
   render(
     <PuzzleStatus
       puzzle={puzzle}
-      solve={startSolve(puzzle)}
+      solve={extra.solve ?? startSolve(puzzle)}
       result={delta === null ? null : { solved: true, state: 'saved', delta }}
-      rating={rating}
       streak={0}
       solution={[]}
       offline={false}
       loading={false}
+      checking={extra.checking}
+      alsoGood={extra.alsoGood}
       onNext={() => undefined}
     />,
   );
 }
 
-describe('PuzzleStatus rating display', () => {
-  it('rounds the rating and the rating change to whole numbers', () => {
-    renderStatus(1523.6, 7.4);
-    expect(screen.getByText(/Puzzle rating: 1524/)).toBeInTheDocument();
-    expect(screen.getByText('Puzzle rating change: +7')).toBeInTheDocument();
+describe('PuzzleStatus puzzle and score display', () => {
+  it('shows the puzzle rating, not the user rating', () => {
+    renderStatus(null);
+    expect(screen.getByText(/This puzzle: 1200/)).toBeInTheDocument();
+    expect(screen.queryByText(/Puzzle rating/)).not.toBeInTheDocument();
+  });
+
+  it('rounds the score change to whole numbers', () => {
+    renderStatus(7.4);
+    expect(screen.getByText('Your puzzle score changed by +7')).toBeInTheDocument();
   });
 
   it('rounds a negative change and keeps the minus sign', () => {
-    renderStatus(1500, -12.6);
-    expect(screen.getByText('Puzzle rating change: -13')).toBeInTheDocument();
+    renderStatus(-12.6);
+    expect(screen.getByText('Your puzzle score changed by -13')).toBeInTheDocument();
+  });
+});
+
+describe('PuzzleStatus engine check', () => {
+  it('says the move is being checked', () => {
+    renderStatus(null, { checking: true });
+    expect(screen.getByText('Checking your move…')).toBeInTheDocument();
   });
 
-  it('shows a dash when there is no rating yet', () => {
-    renderStatus(null, null);
-    expect(screen.getByText(/Puzzle rating: —/)).toBeInTheDocument();
+  it('names the stored answer when the move was also good', () => {
+    const solved: Solve = { fen: puzzle.fen, next: 1, status: 'solved' };
+    renderStatus(null, { solve: solved, alsoGood: 'Ka2' });
+    expect(screen.getByText('Also good — the stored answer was Ka2.')).toBeInTheDocument();
+    expect(screen.getByText('Solved!')).toBeInTheDocument();
   });
 });

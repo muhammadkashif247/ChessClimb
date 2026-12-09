@@ -1,38 +1,77 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
-type PromptEvent = Event & { prompt: () => Promise<unknown> };
+export type PromptEvent = Event & { prompt: () => Promise<unknown> };
 
+const DISMISSED_KEY = 'cc:install:dismissed';
+
+// The browser offers the install prompt once, so it is kept here for every page to use.
+let offered: PromptEvent | null = null;
+const listeners = new Set<() => void>();
+
+function setOffered(next: PromptEvent | null) {
+  offered = next;
+  listeners.forEach((notify) => notify());
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    setOffered(e as PromptEvent);
+  });
+  window.addEventListener('appinstalled', () => setOffered(null));
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  return () => {
+    listeners.delete(notify);
+  };
+}
+
+// The install prompt when the browser has offered one and the app is not installed yet, else null.
+export function useInstallPrompt(): PromptEvent | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => offered,
+    () => null,
+  );
+}
+
+// Shows the browser's install dialog. The offer is used up, so the install buttons hide.
+export async function runInstallPrompt(prompt: PromptEvent): Promise<void> {
+  setOffered(null);
+  await prompt.prompt();
+}
+
+// A small floating button until the user installs the app or dismisses it with "×".
 export function InstallButton() {
-  const [prompt, setPrompt] = useState<PromptEvent | null>(null);
+  const prompt = useInstallPrompt();
+  const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setPrompt(e as PromptEvent);
-    };
-    const onInstalled = () => setPrompt(null);
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
+    setDismissed(localStorage.getItem(DISMISSED_KEY) === '1');
   }, []);
 
-  if (!prompt) return null;
+  if (!prompt || dismissed) return null;
 
   return (
-    <button
-      type="button"
-      className="btn btn-primary fixed top-3 right-3 z-50 min-h-11 shadow-lg"
-      onClick={async () => {
-        setPrompt(null);
-        await prompt.prompt();
-      }}
-    >
-      Install app
-    </button>
+    <div className="fixed top-3 right-3 z-50 flex items-center gap-1 shadow-lg">
+      <button type="button" className="btn btn-primary min-h-11" onClick={() => void runInstallPrompt(prompt)}>
+        Install app
+      </button>
+      <button
+        type="button"
+        aria-label="Hide the install button"
+        className="btn min-h-11 px-3"
+        onClick={() => {
+          localStorage.setItem(DISMISSED_KEY, '1');
+          setDismissed(true);
+        }}
+      >
+        ×
+      </button>
+    </div>
   );
 }

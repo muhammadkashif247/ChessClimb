@@ -51,7 +51,7 @@ describe('Openings page', () => {
     const table = within(screen.getByRole('region', { name: 'What you play' }));
     expect(table.getByRole('cell', { name: '4 / 7 / 1' })).toBeInTheDocument();
     expect(table.getByRole('cell', { name: 'Black' })).toBeInTheDocument();
-    expect(screen.getByText('Scandinavian Defense: you played Qd8 (3× in your games)')).toBeInTheDocument();
+    expect(screen.getByText('Scandinavian Defense: you played Qd8 in 3 games')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '#drill');
     expect(screen.getByRole('region', { name: 'Drill these positions' })).toBeInTheDocument();
   });
@@ -61,8 +61,23 @@ describe('Openings page', () => {
     render(await Page());
 
     expect(screen.getAllByText('Sync games to see your openings.')).toHaveLength(1);
-    expect(screen.getByText('No opening mistakes found in your last 100 games.')).toBeInTheDocument();
+    expect(screen.getByText('No repeated opening mistakes in your last 100 games. Nice.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Drill these positions' })).not.toBeInTheDocument();
+  });
+
+  it('hides single mistakes when some repeat, and shows them under One-offs when none repeat', async () => {
+    const single = { ...data.mistakes[0], id: 'g2-20', count: 1, opening: 'Kings Indian Defense', played_san: 'Bg4' };
+    vi.mocked(api).mockResolvedValue({ openings: [], mistakes: [...data.mistakes, single] });
+    const { unmount } = render(await Page());
+    expect(screen.queryByText('One-offs')).not.toBeInTheDocument();
+    expect(screen.queryByText("King's Indian Defense: you played Bg4 in 1 game")).not.toBeInTheDocument();
+    unmount();
+
+    vi.mocked(api).mockResolvedValue({ openings: [], mistakes: [single] });
+    render(await Page());
+    expect(screen.getByText('No repeated opening mistakes in your last 100 games. Nice.')).toBeInTheDocument();
+    expect(screen.getByText('One-offs')).toBeInTheDocument();
+    expect(screen.getByText("King's Indian Defense: you played Bg4 in 1 game")).toBeInTheDocument();
   });
 
   it('asks for a sync when there is no data yet (404)', async () => {

@@ -86,7 +86,7 @@ pub async fn ensure_week(db: &PgPool, user_id: Uuid, week_start: NaiveDate) -> R
     for goal in picks {
         sqlx::query(
             "insert into goals (user_id, week_start, kind, params, title, target) \
-             values ($1, $2, $3, $4, $5, $6)",
+             values ($1, $2, $3, $4, $5, $6) on conflict do nothing",
         )
         .bind(user_id)
         .bind(week_start)

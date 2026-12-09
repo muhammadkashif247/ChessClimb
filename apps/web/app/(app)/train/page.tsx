@@ -15,7 +15,7 @@ const OWN_CARDS: Card[] = [
 
 const EXTRA_CARDS: Card[] = [
   { href: '/practice', title: 'Puzzle practice', text: 'Extra puzzles from other players\' games, for your weak themes.' },
-  { href: '/puzzles/rush', title: 'Puzzle rush', text: 'Solve as many puzzles as you can before the clock runs out.' },
+  { href: '/puzzles/rush', title: 'Timed puzzles', text: 'Solve as many puzzles as you can before the clock runs out.' },
   { href: '/vision', title: 'Board vision', text: 'Name squares as fast as you can, on either side of the board.' },
   { href: '/play', title: 'Play the computer', text: 'A quick game against the engine, at the strength you pick.' },
 ];

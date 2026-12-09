@@ -30,7 +30,6 @@ export const WEAKNESS_LABELS: Record<WeaknessKey, string> = {
   conversion: 'Converting winning positions',
   opening: 'Opening play',
   tactics_vision: 'Tactics and vision',
-  transfer: 'Puzzle skill in games',
 };
 
 export type MoveLabel = MoveAnalysis['label'];

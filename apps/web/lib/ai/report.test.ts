@@ -3,7 +3,7 @@ import type { Goal, Progress } from '@/lib/types';
 import { reportFacts, weeklyReport, templateReport, type ReportFacts } from './report';
 import { reportTemplate } from './report-template';
 import { validReport } from './report-check';
-import { saveSettings, getSettings } from './settings';
+import { saveSettings } from './settings';
 
 const KEY = 'gsk_secret_report_key_789';
 const GROQ = 'https://api.groq.com/openai/v1';

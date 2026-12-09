@@ -29,6 +29,11 @@ pub struct NextQuery {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct SourceQuery {
+    pub source: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct BatchQuery {
     pub n: Option<usize>,
     pub source: Option<String>,
@@ -87,6 +92,28 @@ pub async fn next(
 #[derive(Debug, Serialize)]
 pub struct RushSet {
     pub items: Vec<Puzzle>,
+}
+
+/// Contract `{items:[{theme, count}]}`.
+#[derive(Debug, Serialize)]
+pub struct ThemeSet {
+    pub items: Vec<select::ThemeCount>,
+}
+
+/// `GET /v1/puzzles/themes?source=own`: the user's own puzzle themes, most common first. Other sources are 400.
+pub async fn themes(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Query(q): Query<SourceQuery>,
+) -> Result<Json<ThemeSet>, AppError> {
+    match source_of(q.source.as_deref())? {
+        Source::Own => {}
+        Source::Library => {
+            return Err(AppError::api(StatusCode::BAD_REQUEST, "bad_source", "source must be own for themes."))
+        }
+    }
+    let items = select::own_themes(&state.db, auth.id).await?;
+    Ok(Json(ThemeSet { items }))
 }
 
 /// `GET /v1/puzzles/rush`: 40 Lichess puzzles climbing in rating. Records nothing.

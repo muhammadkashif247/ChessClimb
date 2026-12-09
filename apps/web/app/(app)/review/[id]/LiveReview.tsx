@@ -1,27 +1,16 @@
 'use client';
 
 import { PageSkeleton } from '@/components/PageSkeleton';
-import { ProgressBar } from '@/components/ProgressBar';
 import { isChessComUrl } from '@/lib/chesscom-url';
 import { formatDate } from '@/lib/format';
 import { RESULT_LABELS } from '@/lib/labels';
 import { useLiveReview } from '@/lib/review/useLiveReview';
+import { AnalysingSkeleton } from './AnalysingSkeleton';
 import { ReviewError } from './ReviewError';
 import { ReviewView } from './ReviewView';
 
-function AnalysingBar({ done, total }: { done: number; total: number }) {
-  const percent = total === 0 ? 100 : (done / total) * 100;
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm text-subtle">
-        Analysing on this device: {done} of {total} positions. You can step through the game while it runs.
-      </p>
-      <ProgressBar percent={percent} label="Game analysis progress" />
-    </div>
-  );
-}
-
-export function LiveReview({ gameId }: { gameId: string }) {
+// initialPly comes from ?ply=N: the review opens in step mode at that position.
+export function LiveReview({ gameId, initialPly }: { gameId: string; initialPly: number | null }) {
   const { state, retry } = useLiveReview(gameId);
   if (state.status === 'loading') return <PageSkeleton label="Loading game review" heights={[560, 200, 300]} />;
   if (state.status === 'error') return <ReviewError reason={state.reason} url={state.url} onRetry={retry} />;
@@ -49,8 +38,11 @@ export function LiveReview({ gameId }: { gameId: string }) {
           <p className="text-subtle">Game on chess.com</p>
         )}
       </header>
-      {!analysis.complete && <AnalysingBar done={analysis.evals.length} total={analysis.fens.length} />}
-      <ReviewView analysis={analysis} />
+      {analysis.complete ? (
+        <ReviewView analysis={analysis} initialPly={initialPly} />
+      ) : (
+        <AnalysingSkeleton done={analysis.evals.length} total={analysis.fens.length} />
+      )}
     </div>
   );
 }

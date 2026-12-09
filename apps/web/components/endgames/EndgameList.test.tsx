@@ -15,18 +15,24 @@ const base: Endgame = {
   end_time: '2026-11-02T10:00:00Z',
   opp_username: 'rival',
 };
-const drawItem: Endgame = { ...base, id: 'g2-44', game_id: 'g2', ply: 44, goal: 'draw', played_san: 'Ke4', opp_username: 'other' };
+const drawItem: Endgame = { ...base, id: 'g2-44', game_id: 'g2', ply: 44, goal: 'draw', played_san: 'Ke4', opp_username: 'other', end_time: '2026-12-01T10:00:00Z' };
+const secondInGame: Endgame = { ...base, id: 'g1-50', ply: 50, goal: 'draw', played_san: 'Kd4' };
 
 describe('EndgameList', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('lists each endgame with its goal, move, opponent, date and link', () => {
+  it('groups by game under an opponent and date header, newest game first', () => {
+    render(<EndgameList items={[base, drawItem, secondInGame]} />);
+    const headers = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headers).toEqual(['vs other · 1 Dec 2026', 'vs rival · 2 Nov 2026']);
+  });
+
+  it('shows each row with its move number, goal and the move played', () => {
     render(<EndgameList items={[base, drawItem]} />);
     const first = screen.getByRole('link', { name: /Win this/ });
     expect(first).toHaveAttribute('href', '/endgames/g1-30');
+    expect(within(first).getByText('Move 16: Win this')).toBeInTheDocument();
     expect(within(first).getByText('You played Qh5')).toBeInTheDocument();
-    expect(within(first).getByText(/vs rival/)).toBeInTheDocument();
-    expect(within(first).getByText(/2 Nov 2026/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Hold the draw/ })).toHaveAttribute('href', '/endgames/g2-44');
   });
 

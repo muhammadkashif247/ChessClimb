@@ -15,11 +15,17 @@ async function firstLossId(page: Page): Promise<string> {
 }
 
 // Opens a review and waits for the browser analysis to finish (the progress bar goes away).
-async function openReview(page: Page, gameId: string) {
+// The review opens on the summary; `start` clicks "Start review" to reach the board and step panel.
+async function openReview(page: Page, gameId: string, start = true) {
   await page.goto(`/review/${gameId}`);
   await expect(page.getByRole('heading', { name: /^Game vs / })).toBeVisible();
-  await expect(page.getByRole('img', { name: /^Win chance graph/ })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Game analysis progress' })).toHaveCount(0, { timeout: 120_000 });
+  const begin = page.getByRole('button', { name: 'Start review' });
+  await expect(begin).toBeVisible({ timeout: 120_000 });
+  if (start) {
+    await begin.click();
+    await expect(page.getByRole('img', { name: /^Win chance graph/ })).toBeVisible();
+  }
 }
 
 // Opens losses in turn until one has a flagged move (inaccuracy, mistake or blunder). Not every loss has one.
@@ -45,10 +51,20 @@ async function openMove(page: Page) {
   return card;
 }
 
+test('review: opens on the summary, and Start review shows the board', async ({ page }) => {
+  await openReview(page, await firstLossId(page), false);
+  await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start review' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start review' }).click();
+  await expect(page.getByRole('list', { name: 'Moves' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Win chance graph/ })).toBeVisible();
+});
+
 test('review: graph, accuracy and labels for both players appear with nothing stored', async ({ page }) => {
-  await openReview(page, await firstLossId(page));
+  await openReview(page, await firstLossId(page), false);
   const summary = page.locator('section', { has: page.getByRole('heading', { name: 'Summary' }) });
   await expect(summary.getByText(/^Accuracy$/)).toHaveCount(2);
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page.getByRole('list', { name: 'Moves' }).getByText(/^(Good|Inaccuracy|Mistake|Blunder)$/).first()).toBeVisible();
 });
 

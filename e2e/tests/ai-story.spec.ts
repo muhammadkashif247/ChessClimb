@@ -16,7 +16,7 @@ test('game story: the AI text replaces the engine template on a reviewed loss, a
   const id = list.items[0]?.id;
   if (!id) throw new Error('no loss in the fixture');
   await page.goto(`/review/${id}`);
-  await expect(page.getByRole('img', { name: /^Win chance graph/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Game vs / })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Game analysis progress' })).toHaveCount(0, { timeout: 120_000 });
 
   const card = page.getByRole('region', { name: 'Game story' });

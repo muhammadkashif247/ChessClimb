@@ -22,18 +22,20 @@ export function pillLabel(sync: Pick<SyncProgress, 'running' | 'state'>, analysi
     const s = sync.state;
     return s && s.months_total > 0 ? `Downloading ${s.months_done}/${s.months_total} months` : 'Downloading your games';
   }
-  if (analysis.deepTotal == null) return null;
+  // Nothing left to analyse: hidden, even when the analysis is paused.
+  if (analysis.deepTotal == null || analysis.deepRemaining === 0) return null;
   const count = `${analysis.deepDone}/${analysis.deepTotal}`;
   if (analysis.paused != null) return `Paused ${count}`;
   if (analysis.running) return `Analysing ${count}`;
   return null;
 }
 
+// "1,204 games downloaded". The month count shows only while the sync runs.
 export function downloadText(state: SyncProgress['state']): string {
   if (!state) return 'Your download has not started yet.';
-  if (state.status === 'done') return `Downloaded ${state.games_total} games in ${state.months_total} months.`;
+  if (state.status === 'done') return `${state.games_total} games downloaded.`;
   if (state.months_total === 0) return 'Finding your games…';
-  return `Downloading: ${state.months_done} of ${state.months_total} months, ${state.games_total} games so far.`;
+  return `${state.games_total} games downloaded so far, month ${state.months_done} of ${state.months_total}.`;
 }
 
 export function analysisText(analysis: Analysis): string {

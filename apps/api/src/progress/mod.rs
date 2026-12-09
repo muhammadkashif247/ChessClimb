@@ -10,6 +10,8 @@ use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::puzzles::select;
+
 pub use streak::Streak;
 pub use trends::Trends;
 pub use xp::Xp;
@@ -34,11 +36,6 @@ pub struct SinceStart {
     pub games_analysed: i64,
 }
 
-/// Own puzzles that are due by SRS now, or never tried.
-const MISTAKES_DUE: &str = "select count(*) from puzzles p where p.user_id = $1 and p.source = 'own' and (\
-    exists (select 1 from srs_items s where s.user_id = $1 and s.kind = 'puzzle' and s.item_id = p.id and s.due_at <= $2) \
-    or not exists (select 1 from puzzle_attempts a where a.user_id = $1 and a.puzzle_id = p.id))";
-
 pub async fn build(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Progress> {
     let analysed_games = trends::analysed_games(db, user_id).await?;
     let trends = trends::build(db, user_id, analysed_games).await?;
@@ -47,7 +44,8 @@ pub async fn build(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<Pro
     let active_today = last_active_at.is_some_and(|t| t.date_naive() == today);
     let streak = streak::compute(&weeks, today, active_today);
     let counts = xp::counts(db, user_id).await?;
-    let mistakes_due: i64 = sqlx::query_scalar(MISTAKES_DUE).bind(user_id).bind(now).fetch_one(db).await?;
+    // Same predicate and window as the own puzzles `/puzzles/next` serves (spec 16 §1.1).
+    let mistakes_due = select::own_due_count(db, user_id, now).await?;
     Ok(Progress {
         analysed_games,
         trends,

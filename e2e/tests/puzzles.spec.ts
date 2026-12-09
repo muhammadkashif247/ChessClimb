@@ -6,11 +6,6 @@ test.use({ storageState: PLAYER_STATE });
 type Puzzle = { id: string; source: 'own' | 'lichess'; fen: string; moves: string[]; has_setup: boolean };
 type Batch = { items: Puzzle[]; puzzle_rating: number };
 
-const ratingText = (page: import('@playwright/test').Page) =>
-  page.getByText(/^Puzzle rating: /);
-const ratingOf = async (page: import('@playwright/test').Page) =>
-  Number(/Puzzle rating: (\d+)/.exec((await ratingText(page).textContent()) ?? '')?.[1]);
-
 // Lichess puzzles: moves[0] is the setup the app plays itself, the user then plays moves[1], moves[3], ...
 // Own-blunder puzzles: the user plays moves[0], moves[2], ...
 async function solve(page: import('@playwright/test').Page, p: Puzzle) {
@@ -61,7 +56,7 @@ test('practice: /practice shows a library puzzle, and only lichess puzzles are s
   await expect(page.getByText(/^(Your move\.|Opponent is moving)/)).toBeVisible();
   expect(seen.length).toBeGreaterThan(0);
   for (const p of seen) expect(p.source).toBe('lichess');
-  await expect(page.getByRole('link', { name: /Puzzle rush/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Timed puzzles/ })).toBeVisible();
 });
 
 test('puzzles: solve one (rating changes), fail one, and it is due again after time travel', async ({ page }) => {
@@ -77,17 +72,17 @@ test('puzzles: solve one (rating changes), fail one, and it is due again after t
   expect(batch && batch.items.length).toBeGreaterThanOrEqual(2);
   const [first, second] = batch!.items;
 
-  const ratingBefore = await ratingOf(page);
+  await expect(page.getByText(/^This puzzle: \d+/)).toBeVisible();
   await solve(page, first);
-  await expect(page.getByText(/Puzzle rating change: \+/)).toBeVisible();
-  await expect.poll(() => ratingOf(page)).toBeGreaterThan(ratingBefore);
+  await expect(page.getByText(/Your puzzle score changed by \+/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Next puzzle' }).click();
   await expect(page.getByText(/^(Your move\.|Opponent is moving)/)).toBeVisible();
   await expect(page.getByText('Your move.')).toBeVisible();
   await playUci(page, wrongMove(second));
-  await expect(page.getByText('Not this time. The solution is below.')).toBeVisible();
-  await expect(page.getByText(/Puzzle rating change: -/)).toBeVisible();
+  // A wrong move may first show "Checking your move…" (engine check, up to 8 s).
+  await expect(page.getByText('Not this time. The solution is below.')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Your puzzle score changed by -/)).toBeVisible();
 
   // The failed puzzle is an SRS item due in 1 day; move the clock past that through the Rust test route
   // (the BFF allowlist does not expose /__test/*, so call the API with the session token directly).
@@ -104,4 +99,13 @@ test('puzzles: solve one (rating changes), fail one, and it is due again after t
   const again = page.waitForResponse((r) => r.url().includes('/api/puzzles/next') && r.ok());
   await page.reload();
   expect((await (await again).json()).items.map((p: Puzzle) => p.id)).toContain(second.id);
+});
+
+test('puzzles: an own puzzle shows where it came from, or the empty state', async ({ page }) => {
+  const res = page.waitForResponse((r) => r.url().includes('/api/puzzles/next') && r.ok());
+  await page.goto('/puzzles');
+  await expect(page.getByRole('heading', { name: 'Your puzzles' })).toBeVisible();
+  const batch = (await (await res).json()) as Batch;
+  if (batch.items.length === 0) await expect(page.getByText(/^No puzzles yet\./)).toBeVisible();
+  else await expect(page.getByText(/Your game vs /).first()).toBeVisible();
 });

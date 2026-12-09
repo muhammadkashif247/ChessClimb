@@ -14,6 +14,7 @@ async function openReview(page: Page, gameId: string) {
   await page.goto(`/review/${gameId}`);
   await expect(page.getByRole('heading', { name: /^Game vs / })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Game analysis progress' })).toHaveCount(0, { timeout: 120_000 });
+  await page.getByRole('button', { name: 'Start review' }).click();
 }
 
 test('review: position chat answers in the AI voice, and the key never reaches the app', async ({ page, request }) => {

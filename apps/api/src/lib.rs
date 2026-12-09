@@ -8,6 +8,7 @@ pub mod db;
 pub mod endgames;
 pub mod error;
 pub mod goals;
+pub mod habits;
 pub mod lessons;
 pub mod openings;
 pub mod progress;

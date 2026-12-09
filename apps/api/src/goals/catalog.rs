@@ -12,10 +12,10 @@ pub struct NewGoal {
     pub target: i32,
 }
 
-/// Habit goal for a weakness key (spec 05). `transfer` maps to piece safety.
+/// Habit goal for a weakness key (spec 05).
 pub fn habit_kind(key: &str) -> Option<&'static str> {
     match key {
-        "piece_safety" | "transfer" => Some("no_hung_piece_games"),
+        "piece_safety" => Some("no_hung_piece_games"),
         "time_use" => Some("clock_use_games"),
         "resigning" => Some("no_early_resign"),
         "tactics_vision" => Some("low_blunder_games"),
@@ -130,8 +130,8 @@ mod tests {
     }
 
     #[test]
-    fn transfer_and_piece_safety_map_to_the_same_habit() {
-        assert_eq!(habit_kind("transfer"), Some("no_hung_piece_games"));
+    fn piece_safety_maps_to_the_hung_piece_habit() {
+        assert_eq!(habit_kind("transfer"), None);
         assert_eq!(habit_kind("piece_safety"), Some("no_hung_piece_games"));
         assert_eq!(habit_kind("opening"), Some("clean_opening_games"));
         assert_eq!(habit_kind("resigning"), Some("no_early_resign"));
@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn duplicate_habits_are_picked_once() {
-        let goals = pick(&keys(&["transfer", "piece_safety"]), d(2026, 1, 5), "600");
+        let goals = pick(&keys(&["piece_safety", "piece_safety"]), d(2026, 1, 5), "600");
         assert_eq!(goals.len(), 4);
     }
 
@@ -174,8 +174,8 @@ mod tests {
 
     #[test]
     fn habit_slots_are_filled_in_weakness_rank_order() {
-        // Only two habits are picked, so the third key (transfer) waits.
-        let goals = pick(&keys(&["time_use", "opening", "transfer"]), d(2026, 1, 5), "600");
+        // Only two habits are picked, so the third key (resigning) waits.
+        let goals = pick(&keys(&["time_use", "opening", "resigning"]), d(2026, 1, 5), "600");
         assert_eq!(kinds(&goals)[..2], ["clock_use_games", "clean_opening_games"]);
         assert_eq!(goals.len(), 5);
     }

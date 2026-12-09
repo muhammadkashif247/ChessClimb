@@ -139,11 +139,11 @@ async fn mistakes_are_early_errors_grouped_by_position_and_move() {
     // A blunder at ply 2 in a game of its own.
     let c = opened(&t.pool, user, "black", "win", "Italian Game", 3).await;
     mv(&t.pool, c, Mv { ply: 2, fen: "fen-c", played: ("h7h5", "h5"), best: ("d2d4", "d4"), label: "blunder" }).await;
-    // Ply 23 is still the opening; ply 24 is not.
+    // Ply 29 is still the opening; ply 30 is not (the cutoff matches `opening_error`).
     let d = opened(&t.pool, user, "white", "win", "Italian Game", 4).await;
-    mv(&t.pool, d, Mv { ply: 23, fen: "fen-d", played: ("a2a4", "a4"), best: ("c2c3", "c3"), label: "blunder" }).await;
+    mv(&t.pool, d, Mv { ply: 29, fen: "fen-d", played: ("a2a4", "a4"), best: ("c2c3", "c3"), label: "blunder" }).await;
     let late = opened(&t.pool, user, "white", "win", "Italian Game", 5).await;
-    mv(&t.pool, late, Mv { ply: 24, fen: "fen-late", played: ("a2a3", "a3"), best: ("c2c3", "c3"), label: "blunder" })
+    mv(&t.pool, late, Mv { ply: 30, fen: "fen-late", played: ("a2a3", "a3"), best: ("c2c3", "c3"), label: "blunder" })
         .await;
     // Not mistakes: an inaccuracy, and a good move in the opening.
     let e = opened(&t.pool, user, "white", "win", "Italian Game", 6).await;
@@ -172,11 +172,11 @@ async fn mistakes_are_early_errors_grouped_by_position_and_move() {
     assert_eq!(mistakes[0]["best_uci"], "g1f3");
     assert_eq!(mistakes[0]["label"], "mistake");
 
-    // Then the single mistakes, newest first. Ply 24 is left out.
+    // Then the single mistakes, newest first. Ply 30 is left out.
     assert_eq!(mistakes[1]["count"], 1);
     assert_eq!(mistakes[1]["game_id"], c.to_string());
     assert_eq!(mistakes[2]["game_id"], d.to_string());
-    assert_eq!(mistakes[2]["ply"], 23);
+    assert_eq!(mistakes[2]["ply"], 29);
 }
 
 #[tokio::test]

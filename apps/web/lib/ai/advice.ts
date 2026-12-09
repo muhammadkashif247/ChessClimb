@@ -12,7 +12,6 @@ const ADVICE: Record<WeaknessKey, { tip: string; action: ActionId }> = {
   conversion: { tip: 'When ahead, trade pieces and keep your king safe before you push.', action: 'puzzles' },
   opening: { tip: 'Learn the main idea behind the first few moves of your openings.', action: 'openings' },
   tactics_vision: { tip: 'Before each move, check forks, pins and hanging pieces on both sides.', action: 'puzzles' },
-  transfer: { tip: 'Look for the puzzle idea you practised in your own games.', action: 'scenarios' },
 };
 
 const FALLBACK: { tip: string; action: ActionId } = {

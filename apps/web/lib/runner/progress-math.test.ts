@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createRate, estimateEta, gameLabel, POSITIONS_PER_GAME, RATE_WINDOW_MS } from './progress-math';
 
 describe('gameLabel', () => {
-  it('formats the opponent and the local day and month', () => {
-    expect(gameLabel('hikaru', '2025-12-03T12:00:00Z')).toBe('vs hikaru, 3 Dec');
-    expect(gameLabel('hikaru', '2026-01-09T23:59:00Z')).toBe('vs hikaru, 9 Jan');
+  const now = new Date('2026-12-09T12:00:00Z');
+
+  it('formats the opponent and the UTC day and month', () => {
+    expect(gameLabel('hikaru', '2026-12-03T12:00:00Z', now)).toBe('vs hikaru, 3 Dec');
+    expect(gameLabel('hikaru', '2026-01-09T23:59:00Z', now)).toBe('vs hikaru, 9 Jan');
+  });
+
+  it('shows the year when the game is not from the current year', () => {
+    expect(gameLabel('hikaru', '2025-12-18T12:00:00Z', now)).toBe('vs hikaru, 18 Dec 2025');
   });
 });
 

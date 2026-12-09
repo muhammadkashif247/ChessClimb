@@ -49,4 +49,16 @@ export type CoachContext = {
   weakness_top: { key: string; score: number; evidence: string }[];
   goals: { title: string; progress: number; target: number; status: string }[];
   recent_games: { result: string; opening: string | null; tags: string[] }[];
+  worst_moves: {
+    game_id: string;
+    opp_username: string;
+    end_time: string;
+    move_no: number;
+    played_san: string;
+    best_san: string;
+    win_before: number;
+    win_after: number;
+    tags: string[];
+  }[];
+  opening_mistakes: { opening: string | null; color: 'white' | 'black'; played_san: string; best_san: string; count: number }[];
 };

@@ -6,20 +6,31 @@ import type { ReactNode } from 'react';
 
 type Item = { href: string; label: string; match: string[] };
 
-// Train and Learn group several routes; the first href is the tab target.
+// Train, Insights and Learn group several routes; the first href is the tab target.
 export const NAV_ITEMS: Item[] = [
-  { href: '/today', label: 'Today', match: ['/today', '/ladder', '/insights', '/games', '/review'] },
-  { href: '/puzzles', label: 'Puzzles', match: ['/puzzles'] },
+  { href: '/today', label: 'Today', match: ['/today'] },
   {
     href: '/train',
     label: 'Train',
-    match: ['/train', '/drill', '/scenarios', '/openings', '/practice', '/endgames', '/puzzles/rush', '/vision', '/play', '/analysis'],
+    match: [
+      '/train',
+      '/puzzles',
+      '/practice',
+      '/scenarios',
+      '/endgames',
+      '/openings',
+      '/drill',
+      '/rush',
+      '/vision',
+      '/play',
+    ],
   },
-  { href: '/learn', label: 'Learn', match: ['/learn', '/lessons', '/coach'] },
+  { href: '/insights', label: 'Insights', match: ['/insights', '/ladder', '/games', '/review'] },
+  { href: '/learn', label: 'Learn', match: ['/learn', '/lessons', '/coach', '/analysis'] },
   { href: '/me', label: 'Me', match: ['/me', '/onboarding'] },
 ];
 
-// Longest matching prefix wins, so /puzzles/rush highlights Train while /puzzles keeps Puzzles.
+// Longest matching prefix wins, so a route listed under two tabs goes to the more specific match.
 function matchLength(item: Item, pathname: string): number {
   const hits = item.match.filter((m) => pathname === m || pathname.startsWith(`${m}/`));
   return hits.reduce((longest, m) => Math.max(longest, m.length), 0);
@@ -54,14 +65,16 @@ const icons: Record<string, ReactNode> = {
       <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
     </>
   ),
-  Puzzles: (
-    <path d="M4 7h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H4v-4a2 2 0 1 0 0-4V7z" />
-  ),
   Train: (
     <>
       <circle cx="12" cy="12" r="9" />
       <circle cx="12" cy="12" r="5" />
       <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+  Insights: (
+    <>
+      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
     </>
   ),
   Learn: <path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 19.5z" />,

@@ -4,6 +4,8 @@ export type ScenarioItem = {
   id: string;
   game_id: string;
   opp_username: string;
+  end_time: string;
+  result: string;
   move_number: number;
   objective: string;
   start_cp: number | null;

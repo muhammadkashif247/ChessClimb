@@ -24,8 +24,7 @@ export type WeaknessKey =
   | 'resigning'
   | 'conversion'
   | 'opening'
-  | 'tactics_vision'
-  | 'transfer';
+  | 'tactics_vision';
 
 export type WeaknessMetrics = {
   blunders_per_game: number;

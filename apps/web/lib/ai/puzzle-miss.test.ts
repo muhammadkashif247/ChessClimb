@@ -9,7 +9,7 @@ vi.mock('@/lib/engine/engine', () => ({ getEngine: () => ({ evaluate }) }));
 
 // Back-rank mate: Ra8# is the puzzle move. Ree1-e2 is a wrong move; black's only reply is Kf8.
 const FEN = '6k1/5ppp/8/8/8/8/8/R3R1K1 w - - 0 1';
-const puzzle: Puzzle = { id: 'm1', source: 'lichess', fen: FEN, moves: ['a1a8'], has_setup: false, rating: 1200, themes: ['backRankMate'] };
+const puzzle: Puzzle = { id: 'm1', source: 'lichess', fen: FEN, moves: ['a1a8'], has_setup: false, origin: null, rating: 1200, themes: ['backRankMate'] };
 const solve = startSolve(puzzle);
 const EVAL_BEFORE = { best_uci: 'a1a8', cp: 900, mate: null, pv_uci: ['a1a8'] };
 // After the wrong move black is winning (cp is for black to move).

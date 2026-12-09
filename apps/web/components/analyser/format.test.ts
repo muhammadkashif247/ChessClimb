@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analysisText, formatEta, formatSpeed, liveLine, pillLabel } from './format';
+import { analysisText, downloadText, formatEta, formatSpeed, liveLine, pillLabel } from './format';
 
 describe('formatEta', () => {
   it('rounds to minutes', () => {
@@ -52,6 +52,12 @@ describe('pillLabel', () => {
     expect(pillLabel(idle, { deepDone: 37, deepTotal: 100, deepRemaining: 63, running: false, paused: null })).toBeNull();
   });
 
+  it('is hidden when nothing is left to analyse, even if paused', () => {
+    const done = { deepDone: 100, deepTotal: 100, deepRemaining: 0, running: false };
+    expect(pillLabel(idle, { ...done, paused: 'user' })).toBeNull();
+    expect(pillLabel(idle, { ...done, paused: null })).toBeNull();
+  });
+
   it('is hidden before the first read', () => {
     expect(pillLabel(idle, { deepDone: 0, deepTotal: null, deepRemaining: 0, running: true, paused: null })).toBeNull();
   });
@@ -66,5 +72,22 @@ describe('analysisText and liveLine', () => {
   it('joins speed and time left', () => {
     expect(liveLine({ positionsPerSecond: 4, etaSeconds: 360 })).toBe('4 positions/s · Time left: about 6 min');
     expect(liveLine({ positionsPerSecond: null, etaSeconds: null })).toBeNull();
+  });
+});
+
+describe('downloadText', () => {
+  it('says how many games are downloaded, without months, once done', () => {
+    expect(downloadText({ status: 'done', months_done: 24, months_total: 24, games_total: 1204 })).toBe('1204 games downloaded.');
+  });
+
+  it('shows the month x of y while syncing', () => {
+    expect(downloadText({ status: 'syncing', months_done: 3, months_total: 24, games_total: 310 })).toBe(
+      '310 games downloaded so far, month 3 of 24.',
+    );
+  });
+
+  it('says it has not started or is still finding games', () => {
+    expect(downloadText(null)).toBe('Your download has not started yet.');
+    expect(downloadText({ status: 'syncing', months_done: 0, months_total: 0, games_total: 0 })).toBe('Finding your games…');
   });
 });

@@ -1,5 +1,5 @@
 //! The user's own openings (spec 14 §3): their newest 100 chess games grouped by opening and colour, and the
-//! moves they got wrong before ply 24 in those games, grouped by position and move.
+//! moves they got wrong before ply 30 in those games, grouped by position and move.
 use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -58,7 +58,7 @@ pub async fn openings(db: &PgPool, user_id: Uuid) -> Result<Vec<Opening>, AppErr
     Ok(rows)
 }
 
-/// Mistake and blunder moves before ply 24 in the newest games. Positions are keyed without their move
+/// Mistake and blunder moves before ply 30 (the opening cutoff, as `opening_error`) in the newest games. Positions are keyed without their move
 /// counters. Each key shows its newest game, with the count of distinct games that repeated it.
 pub async fn mistakes(db: &PgPool, user_id: Uuid) -> Result<Vec<Mistake>, AppError> {
     let rows = sqlx::query_as::<_, Mistake>(
@@ -68,7 +68,7 @@ pub async fn mistakes(db: &PgPool, user_id: Uuid) -> Result<Vec<Mistake>, AppErr
            m.played_san, m.best_uci, m.best_san, m.label, \
            regexp_replace(m.fen_before, ' [0-9]+ [0-9]+$', '') as key_fen \
            from recent r join move_analysis m on m.game_id = r.id \
-           where m.ply < 24 and m.label in ('mistake', 'blunder')), \
+           where m.ply < 30 and m.label in ('mistake', 'blunder')), \
          counts as (select key_fen, played_uci, count(distinct game_id) as count from early \
            group by key_fen, played_uci), \
          newest as (select distinct on (key_fen, played_uci) * from early \

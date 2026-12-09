@@ -71,3 +71,18 @@ describe('MoveList', () => {
     expect(screen.getByRole('button', { name: 'Bc4' })).not.toHaveAttribute('aria-current');
   });
 });
+
+describe('MoveList time flags', () => {
+  it('shows "played in N s" on a flagged move', () => {
+    render(
+      <MoveList
+        sans={SANS}
+        analysis={[analysis(2, 'blunder', 'Bc4')]}
+        current={0}
+        onSelect={() => undefined}
+        times={new Map([[2, 3]])}
+      />,
+    );
+    expect(screen.getByText('played in 3 s')).toBeInTheDocument();
+  });
+});

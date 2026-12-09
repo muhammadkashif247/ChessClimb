@@ -17,7 +17,7 @@ const MATE_IN_ONE: Puzzle = {
   source: 'lichess',
   fen: '7k/8/6K1/8/8/8/8/R7 b - - 0 1',
   moves: ['h8g8', 'a1a8'],
-  has_setup: true,
+  has_setup: true, origin: null,
   rating: 1200,
   themes: ['mate'],
 };
@@ -27,7 +27,7 @@ const BACK_RANK: Puzzle = {
   source: 'lichess',
   fen: '6k1/5ppp/8/8/8/8/8/R3R1K1 w - - 0 1',
   moves: ['e1e8'],
-  has_setup: false,
+  has_setup: false, origin: null,
   rating: 900,
   themes: ['backRankMate'],
 };

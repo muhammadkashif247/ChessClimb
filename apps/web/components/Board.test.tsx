@@ -111,4 +111,23 @@ describe('Board', () => {
       expect(screen.queryByRole('group')).toBeNull();
     });
   });
+
+  it('shows a You play Black note for a black orientation only', () => {
+    const { unmount } = render(<Board fen={START} orientation="black" onMove={vi.fn()} />);
+    expect(screen.getByText('You play Black')).toBeInTheDocument();
+    unmount();
+    render(<Board fen={START} orientation="white" onMove={vi.fn()} />);
+    expect(screen.queryByText('You play Black')).not.toBeInTheDocument();
+  });
+
+  it('lets the caller hide the note', () => {
+    render(<Board fen={START} orientation="black" sideNote={false} onMove={vi.fn()} />);
+    expect(screen.queryByText('You play Black')).not.toBeInTheDocument();
+  });
+
+  it('draws bold, larger coordinates', () => {
+    render(<Board fen={START} onMove={vi.fn()} />);
+    expect(captured.options!.alphaNotationStyle).toMatchObject({ fontWeight: 800, color: '#2B2A33' });
+    expect(captured.options!.numericNotationStyle).toMatchObject({ fontWeight: 800 });
+  });
 });

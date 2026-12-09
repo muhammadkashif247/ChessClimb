@@ -76,10 +76,11 @@ pub async fn record(
         None => (Item { reps: prev.reps + 1, ..prev }, None),
     };
     sqlx::query(
-        "insert into srs_items (user_id, kind, item_id, ease, interval_days, reps, due_at) \
-         values ($1, $2, $3, $4::float4, $5::float4, $6, $7) \
+        "insert into srs_items (user_id, kind, item_id, ease, interval_days, reps, due_at, answered_at) \
+         values ($1, $2, $3, $4::float4, $5::float4, $6, $7, now()) \
          on conflict (user_id, kind, item_id) do update set ease = excluded.ease, \
-           interval_days = excluded.interval_days, reps = excluded.reps, due_at = excluded.due_at",
+           interval_days = excluded.interval_days, reps = excluded.reps, due_at = excluded.due_at, \
+           answered_at = excluded.answered_at",
     )
     .bind(user_id)
     .bind(kind)

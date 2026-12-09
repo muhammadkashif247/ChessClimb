@@ -22,6 +22,7 @@ describe('VerifyForm explainer', () => {
     expect(screen.getByText(/without asking for your password/)).toBeInTheDocument();
     expect(screen.getByText(/You can clear the Location field once you're signed in/)).toBeInTheDocument();
     expect(screen.getByText('The code works for 30 minutes.')).toBeInTheDocument();
+    expect(screen.getByText(/Code expires at \d/)).toBeInTheDocument();
     expect(screen.getByText(/chess.com can take a moment to show changes/)).toBeInTheDocument();
   });
 });

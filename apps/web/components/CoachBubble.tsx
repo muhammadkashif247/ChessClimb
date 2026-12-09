@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ActionRef } from '@/lib/ai/actions';
+import { MarkdownLite } from './MarkdownLite';
 
 function Actions({ actions }: { actions: ActionRef[] }) {
   if (actions.length === 0) return null;
@@ -14,7 +15,8 @@ function Actions({ actions }: { actions: ActionRef[] }) {
   );
 }
 
-// One chat bubble: the player's on the right in accent, the coach's on the left as a card.
+// One chat bubble: the player's on the right in accent, plain text. The coach's on the left as a card, rendered
+// with MarkdownLite (spec 16 §1.6).
 export function Bubble({
   mine,
   label,
@@ -30,12 +32,12 @@ export function Bubble({
 }) {
   return (
     <li
-      className={`max-w-[90%] whitespace-pre-wrap rounded-2xl ${
+      className={`max-w-[90%] rounded-2xl ${
         mine ? 'self-end bg-accent px-4 py-3 text-white' : 'card self-start'
       }`}
     >
       <span className={`mb-1 block text-xs font-semibold ${mine ? 'text-white/80' : 'text-subtle'}`}>{label}</span>
-      {text}
+      {mine ? <span className="whitespace-pre-wrap">{text}</span> : <MarkdownLite source={text} />}
       {note && <span className="mt-1 block text-xs text-subtle">{note}</span>}
       <Actions actions={actions} />
     </li>

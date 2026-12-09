@@ -9,7 +9,6 @@ type Row = { metric: keyof WeaknessMetrics; label: string; format: (value: numbe
 const perGame = (v: number) => v.toFixed(1);
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 const seconds = (v: number) => `${v.toFixed(1)} s`;
-const points = (v: number) => `${Math.round(v)} points`;
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The metrics that back each weakness key (api-contract / spec 02).
@@ -27,7 +26,6 @@ const ROWS: Record<WeaknessKey, Row[]> = {
   conversion: [{ metric: 'conversion_rate', label: 'Winning positions converted', format: percent }],
   opening: [{ metric: 'opening_errors_per_game', label: 'Opening errors per game', format: perGame }],
   tactics_vision: [{ metric: 'blunders_per_game', label: 'Blunders per game', format: perGame }],
-  transfer: [{ metric: 'puzzle_gap', label: 'Puzzle rating above game rating', format: points }],
 };
 
 // Trend metrics that have no row above (early_resign_rate) are rates, so they use percent.

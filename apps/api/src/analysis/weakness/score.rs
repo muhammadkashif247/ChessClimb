@@ -43,11 +43,6 @@ pub const KEYS: &[Key] = &[
         metrics: &["missed_tactics_per_game"],
         themes: &["fork", "pin", "skewer", "discoveredAttack", "mateIn1", "mateIn2"],
     },
-    Key {
-        name: "transfer",
-        metrics: &["puzzle_gap"],
-        themes: &["hangingPiece", "mateIn1"],
-    },
 ];
 
 /// A top weakness as the profile stores it.
@@ -144,7 +139,6 @@ fn evidence(key: &str, m: &Metrics) -> String {
         "conversion" => format!("won {:.0}% of games where you were clearly ahead", v("conversion_rate") * 100.0),
         "opening" => format!("{:.1} opening errors per game", v("opening_errors_per_game")),
         "tactics_vision" => format!("{:.1} missed tactics per game", v("missed_tactics_per_game")),
-        "transfer" => format!("puzzle rating is {:.0} points above your game rating", v("puzzle_gap")),
         _ => String::new(),
     }
 }
@@ -206,6 +200,11 @@ mod tests {
     }
 
     #[test]
+    fn transfer_is_not_a_weakness_key() {
+        assert!(KEYS.iter().all(|k| k.name != "transfer"));
+    }
+
+    #[test]
     fn top_keys_need_a_score_above_point_three_and_keep_three() {
         let metrics: Metrics = [
             ("hung_pieces_per_game", Some(0.9)),
@@ -237,16 +236,15 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))
         .collect();
-        // Raw scores: transfer 1.94 (gap 828), time_use 1.0 (unused clock), resigning 0.75,
-        // piece_safety 0.67 (cut off by the top three), conversion/opening/tactics 0.
-        // Stored scores are capped at 1.0.
+        // Raw scores: time_use 1.0 (unused clock), resigning 0.75, piece_safety 0.67,
+        // conversion/opening/tactics 0. Stored scores are capped at 1.0.
         let top = rank(&metrics, &bench_map);
         let keys: Vec<&str> = top.iter().map(|t| t.key).collect();
-        assert_eq!(keys, vec!["transfer", "time_use", "resigning"]);
+        assert_eq!(keys, vec!["time_use", "resigning", "piece_safety"]);
         assert_eq!(top[0].score, 1.0);
-        assert_eq!(top[1].score, 1.0);
-        assert_eq!(top[2].score, 0.75);
-        assert!(top[1].evidence.starts_with("50% of losses"));
-        assert_eq!(themes(&top), vec!["hangingPiece", "mateIn1"]);
+        assert_eq!(top[1].score, 0.75);
+        assert_eq!(top[2].score, 0.67);
+        assert!(top[0].evidence.starts_with("50% of losses"));
+        assert_eq!(themes(&top), vec!["hangingPiece", "mateIn1", "trappedPiece"]);
     }
 }

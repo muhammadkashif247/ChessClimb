@@ -1,6 +1,7 @@
 'use client';
 
 import type { MouseEvent } from 'react';
+import type { Label } from '@/lib/engine/win';
 
 const W = 600;
 const H = 120;
@@ -24,10 +25,12 @@ type Props = {
   total: number;
   current: number;
   onSelect: (ply: number) => void;
+  // The user's mistakes (amber) and blunders (red), each at the position after the move (spec 16 §2.3).
+  marks?: { ply: number; label: Label }[];
 };
 
 // Win chance over the game as a plain SVG line. Click to jump to a ply; the arrow keys step through plies.
-export function EvalGraph({ series, total, current, onSelect }: Props) {
+export function EvalGraph({ series, total, current, onSelect, marks = [] }: Props) {
   const line = series.map((win, ply) => `${xOf(ply, total).toFixed(1)},${yOf(win).toFixed(1)}`).join(' ');
   const last = series.length - 1;
   const area = last >= 0 ? `${xOf(0, total)},${H - PAD} ${line} ${xOf(last, total)},${H - PAD}` : '';
@@ -37,7 +40,8 @@ export function EvalGraph({ series, total, current, onSelect }: Props) {
     now === null
       ? 'Win chance graph. Waiting for the first analysed position.'
       : `Win chance graph: White's chance is ${now} percent at position ${at} of ${total - 1}. ` +
-        `${series.length} of ${total} positions analysed. Click to jump to a move.`;
+        `${series.length} of ${total} positions analysed. Click to jump to a move.` +
+        (marks.length > 0 ? ` ${marks.length} of your mistakes or blunders are marked.` : '');
 
   function onClick(event: MouseEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -85,6 +89,24 @@ export function EvalGraph({ series, total, current, onSelect }: Props) {
           <circle cx={xOf(at, total)} cy={yOf(series[at])} r={5} strokeWidth={2} className="fill-surface stroke-ink" />
         </>
       )}
+      {marks.map((mark) => (
+        mark.ply < series.length && (
+          <circle
+            key={mark.ply}
+            cx={xOf(mark.ply, total)}
+            cy={yOf(series[mark.ply])}
+            r={4}
+            strokeWidth={1.5}
+            className={`${mark.label === 'blunder' ? 'fill-red-600' : 'fill-amber-500'} stroke-surface`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelect(mark.ply);
+            }}
+          >
+            <title>{mark.label === 'blunder' ? 'Blunder' : 'Mistake'}, jump to this position</title>
+          </circle>
+        )
+      ))}
     </svg>
   );
 }

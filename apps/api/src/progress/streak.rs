@@ -29,11 +29,14 @@ struct WeekRow {
     last_at: Option<DateTime<Utc>>,
 }
 
-/// Puzzle attempts, completed lessons and finished scenario runs. `date_trunc('week')` gives the Monday.
+/// Training actions: puzzle attempts, completed lessons, finished scenario runs, reviewed games and drill
+/// answers (spec 16 §3.5). `date_trunc('week')` gives the Monday.
 const ACTIVITY: &str = "with acts as (\
     select created_at as ts from puzzle_attempts where user_id = $1 \
     union all select completed_at from lesson_progress where user_id = $1 and completed_at is not null \
-    union all select created_at from scenario_runs where user_id = $1 and status <> 'active') \
+    union all select created_at from scenario_runs where user_id = $1 and status <> 'active' \
+    union all select reviewed_at from games where user_id = $1 and reviewed_at is not null \
+    union all select answered_at from srs_items where user_id = $1 and kind = 'drill' and answered_at is not null) \
     select date_trunc('week', ts at time zone 'UTC')::date as wk, \
     count(distinct (ts at time zone 'UTC')::date) as days, max(ts) as last_at \
     from acts group by 1";

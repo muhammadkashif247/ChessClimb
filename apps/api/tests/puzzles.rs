@@ -156,6 +156,10 @@ async fn drill_offers_the_threat_question_and_judges_both_steps() {
     assert_eq!(view["id"], drill_id.as_str());
     assert_eq!(view["orientation"], "white");
     assert_eq!(view["last_move_uci"], "d8d5");
+    assert_eq!(view["origin"]["game_id"], game.to_string().as_str(), "{view}");
+    assert_eq!(view["origin"]["opp_username"], "opp");
+    assert_eq!(view["origin"]["move_no"], 3, "ply 4 is the user's third move");
+    assert!(view["origin"]["end_time"].is_string(), "{view}");
     assert!(view["options"].as_array().unwrap().iter().any(|o| o["id"] == "c3"));
 
     let answer = format!("/v1/drill/{drill_id}/answer");

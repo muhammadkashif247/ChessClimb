@@ -11,7 +11,10 @@ export const ACTIONS = {
 } as const;
 
 export type ActionId = keyof typeof ACTIONS;
-export type ActionRef = { id: ActionId; label: string; href: string };
+// `review/{game_id}` is the one dynamic id: the game's review page. The id must be a UUID and one of the
+// game ids in the coach context, or the action is dropped.
+export type ActionRef = { id: string; label: string; href: string };
+const REVIEW = /^review\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 const MAX_ACTIONS = 2;
 const PREFIX = 'ACTIONS:';
@@ -24,20 +27,30 @@ export function actionRef(id: ActionId): ActionRef {
   return { id, label: ACTIONS[id].label, href: ACTIONS[id].href };
 }
 
+function resolve(raw: string, gameIds: readonly string[]): ActionRef | null {
+  if (isActionId(raw)) return actionRef(raw);
+  const game = REVIEW.exec(raw);
+  if (!game || !gameIds.includes(game[1])) return null;
+  return { id: raw, label: 'Review that game', href: `/review/${game[1]}` };
+}
+
 /**
  * Strips every `ACTIONS:` line from an AI reply. The last one names the actions: only known ids are kept,
- * at most 2, in the order given and without repeats.
+ * at most 2, in the order given and without repeats. A review id is kept only if it is in gameIds.
  */
-export function parseActions(text: string): { text: string; actions: ActionRef[] } {
+export function parseActions(
+  text: string,
+  gameIds: readonly string[],
+): { text: string; actions: ActionRef[] } {
   const lines = text.split('\n');
   const kept = lines.filter((line) => !line.trimStart().startsWith(PREFIX));
   const last = lines.filter((line) => line.trimStart().startsWith(PREFIX)).at(-1);
   const ids = (last ?? '').slice(last ? last.indexOf(PREFIX) + PREFIX.length : 0).split(',');
   const actions: ActionRef[] = [];
   for (const raw of ids) {
-    const id = raw.trim();
-    if (!isActionId(id) || actions.some((a) => a.id === id)) continue;
-    actions.push(actionRef(id));
+    const ref = resolve(raw.trim(), gameIds);
+    if (!ref || actions.some((a) => a.id === ref.id)) continue;
+    actions.push(ref);
     if (actions.length === MAX_ACTIONS) break;
   }
   return { text: kept.join('\n').trim(), actions };
@@ -48,6 +61,7 @@ export function actionsInstruction(): string {
   const options = (Object.keys(ACTIONS) as ActionId[]).map((id) => `${id} (${ACTIONS[id].label})`).join(', ');
   return (
     'If one of these actions helps the player most, end your reply with one line `ACTIONS: id1,id2` ' +
-    `naming at most 2 ids. Allowed ids: ${options}. Use no other ids. Otherwise leave the line out.`
+    `naming at most 2 ids. Allowed ids: ${options}, and review/{game_id} for one game's review. ` +
+    'Use no other ids. Otherwise leave the line out.'
   );
 }

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { plyAtRatio } from './EvalGraph';
+import { fireEvent, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { EvalGraph, plyAtRatio } from './EvalGraph';
 
 describe('plyAtRatio', () => {
   it('maps the left and right edges to the first and last position', () => {
@@ -15,5 +16,32 @@ describe('plyAtRatio', () => {
 
   it('is zero for a game with one position', () => {
     expect(plyAtRatio(0.7, 1)).toBe(0);
+  });
+});
+
+describe('EvalGraph marks', () => {
+  it('jumps to a marked position when its dot is clicked', () => {
+    const onSelect = vi.fn();
+    const { container } = render(
+      <EvalGraph series={[50, 40, 30, 20]} total={4} current={0} onSelect={onSelect} marks={[{ ply: 2, label: 'blunder' }]} />,
+    );
+    const dot = container.querySelector('circle.fill-red-600');
+    expect(dot).not.toBeNull();
+    fireEvent.click(dot!);
+    expect(onSelect).toHaveBeenCalledWith(2);
+  });
+
+  it('colours mistakes amber and blunders red', () => {
+    const { container } = render(
+      <EvalGraph
+        series={[50, 40, 30]}
+        total={3}
+        current={0}
+        onSelect={() => undefined}
+        marks={[{ ply: 1, label: 'mistake' }, { ply: 2, label: 'blunder' }]}
+      />,
+    );
+    expect(container.querySelectorAll('circle.fill-amber-500')).toHaveLength(1);
+    expect(container.querySelectorAll('circle.fill-red-600')).toHaveLength(1);
   });
 });

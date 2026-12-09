@@ -6,6 +6,7 @@ mod drill;
 mod endgames;
 mod games;
 mod goals;
+mod habits;
 mod health;
 mod insights;
 mod ladder;
@@ -67,6 +68,7 @@ pub fn router(state: AppState) -> Router {
         .route("/endgames", get(endgames::list))
         .route("/ladder", get(ladder::get))
         .route("/goals", get(goals::get))
+        .route("/habits", get(habits::get))
         .route("/plan/today", get(plan::today))
         .route("/progress", get(progress::get))
         .route("/lessons", get(lessons::list))
@@ -83,6 +85,7 @@ pub fn router(state: AppState) -> Router {
         .route("/coach/context", get(coach::context))
         .route("/puzzles/next", get(puzzles::next))
         .route("/puzzles/batch", get(puzzles::batch))
+        .route("/puzzles/themes", get(puzzles::themes))
         .route("/puzzles/rush", get(puzzles::rush_run))
         .route(
             "/puzzles/attempts/bulk",

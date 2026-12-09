@@ -49,14 +49,13 @@ mod tests {
     ];
     const SEARCH_PREFIX: &str = "https://www.youtube.com/results?search_query=";
     const THEME_PREFIX: &str = "https://lichess.org/training/";
-    const THEME_KEYS: [&str; 13] = [
+    const THEME_KEYS: [&str; 12] = [
         "piece_safety",
         "time_use",
         "resigning",
         "conversion",
         "opening",
         "tactics_vision",
-        "transfer",
         "endgame",
         "checkmate",
         "strategy",

@@ -120,7 +120,7 @@ async fn sign_in_then_step_through_a_round_and_an_incremental_round() {
     assert_eq!(status, StatusCode::OK, "{me}");
     assert_eq!(me["game_rating"], 488);
     assert_eq!(me["primary_time_class"], "rapid");
-    assert_eq!(me["puzzle_rating"], 1316.0);
+    assert_eq!(me["puzzle_rating"], 488.0, "no attempts: the puzzle rating starts at the game rating, not the tactics rating");
     assert_eq!(me["sync_state"]["games_total"], 3);
     assert!(me["last_synced_at"].is_string());
 

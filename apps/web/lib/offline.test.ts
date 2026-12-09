@@ -19,7 +19,7 @@ const ME = 'user-me';
 const OTHER = 'user-other';
 
 function puzzle(i: number): Puzzle {
-  return { id: `p${i}`, source: 'lichess', fen: 'k7/8/8/8/8/8/8/K7 w - - 0 1', moves: ['a1a2'], has_setup: false, rating: 1000, themes: [] };
+  return { id: `p${i}`, source: 'lichess', fen: 'k7/8/8/8/8/8/8/K7 w - - 0 1', moves: ['a1a2'], has_setup: false, origin: null, rating: 1000, themes: [] };
 }
 
 function attempt(id: string): QueuedAttempt {

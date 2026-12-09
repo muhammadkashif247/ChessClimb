@@ -1,8 +1,9 @@
 import type { Puzzle } from '@/lib/types';
 import type { Solve } from '@/lib/puzzle-solve';
 import { isChessComUrl } from '@/lib/chesscom-url';
-import { isUserTurn } from '@/lib/puzzle-solve';
+import { isUserTurn, userColor } from '@/lib/puzzle-solve';
 import { CountUp } from './CountUp';
+import { EngineShowWhy } from './ShowWhy';
 import { SanChips } from './mistakes/SanChips';
 
 export type AttemptView = {
@@ -15,7 +16,6 @@ type Props = {
   puzzle: Puzzle;
   solve: Solve;
   result: AttemptView | null;
-  rating: number | null;
   streak: number;
   solution: string[];
   offline: boolean;
@@ -23,6 +23,12 @@ type Props = {
   nextLabel?: string;
   // A hint was used: a solve still shows, but it is recorded as a miss.
   hinted?: boolean;
+  // The user's move is being judged by the engine (spec 16 §1.3).
+  checking?: boolean;
+  // Set when the user's move was judged also good: the stored answer, in SAN.
+  alsoGood?: string | null;
+  // The position after the user's wrong move (spec 16 §2.1). Enables "Show why" on a failed puzzle.
+  afterWrongFen?: string | null;
   onNext: () => void;
 };
 
@@ -40,7 +46,7 @@ function attemptText(result: AttemptView): string {
   if (result.delta === null) return '';
   const delta = Math.round(result.delta);
   const sign = delta >= 0 ? '+' : '';
-  return `Puzzle rating change: ${sign}${delta}`;
+  return `Your puzzle score changed by ${sign}${delta}`;
 }
 
 function Icon({ d }: { d: string }) {
@@ -55,10 +61,24 @@ const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
 const CROSS = 'M6 6l12 12M18 6L6 18';
 
 // Everything under the board: whose move it is, the result, rating, streak and Next.
-export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, offline, loading, nextLabel, hinted = false, onNext }: Props) {
+export function PuzzleStatus({
+  puzzle,
+  solve,
+  result,
+  streak,
+  solution,
+  offline,
+  loading,
+  nextLabel,
+  hinted = false,
+  checking = false,
+  alsoGood = null,
+  afterWrongFen = null,
+  onNext,
+}: Props) {
   const finished = solve.status !== 'playing';
   const delta = result?.state === 'saved' ? result.delta : null;
-  const message = turnMessage(puzzle, solve);
+  const message = checking ? 'Checking your move…' : turnMessage(puzzle, solve);
   return (
     <section aria-labelledby="puzzle-status-title" className="card flex flex-col gap-3">
       <h2 id="puzzle-status-title" className="sr-only">
@@ -78,6 +98,9 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
           )}
         </div>
       )}
+      {solve.status === 'solved' && alsoGood && (
+        <p className="font-semibold text-accent">Also good — the stored answer was {alsoGood}.</p>
+      )}
       {solve.status === 'solved' && hinted && <p className="text-subtle">Counts as a miss for your review schedule.</p>}
       {solve.status === 'failed' && (
         <div role="status" className="animate-rise flex items-center gap-3 rounded-xl bg-danger-soft px-4 py-3 text-danger-edge">
@@ -92,6 +115,7 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
       )}
       {result && <p className="text-subtle">{attemptText(result)}</p>}
       {solve.status === 'failed' && solution.length > 0 && <SanChips moves={solution} />}
+      {solve.status === 'failed' && afterWrongFen && <EngineShowWhy fen={afterWrongFen} userColor={userColor(puzzle)} />}
       {puzzle.source === 'own' && puzzle.game_url && !isChessComUrl(puzzle.game_url) && (
         <p className="text-subtle">From your game</p>
       )}
@@ -106,7 +130,7 @@ export function PuzzleStatus({ puzzle, solve, result, rating, streak, solution, 
         </a>
       )}
       <p className="text-sm text-subtle tabular-nums">
-        Puzzle rating: {rating === null ? '—' : Math.round(rating)}
+        This puzzle: {puzzle.rating}
         {streak > 0 && (
           <span className="ml-2 inline-flex rounded-full bg-surface-3 px-2 py-0.5 font-semibold text-ink">
             {streak} in a row

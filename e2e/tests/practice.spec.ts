@@ -97,7 +97,7 @@ test('train has both sections with their links, and learn shows Analysis board',
   const extra = page.getByRole('region', { name: 'Extra practice (not from your games)' });
   const links: [typeof own, Record<string, string>][] = [
     [own, { 'Your puzzles': '/puzzles', 'Game scenarios': '/scenarios', 'Your endgames': '/endgames', 'Your openings': '/openings', 'Safety drill': '/drill' }],
-    [extra, { 'Puzzle practice': '/practice', 'Puzzle rush': '/puzzles/rush', 'Board vision': '/vision', 'Play the computer': '/play' }],
+    [extra, { 'Puzzle practice': '/practice', 'Timed puzzles': '/puzzles/rush', 'Board vision': '/vision', 'Play the computer': '/play' }],
   ];
   for (const [section, map] of links) {
     await expect(section).toBeVisible();
@@ -114,6 +114,7 @@ test('review: walkthrough, analysis link and retry controls', async ({ page }) =
   const id = list.items[0].id as string;
   await page.goto(`/review/${id}`);
   await expect(page.getByRole('progressbar', { name: 'Game analysis progress' })).toHaveCount(0, { timeout: 120_000 });
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page.getByRole('button', { name: 'Walk through the game' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open in analysis board' })).toBeVisible();
   const flagged = page.getByRole('list', { name: 'Moves' }).getByRole('button').filter({ hasText: /Mistake|Blunder/ });

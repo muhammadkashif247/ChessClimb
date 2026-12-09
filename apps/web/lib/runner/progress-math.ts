@@ -4,10 +4,13 @@ export const RATE_WINDOW_MS = 30_000;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// "vs hikaru, 3 Dec": the end time is an ISO 8601 string, shown as its UTC day.
-export function gameLabel(oppUsername: string, endTimeIso: string): string {
+// "vs hikaru, 3 Dec": the end time is an ISO 8601 string, shown as its UTC day. A game from an earlier
+// year also shows the year: "vs hikaru, 18 Dec 2025".
+export function gameLabel(oppUsername: string, endTimeIso: string, now: Date = new Date()): string {
   const d = new Date(endTimeIso);
-  return `vs ${oppUsername}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  const day = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  const year = d.getUTCFullYear() === now.getUTCFullYear() ? '' : ` ${d.getUTCFullYear()}`;
+  return `vs ${oppUsername}, ${day}${year}`;
 }
 
 export type Rate = {

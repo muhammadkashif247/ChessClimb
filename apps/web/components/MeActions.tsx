@@ -1,14 +1,22 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { SyncNowButton } from '@/app/(app)/today/SyncNowButton';
 import { clientApi } from '@/lib/client-api';
 import { clearAiData, clearLocalData } from '@/lib/local-data';
 import type { User } from '@/lib/types';
 
+const subscribeNone = () => () => {};
+
 export function MeActions({ user }: { user: User }) {
   const router = useRouter();
+  // Local time is only known in the browser: the server renders an empty slot, then the client fills it in.
+  const lastSynced = useSyncExternalStore(
+    subscribeNone,
+    () => (user.last_synced_at ? new Date(user.last_synced_at).toLocaleString() : 'never'),
+    () => (user.last_synced_at ? '' : 'never'),
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,10 +69,10 @@ export function MeActions({ user }: { user: User }) {
         <h2 className="text-lg font-semibold">{user.username}</h2>
         <p className="text-subtle">
           Rapid rating: {user.game_rating ?? 'not known yet'}
-          {user.puzzle_rating !== null && ` · Puzzle rating: ${user.puzzle_rating}`}
+          {user.puzzle_rating !== null && ` · Your puzzle score: ${user.puzzle_rating}`}
         </p>
         <p className="text-subtle">
-          Last synced: {user.last_synced_at ? new Date(user.last_synced_at).toLocaleString() : 'never'}
+          Last synced: {lastSynced}
           {sync.status === 'syncing' && ' (syncing now)'}
         </p>
       </section>

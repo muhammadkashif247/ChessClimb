@@ -13,6 +13,8 @@ const CTX: CoachContext = {
     { result: 'win', opening: 'Italian', tags: [] },
     { result: 'loss', opening: 'Sicilian', tags: ['hung_piece'] },
   ],
+  worst_moves: [],
+  opening_mistakes: [],
 };
 
 const EMPTY: CoachContext = {
@@ -22,6 +24,8 @@ const EMPTY: CoachContext = {
   weakness_top: [],
   goals: [],
   recent_games: [],
+  worst_moves: [],
+  opening_mistakes: [],
 };
 
 const IDS: ChipId[] = ['weakness', 'loss', 'rung', 'goal'];

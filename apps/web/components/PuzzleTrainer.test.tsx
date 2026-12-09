@@ -17,7 +17,7 @@ const puzzle: Puzzle = {
   source: 'lichess',
   fen: 'k7/8/8/8/8/8/8/K7 w - - 0 1',
   moves: ['a1a2'],
-  has_setup: false,
+  has_setup: false, origin: null,
   rating: 1200,
   themes: [],
 };
@@ -43,5 +43,36 @@ describe('PuzzleTrainer source', () => {
     render(<PuzzleTrainer source="own" />);
     await waitFor(() => expect(screen.getByTestId('board')).toBeInTheDocument());
     expect(clientApi).toHaveBeenCalledWith('/puzzles/next?n=10&source=own');
+  });
+
+  it('shows where an own puzzle came from before it is solved', async () => {
+    const own: Puzzle = {
+      ...puzzle,
+      id: 'own-g1-4',
+      source: 'own',
+      origin: {
+        game_id: 'g1',
+        opp_username: 'alice',
+        end_time: '2026-12-09T12:00:00Z',
+        color: 'white',
+        move_no: 3,
+        played_san: 'Qh5',
+        best_san: 'Qe2',
+        cp_before: 0,
+        cp_after: -300,
+        mate_before: null,
+        mate_after: null,
+        kind: 'save',
+        tags: [],
+      },
+    };
+    vi.mocked(clientApi).mockImplementation(async (path: string) => {
+      if (path.startsWith('/puzzles/next')) return { items: [own], puzzle_rating: 1200 };
+      if (path.startsWith('/puzzles/batch')) return { items: [], puzzle_rating: 1200 };
+      throw new Error(`unexpected ${path}`);
+    });
+    render(<PuzzleTrainer source="own" />);
+    await waitFor(() => expect(screen.getByText('Your game vs alice · 9 Dec 2026 · move 3')).toBeInTheDocument());
+    expect(screen.getByText('You played Qh5 here and it cost you. Find the move that holds.')).toBeInTheDocument();
   });
 });

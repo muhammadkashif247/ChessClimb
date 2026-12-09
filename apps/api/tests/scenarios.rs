@@ -48,6 +48,8 @@ async fn list_start_and_legality_are_scoped_to_the_owner() {
     assert_eq!(group["items"][0]["move_number"], 3);
     assert_eq!(group["items"][0]["best_status"], "none");
     assert_eq!(group["items"][0]["opp_username"], "opp");
+    assert_eq!(group["items"][0]["result"], "loss");
+    assert!(group["items"][0]["end_time"].is_string(), "{body}");
 
     let (_, body) = call(&t.app, "GET", "/v1/scenarios", Some(&other_token), None).await;
     assert_eq!(body["groups"], json!([]));

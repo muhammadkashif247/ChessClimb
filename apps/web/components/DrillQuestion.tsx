@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Board } from './Board';
 import { clientApi, ClientApiError } from '@/lib/client-api';
 import { applyUci } from '@/lib/chess';
+import { formatDate } from '@/lib/format';
 import { drillMoveOk } from './train-engine';
 import type { DrillAnswerRequest, DrillAnswerResponse, DrillNextResponse } from '@/lib/types';
 
@@ -109,6 +110,11 @@ export function DrillQuestion() {
       />
 
       <section className="card flex flex-col gap-4">
+        {question.origin && (
+          <p className="text-sm text-subtle">
+            {`From your game vs ${question.origin.opp_username} · ${formatDate(question.origin.end_time)} · move ${question.origin.move_no}`}
+          </p>
+        )}
         {phase === 'choose' && (
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 text-sm font-semibold text-subtle">Step 1 of 2</legend>

@@ -27,6 +27,7 @@ function PlanRow({ item, upNext }: { item: PlanItem; upNext: boolean }) {
           {item.title}
           {external && <span className="sr-only"> (opens in a new tab)</span>}
         </p>
+        {item.reason && <p className="text-sm text-subtle">{item.reason}</p>}
         <p className="text-sm text-subtle">
           {done ? 'Done' : `${clampCount(item.done, item.target)} of ${item.target}`}
         </p>

@@ -539,7 +539,7 @@
     "id": "1200-threats-first",
     "band": "1200-1400",
     "title": "Find your opponent's threat before you move",
-    "theme": "transfer",
+    "theme": "tactics_vision",
     "objectives": [
       "Ask what the last move threatens before you look for your idea",
       "Puzzle skills count only once you use them in games"

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CoachContext } from '@/lib/types';
 import { CHAT_KEY, loadChat, type ChatTurn } from './chat-history';
-import { sendCoachMessage } from './coach';
+import { contextText, sendCoachMessage } from './coach';
 import { saveSettings } from './settings';
 
 const CTX: CoachContext = {
@@ -11,6 +11,8 @@ const CTX: CoachContext = {
   weakness_top: [{ key: 'hanging_pieces', score: 3, evidence: 'g1' }],
   goals: [],
   recent_games: [],
+  worst_moves: [],
+  opening_mistakes: [],
 };
 
 function reply(status: number, text: string) {
@@ -71,5 +73,53 @@ describe('sendCoachMessage history', () => {
     await expect(sendCoachMessage(CTX, '   ')).rejects.toBeInstanceOf(RangeError);
     await expect(sendCoachMessage(CTX, 'x'.repeat(2001))).rejects.toBeInstanceOf(RangeError);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('contextText', () => {
+  const FULL: CoachContext = {
+    ...CTX,
+    worst_moves: [
+      {
+        game_id: '123',
+        opp_username: 'Denis5440',
+        end_time: '2026-12-08T10:00:00Z',
+        move_no: 6,
+        played_san: 'b5',
+        best_san: 'Nf5',
+        win_before: 53,
+        win_after: 28,
+        tags: ['opening_error'],
+      },
+    ],
+    opening_mistakes: [{ opening: 'Ruy Lopez', color: 'white', played_san: 'Bc4', best_san: 'd4', count: 3 }],
+  };
+
+  it('includes each weakness evidence string', () => {
+    expect(contextText(FULL)).toContain('Evidence for hanging_pieces: g1');
+  });
+
+  it('writes each worst move as one compact fact line with the review id', () => {
+    expect(contextText(FULL)).toContain(
+      'Game vs Denis5440, 8 Dec 2026, move 6: played b5, best Nf5, win chance 53% → 28% (opening_error) [review/123]',
+    );
+  });
+
+  it('writes each repeated opening mistake as one fact line', () => {
+    expect(contextText(FULL)).toContain('- Ruy Lopez (white): played Bc4, best d4, 3 games');
+  });
+
+  it('prints an unknown opening as "unknown opening" when the API sends null', () => {
+    const text = contextText({
+      ...FULL,
+      opening_mistakes: [{ opening: null, color: 'black', played_san: 'h6', best_san: 'Nf6', count: 2 }],
+    });
+    expect(text).toContain('- unknown opening (black): played h6, best Nf6, 2 games');
+  });
+
+  it('leaves out the move and opening sections when there are none', () => {
+    const text = contextText(CTX);
+    expect(text).not.toContain('Worst moves');
+    expect(text).not.toContain('Repeated opening mistakes');
   });
 });

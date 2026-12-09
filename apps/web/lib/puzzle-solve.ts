@@ -71,3 +71,9 @@ export function solutionSan(p: Puzzle): string[] {
   }
   return out;
 }
+
+// A user move that is not the stored one but was judged also good (spec 16 §1.3): the puzzle counts as solved.
+export function acceptAlternative(s: Solve, uci: string): Solve {
+  const fen = applyUci(s.fen, uci);
+  return fen === null ? s : { fen, next: s.next + 1, status: 'solved' };
+}

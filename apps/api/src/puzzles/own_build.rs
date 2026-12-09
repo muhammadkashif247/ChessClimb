@@ -30,8 +30,8 @@ pub struct OwnPuzzle {
 
 const MIN_WIN_BEFORE: f64 = 30.0;
 const MIN_DROP: f64 = 15.0;
-/// The user's best move plus the engine's next two plies, so the puzzle is user, reply, user.
-const LINE_PLIES: usize = 3;
+/// One user move: the best move only. A deeper line let the second step go wrong (spec 16 §1.1).
+const LINE_PLIES: usize = 1;
 const RATING_OFFSET: i32 = 300;
 const RATING_MIN: i32 = 400;
 const RATING_MAX: i32 = 2400;
@@ -57,7 +57,7 @@ pub fn build(c: &Candidate, game_rating: i32) -> Option<OwnPuzzle> {
     })
 }
 
-/// The best move and the next plies of the engine line, in UCI, trimmed to an odd length.
+/// The best move and at most `LINE_PLIES` plies of the engine line, in UCI, trimmed to an odd length.
 fn line(start: &Chess, c: &Candidate) -> Option<Vec<String>> {
     let mut pos = start.clone();
     let best = parse_move(&pos, &c.best_uci).ok()?;
@@ -139,11 +139,11 @@ mod tests {
     }
 
     #[test]
-    fn the_line_is_user_reply_user_and_odd_length() {
+    fn the_line_is_the_single_user_move() {
         let pv = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"];
         let start = Chess::default();
         let full = candidate(START_FEN, "e2e4", &pv, &[]);
-        assert_eq!(line(&start, &full).unwrap(), vec!["e2e4", "e7e5", "g1f3"]);
+        assert_eq!(line(&start, &full).unwrap(), vec!["e2e4"]);
         let short = candidate(START_FEN, "e2e4", &pv[..2], &[]);
         assert_eq!(line(&start, &short).unwrap(), vec!["e2e4"]);
     }

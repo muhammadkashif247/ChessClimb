@@ -1,5 +1,6 @@
 //! `GET /v1/scenarios`: the user's scenarios grouped by theme, each with its best run status.
 use anyhow::Result;
+use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -11,6 +12,9 @@ pub struct Item {
     pub id: Uuid,
     pub game_id: Uuid,
     pub opp_username: String,
+    pub end_time: DateTime<Utc>,
+    /// The user's result in the game: `win`, `loss` or `draw`.
+    pub result: String,
     pub move_number: i32,
     pub objective: String,
     pub start_cp: Option<i32>,
@@ -39,7 +43,7 @@ pub struct Groups {
 
 pub async fn groups(db: &PgPool, user_id: Uuid) -> Result<Groups> {
     let rows = sqlx::query_as::<_, Row>(
-        "select s.theme, s.id, s.game_id, g.opp_username, s.ply / 2 + 1 as move_number, s.objective, s.start_cp, \
+        "select s.theme, s.id, s.game_id, g.opp_username, g.end_time, g.result, s.ply / 2 + 1 as move_number, s.objective, s.start_cp, \
          case when exists (select 1 from scenario_runs r where r.scenario_id = s.id and r.status = 'passed') then 'passed' \
               when exists (select 1 from scenario_runs r where r.scenario_id = s.id and r.status = 'failed') then 'failed' \
               else 'none' end as best_status \
@@ -59,6 +63,8 @@ pub async fn groups(db: &PgPool, user_id: Uuid) -> Result<Groups> {
                     id: r.item.id,
                     game_id: r.item.game_id,
                     opp_username: r.item.opp_username.clone(),
+                    end_time: r.item.end_time,
+                    result: r.item.result.clone(),
                     move_number: r.item.move_number,
                     objective: r.item.objective.clone(),
                     start_cp: r.item.start_cp,

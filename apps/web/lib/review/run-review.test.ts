@@ -34,7 +34,7 @@ function collect() {
 }
 
 beforeEach(() => {
-  window.sessionStorage.clear();
+  window.localStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -53,7 +53,7 @@ describe('runReview', () => {
     expect(last.analysis.complete).toBe(true);
     expect(last.analysis.sans).toEqual(['e4', 'e5']);
     expect(last.analysis.moves.map((m) => m.side)).toEqual(['white', 'black']);
-    expect(window.sessionStorage.getItem('cc:review:g1')).not.toBeNull();
+    expect(window.localStorage.getItem('cc:review:g1')).not.toBeNull();
   });
 
   it('shows a finished review from the tab cache without calling the server', async () => {
@@ -92,17 +92,17 @@ describe('runReview', () => {
   });
 
   it('fetches afresh when the cached entry is not JSON', async () => {
-    window.sessionStorage.setItem('cc:review:g1', '{not json');
+    window.localStorage.setItem('cc:review:g1', '{not json');
     vi.mocked(clientApi).mockResolvedValueOnce(game);
     const { states, report } = collect();
     await runReview('g1', { engine, report, cancelled: () => false });
     expect(clientApi).toHaveBeenCalledWith('/games/g1/moves');
     expect(states.at(-1)).toMatchObject({ status: 'review', analysis: { complete: true } });
-    expect(JSON.parse(window.sessionStorage.getItem('cc:review:g1') ?? 'null').evals).toHaveLength(3);
+    expect(JSON.parse(window.localStorage.getItem('cc:review:g1') ?? 'null').evals).toHaveLength(3);
   });
 
   it('fetches afresh when the cached evals do not match the positions', async () => {
-    window.sessionStorage.setItem('cc:review:g1', JSON.stringify({ game, evals: [ev, ev, ev, ev, ev] }));
+    window.localStorage.setItem('cc:review:g1', JSON.stringify({ game, evals: [ev, ev, ev, ev, ev] }));
     vi.mocked(clientApi).mockResolvedValueOnce(game);
     const { states, report } = collect();
     await runReview('g1', { engine, report, cancelled: () => false });
@@ -112,7 +112,7 @@ describe('runReview', () => {
 
   it('fetches afresh when the cached moves do not play out', async () => {
     const illegal = { ...game, moves_uci: ['e2e5'] };
-    window.sessionStorage.setItem('cc:review:g1', JSON.stringify({ game: illegal, evals: [ev, ev] }));
+    window.localStorage.setItem('cc:review:g1', JSON.stringify({ game: illegal, evals: [ev, ev] }));
     vi.mocked(clientApi).mockResolvedValueOnce(game);
     const { states, report } = collect();
     await runReview('g1', { engine, report, cancelled: () => false });
@@ -126,7 +126,7 @@ describe('runReview', () => {
     const { states, report } = collect();
     await runReview('g1', { engine: failing, report, cancelled: () => false });
     expect(states.at(-1)).toEqual({ status: 'error', reason: 'engine' });
-    expect(window.sessionStorage.getItem('cc:review:g1')).toBeNull();
+    expect(window.localStorage.getItem('cc:review:g1')).toBeNull();
   });
 });
 
@@ -140,7 +140,7 @@ describe('analyseGame', () => {
     expect(clientApi).not.toHaveBeenCalled();
     expect(engine.evaluate).toHaveBeenCalledTimes(3);
     expect(states.at(-1)).toMatchObject({ status: 'review', analysis: { complete: true, sans: ['e4', 'e5'] } });
-    expect(window.sessionStorage.getItem('cc:review:' + localKey)).not.toBeNull();
+    expect(window.localStorage.getItem('cc:review:' + localKey)).not.toBeNull();
   });
 
   it('shows the cached review for the same key without evaluating', async () => {

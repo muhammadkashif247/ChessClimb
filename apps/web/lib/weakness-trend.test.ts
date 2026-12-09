@@ -38,7 +38,6 @@ describe('trendFor', () => {
   it('returns null when the metric is missing, the trends are null, or the key has no metric', () => {
     const p = progressWith([{ key: 'blunders_per_game', recent: 1, previous: 2, better: 'lower' }]);
     expect(trendFor('piece_safety', p)).toBeNull();
-    expect(trendFor('transfer', p)).toBeNull();
     expect(trendFor('tactics_vision', { ...p, trends: null })).toBeNull();
   });
 });

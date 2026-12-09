@@ -21,9 +21,11 @@ type Props = {
   // Plies played so far. The active move is ply `current`, the move at index current - 1.
   current: number;
   onSelect: (ply: number) => void;
+  // Move index -> seconds the move took, for the user's fast mistakes (spec 16 §3.3).
+  times?: Map<number, number>;
 };
 
-export function MoveList({ sans, analysis, current, onSelect }: Props) {
+export function MoveList({ sans, analysis, current, onSelect, times }: Props) {
   const byIndex = new Map(analysis.map((a) => [a.ply, a] as const));
   const rowCount = Math.ceil(sans.length / 2);
   return (
@@ -40,6 +42,7 @@ export function MoveList({ sans, analysis, current, onSelect }: Props) {
               scored={byIndex.get(white)}
               active={current === white + 1}
               onSelect={onSelect}
+              spent={times?.get(white)}
             />
             {black < sans.length && (
               <MoveCell
@@ -48,6 +51,7 @@ export function MoveList({ sans, analysis, current, onSelect }: Props) {
                 scored={byIndex.get(black)}
                 active={current === black + 1}
                 onSelect={onSelect}
+                spent={times?.get(black)}
               />
             )}
           </li>
@@ -63,12 +67,14 @@ function MoveCell({
   scored,
   active,
   onSelect,
+  spent,
 }: {
   san: string;
   index: number;
   scored?: LiveMove;
   active: boolean;
   onSelect: (ply: number) => void;
+  spent?: number;
 }) {
   return (
     <button
@@ -79,7 +85,10 @@ function MoveCell({
         active ? 'bg-accent text-accent-ink' : 'hover:bg-line'
       }`}
     >
-      <span className="whitespace-nowrap font-semibold">{san}</span>
+      <span className="flex min-w-0 flex-col items-start">
+        <span className="whitespace-nowrap font-semibold">{san}</span>
+        {spent !== undefined && <span className="whitespace-nowrap text-xs text-warn">played in {spent} s</span>}
+      </span>
       {scored && <MoveLabelBadge label={scored.label} />}
     </button>
   );

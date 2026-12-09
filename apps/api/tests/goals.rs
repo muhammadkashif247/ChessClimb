@@ -118,7 +118,7 @@ fn goal<'a>(body: &'a Value, kind: &str) -> &'a Value {
 }
 
 /// Seeds user A's week: three analysed games, one unanalysed draw, a win from last week, and
-/// puzzles and scenario/lesson rows. Returns A's unreviewed blunder loss (G3).
+/// puzzles and scenario/lesson rows. Returns A's unreviewed blunder loss (G3) and the draw, the newest game.
 /// A user's own puzzle (from one of their games), with no attempts yet.
 async fn own_puzzle(pool: &PgPool, uid: Uuid, id: &str) {
     sqlx::query(
@@ -147,7 +147,7 @@ async fn own_attempts(pool: &PgPool, uid: Uuid, id: &str, n: usize) {
     }
 }
 
-async fn seed_user_a(pool: &PgPool, a: Uuid, b: Uuid) -> Uuid {
+async fn seed_user_a(pool: &PgPool, a: Uuid, b: Uuid) -> (Uuid, Uuid) {
     set_weakness(pool, a, &["piece_safety", "time_use", "resigning"]).await;
     let g1 = game(pool, a, "win", "win", vec![150.0, 150.0], 60, true).await; // 300 s, a won position
     move_row(pool, g1, 10, "good", Some(350)).await;
@@ -159,7 +159,7 @@ async fn seed_user_a(pool: &PgPool, a: Uuid, b: Uuid) -> Uuid {
     let g3 = game(pool, a, "loss", "checkmated", vec![250.0, 250.0], 100, true).await; // 500 s, 1 blunder
     tag(pool, g3, "hung_piece", 40).await; // move 21: after the first 15 moves
     move_row(pool, g3, 40, "blunder", Some(-50)).await;
-    game(pool, a, "draw", "agreed", vec![100.0, 100.0], 90, false).await; // not analysed: never counts
+    let draw = game(pool, a, "draw", "agreed", vec![100.0, 100.0], 90, false).await; // not analysed: never counts
     let old = game(pool, a, "win", "win", vec![300.0], 70, true).await; // last week
     sqlx::query("update games set end_time = now() - interval '8 days' where id = $1")
         .bind(old)
@@ -192,7 +192,7 @@ async fn seed_user_a(pool: &PgPool, a: Uuid, b: Uuid) -> Uuid {
             .await
             .unwrap();
     }
-    g3
+    (g3, draw)
 }
 
 #[tokio::test]
@@ -201,6 +201,9 @@ async fn refresh_twice_is_idempotent_and_goal_progress_matches_seed() {
     let (a, b) = (user(&e.pool, 1, Some(488)).await, user(&e.pool, 2, Some(900)).await);
     let token = sign_in(&e.pool, a).await;
     seed_user_a(&e.pool, a, b).await;
+    // Own puzzles solved this week count toward puzzles_solved; the three Lichess solves do not.
+    own_puzzle(&e.pool, a, "own-week").await;
+    own_attempts(&e.pool, a, "own-week", 2).await;
     // A blitz game this week must not count toward rapid goals.
     let blitz = game(&e.pool, a, "loss", "checkmated", vec![500.0], 100, false).await;
     sqlx::query("update games set time_class = 'blitz' where id = $1").bind(blitz).execute(&e.pool).await.unwrap();
@@ -246,7 +249,7 @@ async fn refresh_twice_is_idempotent_and_goal_progress_matches_seed() {
         .await
         .unwrap();
     assert_eq!(early, 2);
-    assert_eq!(goal(&body, "puzzles_solved")["progress"], 3);
+    assert_eq!(goal(&body, "puzzles_solved")["progress"], 2);
     assert_eq!(goal(&body, "review_losses")["progress"], 1);
     let extra = if week::is_even_iso_week(this_week) { "scenarios_passed" } else { "lessons_completed" };
     assert_eq!(goal(&body, extra)["progress"], 2);
@@ -262,7 +265,7 @@ async fn ladder_and_plan_match_the_contract() {
     let e = env(UNREACHABLE).await;
     let (a, b) = (user(&e.pool, 1, Some(488)).await, user(&e.pool, 2, Some(900)).await);
     let token = sign_in(&e.pool, a).await;
-    let g3 = seed_user_a(&e.pool, a, b).await;
+    let (_, draw) = seed_user_a(&e.pool, a, b).await;
     // Two own puzzles solved today: the plan counts these, not the three Lichess solves above.
     own_puzzle(&e.pool, a, "own-plan-1").await;
     own_puzzle(&e.pool, a, "own-plan-2").await;
@@ -288,9 +291,12 @@ async fn ladder_and_plan_match_the_contract() {
     let items = plan["items"].as_array().expect("items");
     let kinds: Vec<&str> = items.iter().filter_map(|i| i["kind"].as_str()).collect();
     assert_eq!(kinds, ["puzzles", "lesson", "scenario", "review", "play", "tutorial"]);
-    assert_eq!(items[0], json!({"kind": "puzzles", "title": "Solve 10 puzzles", "done": 2, "target": 10, "href": "/puzzles"}));
-    // The first uncompleted topic of the 400-600 band, recommended first: L1 and L2 are not topics.
+    // The two own puzzles have no game, so none is due: the title counts 0 positions and the target is 1.
+    assert_eq!(items[0], json!({"kind": "puzzles", "title": "From your games: 0 positions waiting", "done": 1, "target": 1, "href": "/puzzles"}));
+    // Two hung-piece games make that the top habit: the first uncompleted piece-safety lesson, with a reason.
     let lesson_id = items[1]["lesson_id"].as_str().expect("lesson id");
+    assert_eq!(lesson_id, "400-piece-safety");
+    assert_eq!(items[1]["reason"], "Because you hung a piece in 2 of your last 100 games");
     assert_eq!(items[1]["done"], 1, "two lessons completed today, capped at the target of 1");
     assert_eq!(items[1]["href"], format!("/lessons/{lesson_id}"));
     assert_eq!(items[1]["title"], topics::find(lesson_id).expect("a topic").title);
@@ -301,10 +307,11 @@ async fn ladder_and_plan_match_the_contract() {
     assert_eq!(items[2]["title"], "Don't resign this: game vs bob, move 3");
     assert_eq!(items[2]["done"], 1, "two runs passed today, capped at the target of 1");
     assert_eq!(items[2]["href"], format!("/scenarios/run/{}", items[2]["scenario_id"].as_str().unwrap()));
-    assert_eq!(items[3]["game_id"], g3.to_string());
+    // The newest chess game without a review is the draw (not analysed, but still a game); g3 is older.
+    assert_eq!(items[3]["game_id"], draw.to_string());
     assert_eq!(items[3]["done"], 0);
-    assert_eq!(items[3]["href"], format!("/review/{g3}"));
-    assert_eq!(items[3]["title"], "Review your loss vs bob");
+    assert_eq!(items[3]["href"], format!("/review/{draw}"));
+    assert_eq!(items[3]["title"], "Review your last game vs bob");
     assert_eq!(items[4]["done"], 2, "four games ended today, capped at the target of 2");
     assert_eq!(items[4]["target"], 2);
     assert_eq!(items[4]["href"], "https://www.chess.com/play/online");
@@ -315,7 +322,7 @@ async fn clean_opening_games_count_only_games_without_an_early_mistake() {
     let e = env(UNREACHABLE).await;
     let a = user(&e.pool, 9, Some(488)).await;
     let this_week = week::week_start(Utc::now().date_naive());
-    // Clean: a blunder at ply 30 is after the opening, so it does not count against the game.
+    // Clean: a blunder at ply 30 is after the opening (plies 0-29), so it does not count against the game.
     let clean = game(&e.pool, a, "win", "win", vec![100.0], 60, true).await;
     move_row(&e.pool, clean, 30, "blunder", Some(-300)).await;
     // A mistake at ply 10 in the opening: not clean.
@@ -326,6 +333,9 @@ async fn clean_opening_games_count_only_games_without_an_early_mistake() {
     sqlx::query("update games set moves_uci = null where id = $1").bind(pruned).execute(&e.pool).await.unwrap();
     // Not analysed: never counts.
     game(&e.pool, a, "win", "win", vec![100.0], 60, false).await;
+    // A mistake at ply 26 is still the opening (the cutoff is ply 30, as for `opening_error`): not clean.
+    let late_mistake = game(&e.pool, a, "loss", "checkmated", vec![100.0], 60, true).await;
+    move_row(&e.pool, late_mistake, 26, "mistake", Some(10)).await;
     let n = progress::measure(&e.pool, a, "rapid", "clean_opening_games", &json!({}), week::bounds(this_week))
         .await
         .unwrap();
@@ -444,4 +454,37 @@ async fn plan_puzzles_item_is_own_only_and_left_out_without_own_puzzles() {
     let item = &plan["items"][0];
     assert_eq!(item["kind"], "puzzles", "{plan}");
     assert_eq!(item["done"], 1, "{plan}");
+}
+
+/// A chess game of `uid` that ended `hours_ago` hours back, with `reviewed` set or not.
+async fn timed_game(pool: &PgPool, uid: Uuid, result: &str, hours_ago: i64, reviewed: bool) -> Uuid {
+    let id = game(pool, uid, result, "checkmated", vec![100.0], 40, true).await;
+    sqlx::query("update games set end_time = now() - make_interval(hours => $2::int), reviewed_at = case when $3 then now() end where id = $1")
+        .bind(id)
+        .bind(hours_ago)
+        .bind(reviewed)
+        .execute(pool)
+        .await
+        .expect("time game");
+    id
+}
+
+#[tokio::test]
+async fn plan_review_is_the_newest_unreviewed_game_whatever_its_result() {
+    let e = env(UNREACHABLE).await;
+    let a = user(&e.pool, 40, Some(900)).await;
+    let token = sign_in(&e.pool, a).await;
+    let older_win = timed_game(&e.pool, a, "win", 3, false).await;
+    timed_game(&e.pool, a, "loss", 2, true).await; // reviewed: skipped
+    let newest_loss = timed_game(&e.pool, a, "loss", 1, false).await;
+
+    let review = |body: &Value| body["items"].as_array().unwrap().iter().find(|i| i["kind"] == "review").cloned();
+    let (_, plan) = call(&e.app, "GET", "/v1/plan/today", Some(&token), None).await;
+    let item = review(&plan).expect("a review item");
+    assert_eq!(item["game_id"], newest_loss.to_string());
+    assert_eq!(item["title"], "Review your last game vs bob");
+
+    sqlx::query("update games set reviewed_at = now() where id = $1").bind(newest_loss).execute(&e.pool).await.unwrap();
+    let (_, plan) = call(&e.app, "GET", "/v1/plan/today", Some(&token), None).await;
+    assert_eq!(review(&plan).expect("review item")["game_id"], older_win.to_string(), "a win counts too");
 }

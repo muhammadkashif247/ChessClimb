@@ -53,21 +53,23 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 |---|---|---|
 | GET | `/ladder` 🔒 | `{time_class, rating, target, start_rating, started_at, rungs:[{rating, state:'passed'\|'current'\|'next'}]}` (passed + current + the next 15) |
 | GET | `/goals` 🔒 | `{week_start, goals:[{id, kind, title, progress, target, status}]}` |
-| GET | `/plan/today` 🔒 | `{items: PlanItem[]}` (spec 05) |
+| GET | `/plan/today` 🔒 | `{items: PlanItem[]}` (spec 05; item 1 reviews the newest unreviewed chess game, spec 16 §2.5; `PlanItem.reason?: string` is set on the lesson item when it was chosen by the top habit) |
+| GET | `/habits` 🔒 | `{items:[{tag, games, recent, prior, practice}]}`: top 3 game tags by games in the newest 100; `recent` = share (0–1) of the newest 20 games, `prior` = share (0–1) of games 21–100 (0 when there are none); `practice` is a web path (spec 16 §2.4) |
 | GET | `/progress` 🔒 | `{analysed_games, trends, streak, xp, since_start, mistakes_due, last_active_at}` (spec 11). Goal `progress` in `/goals` is clamped to `target`. |
 
 ## Puzzles and drill
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/puzzles/next?n=10&theme=&source=own\|library` 🔒 (`source` defaults to `own`: the user's own puzzles, due first, then never tried by common theme, newest game first; `theme` filters own puzzles and falls back to all own when none match. `library`: Lichess only, due first, then near the rating on weakness themes; `theme` is a Lichess theme name, e.g. `fork`, `mateIn1`; spec 14 §1. Other values → 400 `bad_source`) | `{items: Puzzle[], puzzle_rating}` |
+| GET | `/puzzles/next?n=10&theme=&source=own\|library` 🔒 (`source` defaults to `own`: the user's own puzzles, due first, then never tried by common theme, newest game first; `theme` filters own puzzles strictly (no fallback; an empty list is valid, spec 16 §1.1). `library`: Lichess only, due first, then near the rating on weakness themes; `theme` is a Lichess theme name, e.g. `fork`, `mateIn1`; spec 14 §1. Other values → 400 `bad_source`) | `{items: Puzzle[], puzzle_rating}` |
 | GET | `/puzzles/batch?n=50&source=own\|library` 🔒 (`source` defaults to `own`) | same, for offline |
+| GET | `/puzzles/themes?source=own` 🔒 | `{items:[{theme, count}]}`: the user's own puzzle themes in the newest-100 window, most common first (spec 16 §1.1) |
 | GET | `/puzzles/rush` 🔒 | `{items: Puzzle[]}`: 40 Lichess puzzles, one per rating band climbing from about 600 to 2400. Records nothing (spec 13 §3) |
 | POST | `/puzzles/{id}/attempt` 🔒 | `{solved, ms}` → `{puzzle_rating, delta}` |
 | POST | `/puzzles/attempts/bulk` 🔒 | `{items:[{puzzle_id, solved, ms, at}]}` → `{puzzle_rating}` |
-| GET | `/drill/next` 🔒 | `{id, fen, orientation, last_move_uci, question, options:[{id, text}]}`; 404 `none` |
+| GET | `/drill/next` 🔒 | `{id, fen, orientation, last_move_uci, question, options:[{id, text}], origin: {game_id, opp_username, end_time, move_no}}`; 404 `none` |
 | POST | `/drill/{id}/answer` 🔒 | `{option_id, move_uci, move_ok}` (`move_ok` computed by the browser engine; server checks `move_uci` is legal) → `{threat_correct, move_ok, correct_option_id, best_san, passed}` |
 
-`Puzzle = {id, source:'lichess'|'own', fen, moves: string[], has_setup, rating, themes, game_url?}`
+`Puzzle = {id, source:'lichess'|'own', fen, moves: string[], has_setup, rating, themes, game_url?, origin: PuzzleOrigin|null}`. `PuzzleOrigin = {game_id, opp_username, end_time, color, move_no, played_san, best_san, cp_before, cp_after, mate_before, mate_after, kind:'win'|'save', tags: string[]}` for own puzzles (`move_no = ply/2+1`; `kind` is `win` when `cp_before >= 150` or `mate_before > 0`), `null` for library. Own puzzles have one user move (spec 16 §1.1).
 
 ## Endgames
 | Method | Path | Body → Response |
@@ -79,7 +81,7 @@ Sessions slide: a session with less than 15 days left is extended to 30 days whe
 ## Scenarios
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/scenarios` 🔒 | `{groups:[{theme, title, items:[{id, game_id, opp_username, move_number, objective, start_cp, best_status:'none'\|'passed'\|'failed'}]}]}` |
+| GET | `/scenarios` 🔒 | `{groups:[{theme, title, items:[{id, game_id, opp_username, end_time, result, move_number, objective, start_cp, best_status:'none'\|'passed'\|'failed'}]}]}` |
 | POST | `/scenarios/{id}/runs` 🔒 | → `{run_id, fen, orientation, objective, moves_left:12, engine_skill, start_cp}` |
 | POST | `/scenario-runs/{id}/finish` 🔒 | `{moves_uci: string[], final_cp: number\|null, final_mate: number\|null}` (both sides' moves from the run's FEN, user first, ≤ 12 user moves; final eval from the user's view) → `{status:'passed'\|'failed', final_cp, debrief_facts: {theme, objective, start_cp, final_cp, final_mate, user_moves_san, engine_moves_san, result}}`; 400 `illegal_move`, 409 `not_active` |
 
@@ -109,7 +111,7 @@ The user's first move must equal `solution_uci[0]`.
 ## Coach
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/coach/context` 🔒 | `{band, rating, target, weakness_top:[{key, score, evidence}], goals:[{title, progress, target, status}], recent_games:[{result, opening, tags}]}` (last 5 games). Chat history and AI calls live in the browser (spec 09). |
+| GET | `/coach/context` 🔒 | `{band, rating, target, weakness_top:[{key, score, evidence}], goals:[{title, progress, target, status}], recent_games:[{result, opening, tags}], worst_moves:[{game_id, opp_username, end_time, move_no, played_san, best_san, win_before, win_after, tags}], opening_mistakes:[{opening, color, played_san, best_san, count}]}` (last 5 games; `worst_moves`: the 8 largest win drops among mistakes and blunders in the newest 20 games; `opening_mistakes`: top 5 of `/openings/mine`; spec 16 §1.5). Chat history and AI calls live in the browser (spec 09). |
 
 All `ply` values are 0-based indexes into `moves_uci`. All `*_cp` values are centipawns from the user's view.
 

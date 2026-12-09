@@ -27,6 +27,7 @@ export type PlanItem = {
   title: string;
   done: number;
   target: number;
+  reason?: string;
   href?: string;
   url?: string;
   lesson_id?: string;
@@ -37,6 +38,23 @@ export type PlanItem = {
 export type PlanResponse = { items: PlanItem[] };
 
 // ---- Puzzles and drill ----
+// Where an own puzzle came from (spec 16 §1.2). Library puzzles have origin null.
+export type PuzzleOrigin = {
+  game_id: string;
+  opp_username: string;
+  end_time: string;
+  color: 'white' | 'black';
+  move_no: number;
+  played_san: string;
+  best_san: string;
+  cp_before: number | null;
+  cp_after: number | null;
+  mate_before: number | null;
+  mate_after: number | null;
+  kind: 'win' | 'save';
+  tags: string[];
+};
+
 export type Puzzle = {
   id: string;
   source: 'lichess' | 'own';
@@ -46,7 +64,11 @@ export type Puzzle = {
   rating: number;
   themes: string[];
   game_url?: string;
+  origin: PuzzleOrigin | null;
 };
+
+// GET /puzzles/themes?source=own: the user's own puzzle themes, most common first (spec 16 §1.1).
+export type PuzzleThemesResponse = { items: { theme: string; count: number }[] };
 
 export type PuzzleBatchResponse = { items: Puzzle[]; puzzle_rating: number };
 
@@ -66,6 +88,7 @@ export type DrillNextResponse = {
   last_move_uci: string | null;
   question: string;
   options: { id: string; text: string }[];
+  origin: { game_id: string; opp_username: string; end_time: string; move_no: number } | null;
 };
 
 // move_ok is computed by the browser engine (200k nodes, win% drop < 10); the server checks move_uci is legal.
@@ -77,3 +100,24 @@ export type DrillAnswerResponse = {
   best_san: string;
   passed: boolean;
 };
+
+// ---- Habits (GET /habits, spec 16 §2.4) ----
+export type HabitTag =
+  | 'hung_piece'
+  | 'opening_error'
+  | 'fast_blunder'
+  | 'missed_tactic'
+  | 'missed_mate'
+  | 'failed_conversion'
+  | 'unused_clock_loss'
+  | 'early_resign';
+
+export type Habit = {
+  tag: HabitTag;
+  games: number;
+  recent: number;
+  prior: number;
+  practice: string;
+};
+
+export type HabitsResponse = { items: Habit[] };

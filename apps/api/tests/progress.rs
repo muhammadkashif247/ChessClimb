@@ -1,4 +1,6 @@
 mod common;
+#[path = "training/seed.rs"]
+mod seed;
 
 use api::auth::codes::{hash_token, session_token};
 use axum::http::StatusCode;
@@ -88,8 +90,9 @@ async fn progress_matches_the_contract() {
     }
     // One own puzzle never tried, one solved and one missed attempt.
     sqlx::query(
-        "insert into puzzles (id, source, fen, moves, has_setup, rating, themes, user_id) \
-         values ('own-1', 'own', 'fen', '{}'::text[], false, 1200, '{}'::text[], $1)",
+        "insert into puzzles (id, source, fen, moves, has_setup, rating, themes, user_id, game_id) \
+         values ('own-1', 'own', 'fen', '{}'::text[], false, 1200, '{}'::text[], $1, \
+         (select id from games where user_id = $1 order by end_time desc limit 1))",
     )
     .bind(uid)
     .execute(&env.pool)
@@ -127,4 +130,90 @@ async fn progress_matches_the_contract() {
     assert_eq!(body["since_start"]["games_analysed"], 6);
     assert_eq!(body["mistakes_due"], 1, "the own puzzle was never tried");
     assert!(body["last_active_at"].is_string());
+}
+
+/// An own puzzle on the mate in `game`, at ply 4.
+async fn own_puzzle_in_game(pool: &PgPool, user: Uuid, game: Uuid, id: &str) {
+    sqlx::query(
+        "insert into puzzles (id, source, fen, moves, has_setup, rating, themes, user_id, game_id, ply) \
+         values ($1, 'own', $2, array['d1d8'], false, 1200, array['mate'], $3, $4, 4)",
+    )
+    .bind(id)
+    .bind(seed::MATE_FEN)
+    .bind(user)
+    .bind(game)
+    .execute(pool)
+    .await
+    .expect("insert own puzzle");
+}
+
+/// Mistakes due is the count of the own puzzles `/puzzles/next` serves: newest 100 games, SRS-due or never
+/// tried. A puzzle from a game outside the window never counts.
+#[tokio::test]
+async fn mistakes_due_equals_the_own_puzzles_served_from_the_window() {
+    let env = env(UNREACHABLE).await;
+    let uid = seed::user(&env.pool, 7101, Some(900)).await;
+    let token = seed::sign_in(&env.pool, uid, "mistakes-due-token").await;
+    let old = seed::game(&env.pool, uid, "white", "loss", "checkmated", &["e2e4", "e7e5"], 500).await;
+    let newest = seed::game(&env.pool, uid, "white", "loss", "checkmated", &["e2e4", "e7e5"], 1).await;
+    for hours in 2..=100 {
+        seed::game(&env.pool, uid, "white", "loss", "checkmated", &["e2e4", "e7e5"], hours).await;
+    }
+    for (id, game) in [("p-new", newest), ("p-due", newest), ("p-later", newest), ("p-old", old), ("p-old-due", old)] {
+        own_puzzle_in_game(&env.pool, uid, game, id).await;
+    }
+    for id in ["p-due", "p-later"] {
+        sqlx::query("insert into puzzle_attempts (user_id, puzzle_id, solved, ms, rating_before, rating_after) values ($1, $2, false, 1000, 900, 890)")
+            .bind(uid)
+            .bind(id)
+            .execute(&env.pool)
+            .await
+            .expect("insert attempt");
+    }
+    sqlx::query("insert into srs_items (user_id, kind, item_id, due_at) values ($1, 'puzzle', 'p-due', now() - interval '1 hour'), ($1, 'puzzle', 'p-later', now() + interval '3 days'), ($1, 'puzzle', 'p-old-due', now() - interval '1 hour')")
+        .bind(uid)
+        .execute(&env.pool)
+        .await
+        .expect("insert srs items");
+
+    let (status, body) = call(&env.app, "GET", "/v1/progress", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["mistakes_due"], 2, "p-new (never tried) and p-due (due); not p-later or the old game");
+
+    let (status, served) = call(&env.app, "GET", "/v1/puzzles/next?n=50&source=own", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK, "{served}");
+    let mut ids: Vec<String> = served["items"].as_array().unwrap().iter().map(|i| i["id"].as_str().unwrap().to_string()).collect();
+    ids.sort();
+    assert_eq!(ids, ["p-due", "p-new"], "{served}");
+}
+
+/// A reviewed game and a drill answer each count as a training day for the streak.
+#[tokio::test]
+async fn a_review_and_a_drill_answer_count_as_active_days() {
+    let env = env(UNREACHABLE).await;
+    let reviewer = seed::user(&env.pool, 7102, Some(900)).await;
+    let driller = seed::user(&env.pool, 7103, Some(900)).await;
+    let reviewer_token = seed::sign_in(&env.pool, reviewer, "review-day-token").await;
+    let drill_token = seed::sign_in(&env.pool, driller, "drill-day-token").await;
+    let game = seed::game(&env.pool, reviewer, "white", "loss", "checkmated", &["e2e4", "e7e5"], 1).await;
+    sqlx::query("update games set reviewed_at = now() where id = $1")
+        .bind(game)
+        .execute(&env.pool)
+        .await
+        .expect("mark reviewed");
+    sqlx::query("insert into srs_items (user_id, kind, item_id, due_at, answered_at) values ($1, 'drill', 'g:4', now() + interval '1 day', now())")
+        .bind(driller)
+        .execute(&env.pool)
+        .await
+        .expect("insert drill answer");
+
+    let (status, body) = call(&env.app, "GET", "/v1/progress", Some(&reviewer_token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["streak"]["active_today"], true, "a review today is training: {body}");
+    assert_eq!(body["streak"]["days_this_week"], 1);
+    assert!(body["last_active_at"].is_string());
+
+    let (_, body) = call(&env.app, "GET", "/v1/progress", Some(&drill_token), None).await;
+    assert_eq!(body["streak"]["active_today"], true, "a drill answer today is training: {body}");
+    assert_eq!(body["streak"]["days_this_week"], 1);
 }

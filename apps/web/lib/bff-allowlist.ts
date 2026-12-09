@@ -27,6 +27,7 @@ const RULES: Rule[] = [
   { method: 'GET', path: /^\/plan\/today$/ },
   { method: 'GET', path: /^\/puzzles\/next$/ },
   { method: 'GET', path: /^\/puzzles\/batch$/ },
+  { method: 'GET', path: /^\/puzzles\/themes$/ },
   { method: 'GET', path: /^\/puzzles\/rush$/ },
   { method: 'POST', path: new RegExp(`^/puzzles/${ID}/attempt$`) },
   { method: 'POST', path: /^\/puzzles\/attempts\/bulk$/ },
@@ -41,6 +42,7 @@ const RULES: Rule[] = [
   { method: 'PUT', path: new RegExp(`^/lessons/${ID}$`) },
   { method: 'POST', path: new RegExp(`^/lessons/${ID}/complete$`) },
   { method: 'GET', path: /^\/coach\/context$/ },
+  { method: 'GET', path: /^\/habits$/ },
 ];
 
 // Every method any rule uses. The route module must export a handler for each (see route.test.ts).

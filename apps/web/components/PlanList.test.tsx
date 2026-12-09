@@ -42,3 +42,15 @@ describe('PlanList progress', () => {
     expect(screen.queryByText('Up next')).toBeNull();
   });
 });
+
+describe('PlanList reason', () => {
+  it('shows the reason under the title when the item has one', () => {
+    render(<PlanList items={[{ ...item(0, 1, 'Lesson'), kind: 'lesson', reason: 'Because you hung a piece' }]} />);
+    expect(screen.getByText('Because you hung a piece')).toBeInTheDocument();
+  });
+
+  it('shows no reason line when the item has none', () => {
+    render(<PlanList items={[item(0, 1, 'Puzzles')]} />);
+    expect(screen.queryByText(/Because/)).toBeNull();
+  });
+});

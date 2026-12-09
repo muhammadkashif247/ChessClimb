@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use axum::http::StatusCode;
+use chrono::{DateTime, Utc};
 use serde::Serialize;
 use shakmaty::Color;
 use sqlx::PgPool;
@@ -27,6 +28,16 @@ pub struct DrillView {
     pub last_move_uci: Option<String>,
     pub question: &'static str,
     pub options: Vec<DrillOption>,
+    pub origin: DrillOrigin,
+}
+
+/// The game a drill position came from (spec 16 §3.1). `move_no` is the full-move number of the user's move.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct DrillOrigin {
+    pub game_id: Uuid,
+    pub opp_username: String,
+    pub end_time: DateTime<Utc>,
+    pub move_no: i32,
 }
 
 /// Contract `POST /drill/{id}/answer`.
@@ -46,6 +57,8 @@ struct Spot {
     fen_before: String,
     color: String,
     moves_uci: Option<Vec<String>>,
+    opp_username: String,
+    end_time: DateTime<Utc>,
 }
 
 fn spot_id(game_id: Uuid, ply: i32) -> String {
@@ -95,13 +108,19 @@ pub async fn next(db: &PgPool, user_id: Uuid) -> Result<Option<DrillView>, AppEr
         last_move_uci,
         question: QUESTION,
         options: drill_options::build(&pos, color).options,
+        origin: DrillOrigin {
+            game_id: spot.game_id,
+            opp_username: spot.opp_username.clone(),
+            end_time: spot.end_time,
+            move_no: spot.ply / 2 + 1,
+        },
     }))
 }
 
 /// The user's drill positions, newest game first, each position once.
 async fn candidates(db: &PgPool, user_id: Uuid) -> Result<Vec<Spot>, AppError> {
     let rows = sqlx::query_as::<_, Spot>(
-        "select t.game_id, t.ply, m.fen_before, g.color, g.moves_uci from game_tags t \
+        "select t.game_id, t.ply, m.fen_before, g.color, g.moves_uci, g.opp_username, g.end_time from game_tags t \
          join games g on g.id = t.game_id \
          join move_analysis m on m.game_id = t.game_id and m.ply = t.ply \
          where g.user_id = $1 and t.tag in ('hung_piece', 'opening_error') \

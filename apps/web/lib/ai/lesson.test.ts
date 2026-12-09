@@ -96,7 +96,6 @@ describe('generateLesson legality filtering', () => {
 
 // Black king on e8 is attacked by the rook on e2 while WHITE is to move: the side not to move is in check.
 const OPPOSITE_CHECK = '4k3/8/8/8/8/8/4R3/4K3 w - - 0 1';
-const SELF_CHECK = '4k3/8/8/8/8/8/4R3/4K3 b - - 0 1';
 
 describe('generateLesson server-side rules', () => {
   it('drops a section FEN whose side not to move is in check, keeping the section text', async () => {

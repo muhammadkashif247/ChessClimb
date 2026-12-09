@@ -17,6 +17,10 @@ type Props = {
   // When given, every square click goes here instead of tap-to-move (used by the vision trainer).
   onSquareClick?: (square: string) => void;
   showCoordinates?: boolean;
+  // A square to mark, e.g. the piece to move in a puzzle hint.
+  highlight?: string | null;
+  // A small note above the board that you play Black. Defaults to on for a black orientation.
+  sideNote?: boolean;
 };
 
 type Pending = { from: string; to: string; pieces: PromotionPiece[] };
@@ -26,6 +30,9 @@ const DARK = '#7fa88a';
 const LAST_MOVE = { backgroundColor: 'rgb(255 194 51 / 0.45)' };
 const TARGET = { background: 'radial-gradient(circle, rgba(0,0,0,0.28) 22%, transparent 24%)' };
 const SELECTED = { backgroundColor: 'rgb(34 197 94 / 0.35)' };
+const HIGHLIGHT = { backgroundColor: 'rgb(25 113 194 / 0.4)' };
+// Coordinates: bigger and bold in the page ink, readable on both square colours.
+const NOTATION: CSSProperties = { color: '#2B2A33', fontSize: '0.95rem', fontWeight: 800 };
 
 // chess.js rejects some positions (the empty vision board has no kings). Those have no moves to offer.
 function movesFor(fen: string): string[] {
@@ -36,7 +43,17 @@ function movesFor(fen: string): string[] {
   }
 }
 
-export function Board({ fen, orientation = 'white', onMove, lastMove, arrows, onSquareClick, showCoordinates = true }: Props) {
+export function Board({
+  fen,
+  orientation = 'white',
+  onMove,
+  lastMove,
+  arrows,
+  onSquareClick,
+  showCoordinates = true,
+  highlight,
+  sideNote = orientation === 'black',
+}: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const legal = useMemo(() => movesFor(fen), [fen]);
@@ -83,6 +100,7 @@ export function Board({ fen, orientation = 'white', onMove, lastMove, arrows, on
       squareStyles[parsed.to] = LAST_MOVE;
     }
   }
+  if (highlight) squareStyles[highlight] = HIGHLIGHT;
   if (selected) {
     squareStyles[selected] = SELECTED;
     for (const m of legal) {
@@ -98,6 +116,7 @@ export function Board({ fen, orientation = 'white', onMove, lastMove, arrows, on
 
   return (
     <div className="mx-auto w-full max-w-[560px]">
+      {sideNote && <p className="mb-2 text-sm font-semibold text-subtle">You play Black</p>}
       <Chessboard
         options={{
           id: 'chessclimb-board',
@@ -111,6 +130,10 @@ export function Board({ fen, orientation = 'white', onMove, lastMove, arrows, on
           onPieceDrop,
           onSquareClick: handleSquareClick,
           showNotation: showCoordinates,
+          alphaNotationStyle: NOTATION,
+          numericNotationStyle: NOTATION,
+          darkSquareNotationStyle: NOTATION,
+          lightSquareNotationStyle: NOTATION,
         }}
       />
       {pending && (

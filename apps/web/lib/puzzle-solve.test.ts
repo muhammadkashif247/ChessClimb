@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Puzzle } from './types';
 import {
+  acceptAlternative,
   playAutoMove,
   playUserMove,
   solutionSan,
@@ -18,7 +19,7 @@ const lichess: Puzzle = {
   source: 'lichess',
   fen: '7k/8/6K1/8/8/8/8/R7 b - - 0 1',
   moves: ['h8g8', 'a1a8'],
-  has_setup: true,
+  has_setup: true, origin: null,
   rating: 1200,
   themes: ['mate'],
 };
@@ -28,7 +29,7 @@ const OWN_LINE: Puzzle = {
   source: 'own',
   fen: '7k/8/6K1/8/8/8/8/R7 w - - 0 1',
   moves: ['a1a7', 'h8g8', 'a7a8'],
-  has_setup: false,
+  has_setup: false, origin: null,
   rating: 1400,
   themes: ['hangingPiece'],
   game_url: 'https://www.chess.com/game/live/1',
@@ -91,5 +92,24 @@ describe('puzzle solving', () => {
   it('ignores user moves when it is not the user turn', () => {
     const s = startSolve(lichess);
     expect(playUserMove(lichess, s, 'a1a8')).toBe(s);
+  });
+});
+
+describe('acceptAlternative', () => {
+  it('counts an also-good move as solved and moves the position on', () => {
+    const p: Puzzle = {
+      id: 'x',
+      source: 'lichess',
+      fen: '4k3/8/8/8/8/8/8/R3K3 w - - 0 1',
+      moves: ['a1a2'],
+      has_setup: false,
+      rating: 1200,
+      themes: [],
+      origin: null,
+    };
+    const after = acceptAlternative(startSolve(p), 'a1a7');
+    expect(after.status).toBe('solved');
+    expect(after.next).toBe(1);
+    expect(after.fen).toBe('4k3/R7/8/8/8/8/8/4K3 b - - 1 1');
   });
 });

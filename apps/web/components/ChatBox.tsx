@@ -140,7 +140,7 @@ export function ChatBox({ context = null }: { context?: CoachContext | null }) {
       <ol aria-label="Conversation" aria-live="polite" className="flex flex-col gap-3">
         {turns.length === 0 && built.length === 0 && <li className="text-subtle">Ask a question to start.</li>}
         {turns.map((m, i) => {
-          const parsed = m.role === 'user' ? { text: m.content, actions: [] } : parseActions(m.content);
+          const parsed = m.role === 'user' ? { text: m.content, actions: [] } : parseActions(m.content, ctx.worst_moves.map((w) => w.game_id));
           return (
             <Bubble
               key={i}

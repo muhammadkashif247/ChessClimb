@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { AnalysingNote } from '@/components/AnalysingNote';
 import { RatingChart } from '@/components/RatingChart';
+import { HabitsCard } from '@/components/HabitsCard';
 import { WeaknessCard } from '@/components/WeaknessCard';
 import { api } from '@/lib/api';
 import { loadOrNull } from '@/lib/load';
-import type { InsightsResponse } from '@/lib/types';
+import type { HabitsResponse, InsightsResponse } from '@/lib/types';
 import type { DeepInsights } from '@/lib/types/deep';
 import type { Progress } from '@/lib/types/progress';
 import { ClockHabits } from './ClockHabits';
@@ -26,10 +27,11 @@ function Panel({ id, title, children }: { id: string; title: string; children: R
 }
 
 export default async function InsightsPage() {
-  const [insights, progress, deep] = await Promise.all([
+  const [insights, progress, deep, habits] = await Promise.all([
     loadOrNull(api<InsightsResponse>('/insights')),
     loadOrNull(api<Progress>('/progress')),
     loadOrNull(api<DeepInsights>('/insights/deep')),
+    loadOrNull(api<HabitsResponse>('/habits')),
   ]);
 
   if (!insights) {
@@ -48,6 +50,8 @@ export default async function InsightsPage() {
         <h1 className="text-2xl font-bold">Insights</h1>
         <p className="text-subtle">{all.games_total} games across all time controls</p>
       </div>
+
+      {habits && <HabitsCard items={habits.items} />}
 
       <Panel id="rating-title" title="Rating history">
         <RatingChart history={all.rating_history} />

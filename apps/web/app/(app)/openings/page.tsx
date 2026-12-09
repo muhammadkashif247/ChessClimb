@@ -29,6 +29,10 @@ export default async function Page() {
     );
   }
 
+  // Only repeated mistakes (in two or more games) are listed; single ones sit under "One-offs".
+  const repeated = data.mistakes.filter((m) => m.count >= 2);
+  const oneOffs = data.mistakes.filter((m) => m.count < 2);
+
   return (
     <Shell>
       <section aria-labelledby="play-title" className="flex flex-col gap-3">
@@ -46,10 +50,20 @@ export default async function Page() {
         <h2 id="wrong-title" className="text-lg font-semibold">
           Where you go wrong
         </h2>
-        {data.mistakes.length === 0 ? (
-          <p className="text-subtle">No opening mistakes found in your last 100 games.</p>
+        {repeated.length > 0 ? (
+          <MistakeList mistakes={repeated} />
         ) : (
-          <MistakeList mistakes={data.mistakes} />
+          <>
+            <p className="text-subtle">No repeated opening mistakes in your last 100 games. Nice.</p>
+            {oneOffs.length > 0 && (
+              <details className="card">
+                <summary className="cursor-pointer font-semibold">One-offs</summary>
+                <div className="mt-3">
+                  <MistakeList mistakes={oneOffs} />
+                </div>
+              </details>
+            )}
+          </>
         )}
       </section>
 

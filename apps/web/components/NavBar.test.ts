@@ -7,21 +7,50 @@ const tab = (label: string) => {
   return item;
 };
 
-describe('NavBar isActive', () => {
-  it.each(['/train', '/practice', '/endgames', '/puzzles/rush', '/vision', '/play', '/play/review', '/analysis'])(
-    'highlights Train on %s',
-    (path) => {
-      expect(isActive(tab('Train'), path)).toBe(true);
-      expect(isActive(tab('Puzzles'), path)).toBe(false);
-    },
-  );
+const TABS = ['Today', 'Train', 'Insights', 'Learn', 'Me'];
 
-  it('keeps /puzzles on the Puzzles tab', () => {
-    expect(isActive(tab('Puzzles'), '/puzzles')).toBe(true);
-    expect(isActive(tab('Train'), '/puzzles')).toBe(false);
+// The one tab that lights up for a route, or undefined when none does.
+function activeTabFor(path: string): string | undefined {
+  return TABS.find((label) => isActive(tab(label), path));
+}
+
+describe('NavBar tabs', () => {
+  it('has the five tabs in order', () => {
+    expect(NAV_ITEMS.map((i) => i.label)).toEqual(TABS);
+  });
+
+  it.each([
+    '/train',
+    '/puzzles',
+    '/puzzles/rush',
+    '/practice',
+    '/scenarios',
+    '/scenarios/run/abc',
+    '/endgames',
+    '/openings',
+    '/drill',
+    '/vision',
+    '/play',
+    '/play/review',
+  ])('highlights Train on %s', (path) => {
+    expect(activeTabFor(path)).toBe('Train');
+  });
+
+  it.each(['/insights', '/ladder', '/games', '/review/abc'])('highlights Insights on %s', (path) => {
+    expect(activeTabFor(path)).toBe('Insights');
+  });
+
+  it.each(['/learn', '/lessons', '/coach', '/analysis'])('highlights Learn on %s', (path) => {
+    expect(activeTabFor(path)).toBe('Learn');
+  });
+
+  it('highlights Today on /today and Me on /me', () => {
+    expect(activeTabFor('/today')).toBe('Today');
+    expect(activeTabFor('/me')).toBe('Me');
   });
 
   it('does not match a sibling route that only shares a prefix', () => {
     expect(isActive(tab('Train'), '/playground')).toBe(false);
+    expect(activeTabFor('/playground')).toBeUndefined();
   });
 });

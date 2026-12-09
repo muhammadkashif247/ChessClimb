@@ -3,7 +3,7 @@ import type { ScenarioItem, ScenariosResponse } from './types';
 import { nextUnpassed } from './next-scenario';
 
 function item(id: string, best_status: ScenarioItem['best_status']): ScenarioItem {
-  return { id, game_id: 'g', opp_username: 'opp', move_number: 10, objective: 'win', start_cp: 0, best_status };
+  return { id, game_id: 'g', opp_username: 'opp', end_time: '2026-12-01T12:00:00Z', result: 'loss', move_number: 10, objective: 'win', start_cp: 0, best_status };
 }
 
 const data: ScenariosResponse = {

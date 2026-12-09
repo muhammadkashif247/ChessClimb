@@ -20,6 +20,8 @@ const CTX: CoachContext = {
   weakness_top: [],
   goals: [],
   recent_games: [],
+  worst_moves: [],
+  opening_mistakes: [],
 };
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 

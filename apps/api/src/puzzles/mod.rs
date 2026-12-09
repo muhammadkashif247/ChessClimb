@@ -5,6 +5,7 @@ pub mod drill;
 pub mod drill_options;
 pub mod elo;
 pub mod model;
+pub mod origin;
 pub mod own;
 pub mod own_build;
 pub mod rush;

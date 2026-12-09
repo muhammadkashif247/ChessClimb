@@ -1,3 +1,4 @@
+import { tidyOpeningName } from '@/lib/opening-name';
 import type { OpeningRecord } from '@/lib/types/openings-mine';
 
 // "What you play": one row per opening and colour, with the W / L / D counts.
@@ -24,7 +25,7 @@ export function OpeningsTable({ rows }: { rows: OpeningRecord[] }) {
         <tbody>
           {rows.map((row) => (
             <tr key={`${row.name}-${row.color}`} className="border-t-2 border-line">
-              <td className="px-4 py-3 font-semibold">{row.name}</td>
+              <td className="px-4 py-3 font-semibold">{tidyOpeningName(row.name)}</td>
               <td className="px-4 py-3">{row.color === 'white' ? 'White' : 'Black'}</td>
               <td className="px-4 py-3 text-right">{row.games}</td>
               <td className="px-4 py-3 text-right">{`${row.win} / ${row.loss} / ${row.draw}`}</td>

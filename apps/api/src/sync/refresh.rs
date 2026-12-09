@@ -8,6 +8,9 @@ use super::progress::set_progress;
 use crate::analysis::pending::{RANKED, WINDOW};
 use crate::chesscom::dto::StatsDoc;
 
+/// Puzzle rating for a user with no game rating yet.
+const DEFAULT_PUZZLE_SEED: i32 = 800;
+
 /// Refreshes the ratings, stores the all-games stats, marks the chess games as queued for analysis and
 /// sets the round `done`.
 pub async fn finish(conn: &mut PgConnection, user_id: Uuid, stats: &StatsDoc, done: i32, total: i32) -> Result<()> {
@@ -18,7 +21,9 @@ pub async fn finish(conn: &mut PgConnection, user_id: Uuid, stats: &StatsDoc, do
             .bind(user_id)
             .fetch_one(&mut *conn)
             .await?;
-    let tactics = if has_attempts { None } else { stats.tactics_rating().map(|r| r as f32) };
+    // Chess.com's tactics rating is not ours to seed from (spec 16 §1.1): with no attempts the puzzle rating
+    // starts at the game rating.
+    let seed_puzzle = if has_attempts { None } else { Some(game_rating.unwrap_or(DEFAULT_PUZZLE_SEED) as f32) };
     sqlx::query(
         "update users set game_rating = $2, primary_time_class = $3, \
          puzzle_rating = coalesce($4, puzzle_rating), last_synced_at = now() where id = $1",
@@ -26,7 +31,7 @@ pub async fn finish(conn: &mut PgConnection, user_id: Uuid, stats: &StatsDoc, do
     .bind(user_id)
     .bind(game_rating)
     .bind(primary)
-    .bind(tactics)
+    .bind(seed_puzzle)
     .execute(&mut *conn)
     .await?;
     set_progress(&mut *conn, user_id, "done", done, total, "").await?;

@@ -65,12 +65,13 @@ pub async fn measure(
             .await?
         }
         "clean_opening_games" => {
-            // No mistake or blunder before ply 24 (the first 12 moves). Pruned games have no moves: never count.
+            // No mistake or blunder before ply 30 (the first 15 moves), the opening cutoff. Pruned games have no
+            // moves: never count.
             games(
                 "select count(*) from games g where g.user_id = $1 and g.end_time >= $2 and g.end_time < $3 \
                  and g.rules = 'chess' and g.time_class = $4 and g.analysis_status = 'done' \
                  and g.moves_uci is not null and not exists (select 1 from move_analysis m \
-                   where m.game_id = g.id and m.ply < 24 and m.label in ('mistake', 'blunder'))",
+                   where m.game_id = g.id and m.ply < 30 and m.label in ('mistake', 'blunder'))",
             )
             .fetch_one(db)
             .await?
@@ -87,8 +88,9 @@ pub async fn measure(
         }
         "puzzles_solved" => {
             count(
-                "select count(*) from puzzle_attempts where user_id = $1 and solved \
-                 and created_at >= $2 and created_at < $3",
+                "select count(*) from puzzle_attempts a join puzzles p on p.id = a.puzzle_id \
+                 where a.user_id = $1 and a.solved and p.source = 'own' \
+                 and a.created_at >= $2 and a.created_at < $3",
             )
             .fetch_one(db)
             .await?

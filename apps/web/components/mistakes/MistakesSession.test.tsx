@@ -25,7 +25,7 @@ const puzzle = (id: string): Puzzle => ({
   source: 'own',
   fen: 'k7/8/8/8/8/8/8/K7 w - - 0 1',
   moves: ['a1a2'],
-  has_setup: false,
+  has_setup: false, origin: null,
   rating: 1200,
   themes: ['fork'],
 });

@@ -12,7 +12,7 @@ export default function Page() {
           </p>
         </div>
         <Link href="/puzzles/rush" className="btn w-fit">
-          Puzzle rush
+          Timed puzzles
         </Link>
       </div>
       <PuzzleTrainer source="library" />

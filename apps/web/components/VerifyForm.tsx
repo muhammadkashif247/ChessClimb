@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { readApiError } from '@/lib/http';
 import { clearLocalData } from '@/lib/local-data';
 import { loadVerification } from '@/lib/verification';
@@ -15,6 +15,13 @@ const VERIFY_ERRORS: Record<string, string> = {
     'We cannot see the code on your profile yet. Paste it into the Location field, press Save, then try again. chess.com can take a moment to show changes; wait a minute and press Verify again.',
   expired: 'This code has expired.',
 };
+
+const subscribeNone = () => () => {};
+
+// Local time: empty on the server and first client render, filled in after hydration.
+function ExpiresAt({ iso }: { iso: string }) {
+  return useSyncExternalStore(subscribeNone, () => new Date(iso).toLocaleTimeString(), () => '');
+}
 
 export function VerifyForm() {
   const router = useRouter();
@@ -76,7 +83,7 @@ export function VerifyForm() {
     <>
       <h1 className="text-h1">Prove it is your account</h1>
       <p className="text-subtle">
-        Code expires at {new Date(verification.expires_at).toLocaleTimeString()}.
+        Code expires at <ExpiresAt iso={verification.expires_at} />.
       </p>
 
       <div className="card flex flex-col gap-3">

@@ -1,7 +1,10 @@
+import Link from 'next/link';
 import { PHASE_KEYS, weakestPhase, type PhaseKey } from '@/lib/insights-deep';
 import type { DeepInsights, PhaseStats } from '@/lib/types/deep';
 
 const LABELS: Record<PhaseKey, string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' };
+// Where each phase is practised (spec 16 §3.2).
+const PRACTISE: Record<PhaseKey, string> = { opening: '/openings', middlegame: '/puzzles', endgame: '/endgames' };
 
 function fixed(value: number | null, suffix = ''): string {
   return value === null ? '—' : `${value.toFixed(1)}${suffix}`;
@@ -13,13 +16,13 @@ export function PhaseTiles({ phases }: { phases: DeepInsights['phases'] }) {
   return (
     <ul className="grid gap-4 md:grid-cols-3">
       {PHASE_KEYS.map((key) => (
-        <PhaseTile key={key} label={LABELS[key]} stats={phases[key]} weakest={key === weakest} />
+        <PhaseTile key={key} label={LABELS[key]} href={PRACTISE[key]} stats={phases[key]} weakest={key === weakest} />
       ))}
     </ul>
   );
 }
 
-function PhaseTile({ label, stats, weakest }: { label: string; stats: PhaseStats; weakest: boolean }) {
+function PhaseTile({ label, href, stats, weakest }: { label: string; href: string; stats: PhaseStats; weakest: boolean }) {
   return (
     <li className="card flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -46,6 +49,9 @@ function PhaseTile({ label, stats, weakest }: { label: string; stats: PhaseStats
           </div>
         </dl>
       )}
+      <Link href={href} className="w-fit font-semibold text-accent underline underline-offset-4">
+        Practise
+      </Link>
     </li>
   );
 }

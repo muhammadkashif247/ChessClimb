@@ -27,6 +27,7 @@ const QUESTION: DrillNextResponse = {
     { id: 'a', text: 'Your queen is attacked' },
     { id: 'b', text: 'Nothing big' },
   ],
+  origin: null,
 };
 const ANSWER: DrillAnswerResponse = {
   threat_correct: true,
@@ -94,5 +95,21 @@ describe('DrillQuestion', () => {
       captured.onMove?.('e2e4');
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be checked or saved');
+  });
+
+  it('says which of your games the position came from', async () => {
+    vi.mocked(clientApi).mockResolvedValue({
+      ...QUESTION,
+      origin: { game_id: 'g9', opp_username: 'rival', end_time: '2026-11-02T10:00:00Z', move_no: 14 },
+    });
+    render(<DrillQuestion />);
+    expect(await screen.findByText('From your game vs rival · 2 Nov 2026 · move 14')).toBeInTheDocument();
+  });
+
+  it('shows no origin line for a position without one', async () => {
+    vi.mocked(clientApi).mockResolvedValue(QUESTION);
+    render(<DrillQuestion />);
+    await screen.findByRole('radio', { name: 'Your queen is attacked' });
+    expect(screen.queryByText(/From your game/)).not.toBeInTheDocument();
   });
 });

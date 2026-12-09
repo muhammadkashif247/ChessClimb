@@ -1,13 +1,22 @@
 //! Puzzle selection for `/puzzles/next` and `/batch` (spec 14 §1). `own` picks the user's own puzzles from
 //! their games; `library` picks Lichess puzzles only. Neither source ever returns the other.
 use anyhow::Result;
+use chrono::{DateTime, Utc};
+use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::model::{Puzzle, COLUMNS};
+use super::{
+    model::{Puzzle, COLUMNS},
+    origin,
+};
 
 /// Lichess puzzles are taken within this many rating points of the user's puzzle rating.
 const RATING_WINDOW: i32 = 150;
+
+/// The window own puzzles come from: the user's newest 100 standard games (spec 16 §1.1). Needs `$1` = user.
+const RECENT: &str = "recent as (select id from games where user_id = $1 and rules = 'chess' \
+    order by end_time desc, id desc limit 100)";
 
 /// Which puzzles to pick: the user's own (`source=own`, the default) or the Lichess library.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,22 +37,46 @@ impl Source {
 }
 
 /// Picks `n` puzzles from `source`. Returns them with the user's current puzzle rating.
-/// `theme` filters own puzzles (all own puzzles when none match) and overrides the weakness themes for
-/// Lichess puzzles.
+/// `theme` filters own puzzles strictly (an empty list is a valid answer, spec 16 §1.1) and overrides the
+/// weakness themes for Lichess puzzles.
 pub async fn pick(db: &PgPool, user_id: Uuid, n: usize, theme: Option<&str>, source: Source) -> Result<(Vec<Puzzle>, f32)> {
     let (rating, themes) = rating_and_themes(db, user_id, theme).await?;
-    let out = match source {
-        Source::Own => {
-            let out = own_set(db, user_id, n, theme).await?;
-            if out.is_empty() && theme.is_some() {
-                own_set(db, user_id, n, None).await?
-            } else {
-                out
-            }
-        }
+    let mut out = match source {
+        Source::Own => own_set(db, user_id, n, theme).await?,
         Source::Library => library_set(db, user_id, n, rating, &themes).await?,
     };
+    origin::attach(db, &mut out).await?;
     Ok((out, rating))
+}
+
+/// The user's own puzzle themes in the window, most common first (contract `GET /puzzles/themes`).
+pub async fn own_themes(db: &PgPool, user_id: Uuid) -> Result<Vec<ThemeCount>> {
+    let sql = format!(
+        "with {RECENT} select t.theme, count(*) as count from puzzles p cross join unnest(p.themes) as t(theme) \
+         where p.user_id = $1 and p.source = 'own' and p.game_id in (select id from recent) \
+         group by t.theme order by count desc, t.theme"
+    );
+    Ok(sqlx::query_as::<_, ThemeCount>(&sql).bind(user_id).fetch_all(db).await?)
+}
+
+/// A theme and how many of the user's own puzzles carry it.
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ThemeCount {
+    pub theme: String,
+    pub count: i64,
+}
+
+/// How many own puzzles are in the window and either SRS-due or never attempted: the `mistakes_due` count
+/// on `/progress`. The same predicate as `own_set` with no limit and no theme.
+pub async fn own_due_count(db: &PgPool, user_id: Uuid, now: DateTime<Utc>) -> Result<i64> {
+    let sql = format!(
+        "with {RECENT} select count(*) from puzzles p where p.user_id = $1 and p.source = 'own' \
+         and p.game_id in (select id from recent) \
+         and (exists (select 1 from srs_items s where s.user_id = $1 and s.kind = 'puzzle' and s.item_id = p.id \
+           and s.due_at <= $2) \
+           or not exists (select 1 from puzzle_attempts a where a.user_id = $1 and a.puzzle_id = p.id))"
+    );
+    Ok(sqlx::query_scalar(&sql).bind(user_id).bind(now).fetch_one(db).await?)
 }
 
 /// Own puzzles: due first, then never tried, most common theme first, newest game first.
@@ -91,9 +124,10 @@ fn taken(puzzles: &[Puzzle]) -> Vec<String> {
 /// Due SRS puzzles of `source` (`own` or `lichess`), soonest first, optionally on `theme`.
 async fn due(db: &PgPool, user_id: Uuid, limit: usize, source: &str, theme: Option<&str>) -> Result<Vec<Puzzle>> {
     let sql = format!(
-        "select {COLUMNS} from srs_items s join puzzles p on p.id = s.item_id \
+        "with {RECENT} select {COLUMNS} from srs_items s join puzzles p on p.id = s.item_id \
          left join games g on g.id = p.game_id \
          where s.user_id = $1 and s.kind = 'puzzle' and s.due_at <= now() and p.source = $3 \
+         and (p.source = 'lichess' or p.game_id in (select id from recent)) \
          and ($4::text is null or $4 = any(p.themes)) order by s.due_at limit $2"
     );
     let rows = sqlx::query_as::<_, Puzzle>(&sql)
@@ -111,8 +145,7 @@ async fn due(db: &PgPool, user_id: Uuid, limit: usize, source: &str, theme: Opti
 /// then newest game first.
 async fn own(db: &PgPool, user_id: Uuid, limit: usize, exclude: &[String], theme: Option<&str>) -> Result<Vec<Puzzle>> {
     let sql = format!(
-        "with recent as (select id from games where user_id = $1 and rules = 'chess' \
-           order by end_time desc, id desc limit 100), \
+        "with {RECENT}, \
          theme_counts as (select t.theme, count(*) as n from puzzles q cross join unnest(q.themes) as t(theme) \
            where q.user_id = $1 and q.source = 'own' group by t.theme), \
          puzzle_top as (select p2.id, max(tc.n) as top from puzzles p2 cross join unnest(p2.themes) as t(theme) \

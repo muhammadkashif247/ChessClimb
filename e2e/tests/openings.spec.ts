@@ -15,13 +15,18 @@ test('openings: "What you play" shows; mistakes and the drill show only when the
   if (mine.openings.length === 0) await expect(page.getByText('Sync games to see your openings.').first()).toBeVisible();
   else await expect(page.getByRole('region', { name: 'What you play' }).getByRole('row').nth(1)).toBeVisible();
 
+  // Only mistakes repeated in 2+ games are listed; single ones sit under "One-offs".
+  const repeated = mine.mistakes.filter((m) => m.count >= 2);
+  if (repeated.length === 0) await expect(page.getByText('No repeated opening mistakes in your last 100 games. Nice.')).toBeVisible();
+  else {
+    const m = repeated[0]!;
+    await expect(page.getByText(new RegExp(`: you played ${m.played_san} in ${m.count} games`)).first()).toBeVisible();
+  }
+
   if (mine.mistakes.length === 0) {
-    await expect(page.getByText('No opening mistakes found in your last 100 games.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Drill these positions' })).toHaveCount(0);
   } else {
-    const m = mine.mistakes[0]!;
-    await expect(page.getByText(`${m.opening}: you played ${m.played_san} (${m.count}× in your games)`)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Drill these positions' })).toBeVisible();
-    await expect(page.getByText(`Find a better move than ${m.played_san}`)).toBeVisible();
+    await expect(page.getByText(`Find a better move than ${mine.mistakes[0]!.played_san}`)).toBeVisible();
   }
 });

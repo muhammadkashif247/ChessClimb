@@ -5,6 +5,7 @@ import { Board } from '@/components/Board';
 import { getEngine } from '@/lib/engine/engine';
 import { uciToSan } from '@/lib/chess';
 import { gradeRetry, retryTargets } from '@/lib/review/retry';
+import { recordRetryMiss } from '@/lib/review/retry-practice';
 import type { Analysis } from '@/lib/review/types';
 
 type Status = 'idle' | 'checking' | 'right' | 'wrong' | 'error';
@@ -20,6 +21,8 @@ export function RetryMistakes({ analysis, onExit }: { analysis: Analysis; onExit
   const [showAnswer, setShowAnswer] = useState(false);
   // Bumped on Next, so a grade that arrives late for the previous move is ignored.
   const round = useRef(0);
+  // When the current position was shown, for the practice attempt's time.
+  const shownAt = useRef(Date.now());
 
   const move = targets[index];
   if (!move) {
@@ -54,6 +57,7 @@ export function RetryMistakes({ analysis, onExit }: { analysis: Analysis; onExit
         if (round.current !== current) return;
         setStatus(ok ? 'right' : 'wrong');
         if (ok) setFound((n) => n + 1);
+        else void recordRetryMiss(game.id, move.ply, Date.now() - shownAt.current);
       })
       .catch(() => {
         if (round.current === current) setStatus('error');
@@ -62,6 +66,7 @@ export function RetryMistakes({ analysis, onExit }: { analysis: Analysis; onExit
 
   function next() {
     round.current += 1;
+    shownAt.current = Date.now();
     setIndex((i) => i + 1);
     setStatus('idle');
     setPlayed(null);

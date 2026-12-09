@@ -1,4 +1,5 @@
 import { formatScore } from '@/lib/format';
+import { tidyOpeningName } from '@/lib/opening-name';
 import type { AllGames } from '@/lib/types';
 
 type Row = AllGames['openings'][number];
@@ -32,7 +33,7 @@ export function OpeningsTable({ rows }: { rows: Row[] }) {
           {rows.map((row) => (
             <tr key={`${row.name}-${row.color}`} className="border-t border-line">
               <th scope="row" className="py-2 pr-3 font-medium">
-                {row.name}
+                {tidyOpeningName(row.name)}
               </th>
               <td className="py-2 pr-3 capitalize">{row.color}</td>
               <td className="py-2 pr-3 text-right tabular-nums">{row.games}</td>

@@ -18,7 +18,7 @@ function wrongMove(p: Puzzle): string {
   return bad!;
 }
 
-test('puzzles: a hint is written by the AI, a wrong move gets the AI why-card, and the key never leaks', async ({ page, request }) => {
+test('puzzles: a hint is deterministic, a wrong move gets the AI why-card, and the key never leaks', async ({ page, request }) => {
   await seedKey(page);
   await resetLlm(request);
   const leaks = watchKeyLeaks(page);
@@ -36,11 +36,11 @@ test('puzzles: a hint is written by the AI, a wrong move gets the AI why-card, a
 
   const hint = page.getByRole('region', { name: 'Hint' });
   await page.getByRole('button', { name: 'Hint', exact: true }).click();
-  await expect(hint.getByText('Look for a back-rank idea')).toBeVisible({ timeout: 30_000 });
-  await expect(hint.getByText('Written by your AI')).toBeVisible();
+  await expect(hint.getByRole('button', { name: 'Show me where' })).toBeVisible();
+  await expect(hint.locator('p').first()).not.toBeEmpty();
 
   await playUci(page, wrongMove(first));
-  await expect(page.getByText('Not this time. The solution is below.')).toBeVisible();
+  await expect(page.getByText('Not this time. The solution is below.')).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: "Why didn't that work?" }).click();
   const why = page.getByRole('region', { name: "Why didn't that work?" });
   await expect(why.getByText('This move leaves the back rank open')).toBeVisible({ timeout: 30_000 });

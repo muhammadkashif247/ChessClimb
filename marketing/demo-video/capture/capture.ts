@@ -3,6 +3,7 @@
 // Writes remotion/public/capture/manifest.json. Runs against the local test stack (docker compose --profile test).
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from '../../../e2e/node_modules/@playwright/test';
 
@@ -638,4 +639,223 @@ test('capture analysis clip only', async ({ browser }) => {
   await analysisClip(browser);
   writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
   console.log('analysis entry patched');
+});
+
+// v3 extra clips (dark). Run with EXTRA_ONLY=1: patches only these entries in manifest.json.
+// Forces dark before the app loads (emulated scheme, stored preference, and data-theme on DOMContentLoaded).
+async function forceDark(page: Page) {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('cc:theme', 'dark');
+    } catch {}
+    const set = () => {
+      const r = document.documentElement;
+      if (!r) return;
+      r.dataset.theme = 'dark';
+      r.style.colorScheme = 'dark';
+    };
+    set();
+    document.addEventListener('DOMContentLoaded', set);
+  });
+}
+async function assertDark(page: Page, name: string) {
+  await page.waitForFunction(() => document.documentElement?.dataset.theme !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
+  const t = await page.evaluate(() => document.documentElement.dataset.theme);
+  console.log(`${name}: theme=${t}`);
+  if (t !== 'dark') {
+    const dump = await page.evaluate(() => ({ url: location.pathname, ready: document.readyState, html: document.documentElement.outerHTML.slice(0, 160) }));
+    throw new Error(`${name} page is ${t}, not dark: ${JSON.stringify(dump)}`);
+  }
+}
+
+// v3 extra clips (dark). Run with EXTRA_ONLY=1: patches only these entries in manifest.json.
+const { Chess } = createRequire(join(ROOT, 'apps/web/package.json'))('chess.js') as {
+  Chess: new (fen: string) => { move: (san: string) => { from: string; to: string; promotion?: string } | null };
+};
+const uciFor = (fen: string, san: string) => {
+  const m = new Chess(fen).move(san);
+  if (!m) throw new Error(`illegal ${san} in ${fen}`);
+  return `${m.from}${m.to}${m.promotion ?? ''}`;
+};
+
+ async function gamesClip(browser: Browser) {
+  const clock = new Clock();
+  const dir = join(RAW, 'games');
+  const ctx = await newContext(browser, { theme: 'dark', dpr: 1, videoDir: dir });
+  const page = await ctx.newPage();
+  await forceDark(page);
+  const events: Event[] = [];
+  await page.goto('/games');
+  await expect(page.getByRole('heading', { name: 'Your games' })).toBeVisible({ timeout: 30_000 });
+  await assertDark(page, 'games');
+  const readyMs = clock.now();
+  await settle(page, 600);
+  const list = page.locator('ul').filter({ has: page.locator('a[href^="/review/"]') }).first();
+  const box = { list: await boxOf(list, clock.now()), firstRow: await boxOf(list.locator('li').first(), clock.now()) };
+  const newBadge = await boxOf(page.getByText('New', { exact: true }).first(), clock.now()).catch(() => box.firstRow);
+  events.push({ tMs: clock.now(), type: 'appear', label: 'Games list' });
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.move(960, 600);
+    await page.mouse.wheel(0, 220);
+    await page.waitForTimeout(550);
+  }
+  const row = list.locator('li').nth(2);
+  await row.hover();
+  const hb = await row.boundingBox();
+  events.push({ tMs: clock.now(), type: 'click', x: Math.round((hb?.x ?? 0) + (hb?.width ?? 0) / 2), y: Math.round((hb?.y ?? 0) + (hb?.height ?? 0) / 2), label: 'Row hover' });
+  await page.waitForTimeout(1500);
+  await page.mouse.wheel(0, -1000);
+  await page.waitForTimeout(700);
+  await page.mouse.move(0, 0);
+  const durationMs = await finishClip('games', page, ctx, dir);
+  manifest.clips.games = {
+    file: 'clips/games.mp4',
+    durationMs,
+    startTrimMs: Math.max(0, readyMs - 300),
+    events,
+    boxes: { ...box, newBadge: { ...newBadge, tMs: clock.now() } },
+  };
+}
+
+async function openingsClip(browser: Browser) {
+  const clock = new Clock();
+  const dir = join(RAW, 'openings');
+  const ctx = await newContext(browser, { theme: 'dark', dpr: 1, videoDir: dir });
+  const page = await ctx.newPage();
+  await forceDark(page);
+  const events: Event[] = [];
+  type Mistake = { fen: string; best_uci: string; played_san: string };
+  const data = (await (await page.request.get('/api/openings/mine')).json()) as { mistakes: Mistake[] };
+  const m = data.mistakes[0]!;
+  await page.goto('/openings');
+  await expect(page.getByRole('heading', { name: 'Your openings', level: 1 })).toBeVisible({ timeout: 30_000 });
+  await assertDark(page, 'openings');
+  const readyMs = clock.now();
+  await settle(page, 700);
+  const boxes: Record<string, Box> = {
+    table: await boxOf(page.getByRole('table'), clock.now()),
+    line: await boxOf(page.locator('li').filter({ hasText: /you played .* in \d+ games/ }).first(), clock.now()),
+  };
+  await hoverClick(page, page.locator('a[href="#drill"]').first(), 'Open the drill', clock, events);
+  await expect(page.getByText(`Find a better move than ${m.played_san}`).first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(900);
+  events.push({ tMs: clock.now(), type: 'appear', label: `Find a better move than ${m.played_san}` });
+  await dragUci(page, m.best_uci, clock, events);
+  await page.waitForTimeout(1500);
+  await page.mouse.move(0, 0);
+  const durationMs = await finishClip('openings', page, ctx, dir);
+  manifest.clips.openings = { file: 'clips/openings.mp4', durationMs, startTrimMs: Math.max(0, readyMs - 300), events, boxes };
+}
+
+async function endgamesClip(browser: Browser) {
+  const clock = new Clock();
+  const dir = join(RAW, 'endgames');
+  const ctx = await newContext(browser, { theme: 'dark', dpr: 1, videoDir: dir });
+  const page = await ctx.newPage();
+  await forceDark(page);
+  const events: Event[] = [];
+  const items = (await (await page.request.get('/api/endgames')).json()) as { items: { fen: string; best_san: string }[] };
+  const e = items.items[0]!;
+  await page.goto('/endgames');
+  await expect(page.getByRole('heading', { name: 'Endgames' })).toBeVisible({ timeout: 30_000 });
+  await settle(page, 500);
+  await hoverClick(page, page.locator('a[href^="/endgames/"]').first(), 'Open endgame', clock, events);
+  await expect(page.locator('[data-square="e4"]').first()).toBeVisible({ timeout: 30_000 });
+  await assertDark(page, 'endgames');
+  const readyMs = clock.now();
+  await settle(page, 900);
+  const boxes: Record<string, Box> = { board: await unionBox(page, '[data-square]', clock.now()) };
+  await dragUci(page, uciFor(e.fen, e.best_san), clock, events);
+  await expect(page.getByText(/Your moves:/).first()).toBeVisible({ timeout: 20_000 });
+  events.push({ tMs: clock.now(), type: 'appear', label: 'Your moves:' });
+  await page.waitForTimeout(1500);
+  await page.mouse.move(0, 0);
+  const durationMs = await finishClip('endgames', page, ctx, dir);
+  manifest.clips.endgames = { file: 'clips/endgames.mp4', durationMs, startTrimMs: Math.max(0, readyMs - 300), events, boxes };
+}
+
+async function rushClip(browser: Browser) {
+  const clock = new Clock();
+  const dir = join(RAW, 'rush');
+  const ctx = await newContext(browser, { theme: 'dark', dpr: 1, videoDir: dir });
+  const page = await ctx.newPage();
+  await forceDark(page);
+  const events: Event[] = [];
+  type Puzzle = { fen: string; moves: string[]; has_setup: boolean };
+  await page.goto('/puzzles/rush');
+  await expect(page.getByRole('heading', { name: 'Timed puzzles' })).toBeVisible({ timeout: 30_000 });
+  await settle(page, 500);
+  const batch = page.waitForResponse((r) => r.url().includes('/api/puzzles/rush') && r.ok());
+  await hoverClick(page, page.getByRole('button', { name: /^3 minutes/ }), 'Start 3 minutes', clock, events);
+  const p = ((await (await batch).json()) as { items: Puzzle[] }).items[0]!;
+  const timer = page.getByRole('timer');
+  await expect(timer).toBeVisible({ timeout: 30_000 });
+  await assertDark(page, 'rush');
+  const readyMs = clock.now();
+  events.push({ tMs: clock.now(), type: 'appear', label: 'Clock running' });
+  await settle(page, 900);
+  const boxes: Record<string, Box> = { clock: await boxOf(timer, clock.now()), board: await unionBox(page, '[data-square]', clock.now()) };
+  const firstUser = p.has_setup ? 1 : 0;
+  for (let i = firstUser; i < p.moves.length && i < firstUser + 2; i += 2) {
+    if (i > firstUser) await page.waitForTimeout(900);
+    await dragUci(page, p.moves[i]!, clock, events);
+    await page.waitForTimeout(500);
+  }
+  await page.waitForTimeout(1200);
+  boxes.clock = await boxOf(timer, clock.now());
+  await page.mouse.move(0, 0);
+  const durationMs = await finishClip('rush', page, ctx, dir);
+  manifest.clips.rush = { file: 'clips/rush.mp4', durationMs, startTrimMs: Math.max(0, readyMs - 300), events, boxes };
+}
+
+async function playClip(browser: Browser) {
+  const clock = new Clock();
+  const dir = join(RAW, 'play');
+  const ctx = await newContext(browser, { theme: 'dark', dpr: 1, videoDir: dir });
+  const page = await ctx.newPage();
+  await forceDark(page);
+  const events: Event[] = [];
+  await page.goto('/play');
+  await expect(page.getByRole('heading', { name: 'Play the computer' })).toBeVisible({ timeout: 30_000 });
+  await settle(page, 500);
+  const setup = await boxOf(page.getByRole('button', { name: 'Start game' }).locator('xpath=ancestor::section[1]'), clock.now()).catch(() =>
+    boxOf(page.getByRole('button', { name: 'About 400' }), clock.now()),
+  );
+  await hoverClick(page, page.getByRole('button', { name: 'About 400' }), 'Choose About 400', clock, events);
+  await hoverClick(page, page.getByRole('button', { name: 'White', exact: true }), 'Play as White', clock, events);
+  await hoverClick(page, page.getByRole('button', { name: 'Start game' }), 'Start game', clock, events);
+  const status = page.getByRole('region', { name: 'Game' }).getByText(/^(Your move\.|Computer is thinking…)$/);
+  await expect(status).toHaveText('Your move.', { timeout: 60_000 });
+  await assertDark(page, 'play');
+  const readyMs = clock.now();
+  await settle(page, 700);
+  const boxes: Record<string, Box> = { setup, board: await unionBox(page, '[data-square]', clock.now()) };
+  await dragUci(page, 'e2e4', clock, events);
+  await expect(status).toHaveText('Your move.', { timeout: 90_000 });
+  await page.waitForTimeout(600);
+  events.push({ tMs: clock.now(), type: 'appear', label: 'Computer replied' });
+  await dragUci(page, 'g1f3', clock, events);
+  await expect(status).toHaveText('Your move.', { timeout: 90_000 });
+  events.push({ tMs: clock.now(), type: 'appear', label: 'Computer replied again' });
+  await page.waitForTimeout(1200);
+  boxes.board = await unionBox(page, '[data-square]', clock.now());
+  await page.mouse.move(0, 0);
+  const durationMs = await finishClip('play', page, ctx, dir);
+  manifest.clips.play = { file: 'clips/play.mp4', durationMs, startTrimMs: Math.max(0, readyMs - 300), events, boxes };
+}
+
+test('capture extra clips only', async ({ browser }) => {
+  test.skip(process.env.EXTRA_ONLY !== '1', 'set EXTRA_ONLY=1');
+  test.setTimeout(1_200_000);
+  mkdirSync(join(OUT, 'clips'), { recursive: true });
+  mkdirSync(RAW, { recursive: true });
+  Object.assign(manifest, JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')));
+  await gamesClip(browser);
+  await openingsClip(browser);
+  await endgamesClip(browser);
+  await rushClip(browser);
+  await playClip(browser);
+  writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  console.log('extra clips written');
 });

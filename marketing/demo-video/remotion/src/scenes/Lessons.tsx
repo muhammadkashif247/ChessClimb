@@ -13,12 +13,12 @@ import { CLAMP } from '../theme';
 
 const LIST = 'lessons-dark';
 const LESSON = 'lesson-dark';
-const CUT = 52;
+const CUT = 60;
 
 export const lessonsCues = (): Cue[] => [
   { frame: 30, sfx: 'pop', volume: 0.6 },
   { frame: CUT, sfx: 'whoosh', volume: 0.4 },
-  { frame: 68, sfx: 'pop', volume: 0.6 },
+  { frame: 84, sfx: 'pop', volume: 0.6 },
 ];
 
 /** Lessons list opens a lesson page, the camera follows the first lesson and then its title. */
@@ -32,8 +32,8 @@ export const Lessons: React.FC = () => {
     { frame: 0, zoom: 1 },
     { frame: 18, box: first, zoom: 1.4 },
     { frame: CUT, box: first, zoom: 1.4 },
-    { frame: 68, box: title, zoom: 1.25 },
-    { frame: 105, box: title, zoom: 1.25 },
+    { frame: 84, box: title, zoom: 1.25 },
+    { frame: 120, box: title, zoom: 1.25 },
   ];
 
   return (
@@ -46,12 +46,12 @@ export const Lessons: React.FC = () => {
           </AbsoluteFill>
           <AbsoluteFill style={{ opacity: show }}>
             <Screen still={LESSON} />
-            <Highlight box={title} at={68} until={100} />
+            <Highlight box={title} at={84} until={116} />
           </AbsoluteFill>
         </VirtualCamera>
       </Stage>
       <Scrim />
-      <Caption text="Lessons for your weak spots." accent="weak" at={4} until={96} />
+      <Caption text="Lessons for your weak spots." accent="weak" at={4} until={114} />
     </AbsoluteFill>
   );
 };

@@ -1,15 +1,15 @@
-// 45 s original bed: A minor, 120 BPM, i-VI-III-VII (Am F C G), one chord per bar.
-// Sections follow the v2 edit: drop 3 s, Review lift 17 s, breakdown 22-23 s, Assistant lift 31 s, impact 37 s.
+// 62 s original bed: A minor, 120 BPM, i-VI-III-VII (Am F C G), one chord per bar.
+// Sections follow the v3 edit: drop 3 s, Review lift 23 s, breakdown 39-41 s before the montage, Assistant lift 48 s, impact 55 s.
 import { ENV, SR, addVoice, biquad, rng, stereoBuffer } from './dsp.mjs';
 import { addImpact, addRiser } from './sfx.mjs';
 
-export const SECONDS = 45;
+export const SECONDS = 62;
 const FADE = 1.5;          // last 1.5 s fade
 const DROP = 3.0;
-const BREAK = [22, 23];    // drums drop out just before the Puzzles cut
-const OPEN = 17;           // Review: pads open up, shaker enters
-const LIFT = 31;           // Assistant: counter-melody and arp change
-const IMPACT = 37.0;       // final hit = outro cut (frame 1110)
+const BREAK = [39, 41];    // drums drop out just before the Puzzles cut
+const OPEN = 23;           // Review: pads open up, shaker enters
+const LIFT = 48;           // Assistant: counter-melody and arp change
+const IMPACT = 55.0;       // final hit = outro cut (frame 1650)
 const GAIN = 2.1;         // pre-bus gain, tuned against measured LUFS
 
 const rand = rng(7);

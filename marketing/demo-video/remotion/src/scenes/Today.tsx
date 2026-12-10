@@ -37,7 +37,7 @@ export const Today: React.FC = () => {
     { frame: 0, zoom: 1 },
     { frame: 14, box: plan, zoom: 1.5 },
     { frame: 48, box: start, zoom: 1.6 },
-    { frame: 90, box: start, zoom: 1.6 },
+    { frame: 120, box: start, zoom: 1.6 },
   ];
 
   return (
@@ -46,13 +46,13 @@ export const Today: React.FC = () => {
         <DevicePanel width={PANEL_W} tiltX={5} tiltY={-6}>
           <VirtualCamera keys={keys}>
             <Screen still={STILL} />
-            <Highlight box={plan} at={40} until={62} />
-            <Highlight box={start} at={72} until={86} />
+            <Highlight box={plan} at={40} until={100} />
+            <Highlight box={start} at={72} until={114} />
             <Cursor path={path} />
           </VirtualCamera>
         </DevicePanel>
       </div>
-      <Caption text="A daily plan to fix them." at={6} until={60} bottom={90} />
+      <Caption text="A daily plan to fix them." at={6} until={114} bottom={90} />
     </AbsoluteFill>
   );
 };

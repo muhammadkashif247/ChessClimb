@@ -19,11 +19,11 @@ import { FPS } from '../theme';
 const CLIP = 'assistant';
 const REPLY_MS = 7484;
 const LINK_MS = 7513;
-/** Raw clip time (trimmed start 1816 ms): 1x to the typing, 2.5x through typing, 1x to the reply, then hold. */
+/** Raw clip time (trimmed start 1816 ms): 1x to the typing, 2.5x through typing, 1x to the reply, then the reply holds. */
 const SEGS: ClipSeg[] = [
   { fromMs: 1816, toMs: 4000 },
   { fromMs: 4000, toMs: 7300, rate: 2.5 },
-  { fromMs: 7300, toMs: 9200 },
+  { fromMs: 7300, toMs: 7700 },
 ];
 
 export const assistantCues = (m: Manifest): Cue[] => {
@@ -46,7 +46,7 @@ export const Assistant: React.FC = () => {
     { frame: 0, zoom: 1 },
     { frame: 50, zoom: 1 },
     { frame: 92, box: reply, zoom: 2.3 },
-    { frame: 180, box: reply, zoom: 2.3 },
+    { frame: 210, box: reply, zoom: 2.3 },
   ];
 
   return (
@@ -64,7 +64,7 @@ export const Assistant: React.FC = () => {
         </VirtualCamera>
       </Stage>
       <Scrim strength={1} />
-      <Caption text="Ask about any game." accent="game" at={58} until={170} plate />
+      <Caption text="Ask about any game." accent="game" at={58} until={200} plate />
     </AbsoluteFill>
   );
 };

@@ -12,7 +12,7 @@ import * as HookB from './scenes/HookB';
 import * as HookC from './scenes/HookC';
 import { COLORS, FPS, H, W } from './theme';
 
-const LAUNCH_FRAMES = 1350;
+const LAUNCH_FRAMES = 1860;
 const HOOK_FRAMES = 90;
 
 /** Real film: waits for captured footage (public/capture/manifest.json). */
@@ -23,6 +23,12 @@ const LaunchRoot: React.FC = () => {
 
 /** Same timeline with the fixture manifest and grey placeholders, so layout can be checked before capture. */
 const PreviewRoot: React.FC = () => <LaunchFilm manifest={fixtureManifest} placeholders />;
+
+/** Real footage for the scenes whose keys exist; used to check every highlight at full resolution. */
+const VerifyRoot: React.FC = () => {
+  const manifest = useManifest();
+  return manifest ? <LaunchFilm manifest={manifest} placeholders={false} only={[0, 165, 435, 570, 690, 930, 1110, 1440]} /> : null;
+};
 
 /** One hook on its own (90 frames) over the music intro with its own SFX accents, for choosing between A, B and C. */
 const hookRoot = (Scene: React.FC, cues: () => Cue[]): React.FC => () => {
@@ -47,6 +53,7 @@ const hookRoot = (Scene: React.FC, cues: () => Cue[]): React.FC => () => {
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="Launch" component={LaunchRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="Verify" component={VerifyRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="Preview" component={PreviewRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="HookA" component={hookRoot(HookA.Hook, HookA.hookCues)} durationInFrames={HOOK_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="HookB" component={hookRoot(HookB.Hook, HookB.hookCues)} durationInFrames={HOOK_FRAMES} fps={FPS} width={W} height={H} />

@@ -53,3 +53,6 @@ export const sceneFrameOf = (tl: TimedSeg[], ms: number, fps: number): number | 
   const last = tl[tl.length - 1];
   return last.sceneStart + last.sceneDur;
 };
+
+/** Scene frame of a manifest box's appearance (its tMs in raw clip time). */
+export const boxFrame = (tl: TimedSeg[], box: { tMs?: number }, fps: number): number => sceneFrameOf(tl, box.tMs ?? 0, fps) ?? 0;

@@ -15,8 +15,8 @@ import { FPS } from '../theme';
 
 const CLIP = 'analysis';
 /** The analyser run (trim to just past "All 100 games analysed.") fits RUN frames; the finished state holds to the end. */
-const RUN = 105;
-const DUR = 135;
+const RUN = 120;
+const DUR = 165;
 const FINISHED = 'All 100 games analysed.';
 const HOLD_MS = 50;
 

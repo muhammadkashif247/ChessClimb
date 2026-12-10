@@ -71,11 +71,11 @@ export const fixtureManifest: Manifest = {
     },
     puzzle: {
       file: 'clips/puzzle.webm',
-      durationMs: 5600,
-      startTrimMs: 18,
+      durationMs: 5800,
+      startTrimMs: 45,
       events: [
-        { tMs: 2000, type: 'drag', x: 700, y: 600 },
-        { tMs: 5000, type: 'click', x: 1500, y: 340 },
+        { tMs: 2744, type: 'drag', x: 965, y: 593, label: 'd6-b4' },
+        { tMs: 4043, type: 'appear', x: 0, y: 0, label: 'Solved!' },
       ],
       boxes: {
         board: { x: 560, y: 140, w: 640, h: 640 },
@@ -99,13 +99,55 @@ export const fixtureManifest: Manifest = {
     },
     analysis: {
       file: 'clips/analysis.webm',
-      durationMs: 12000,
-      events: [{ tMs: 1500, type: 'click', x: 960, y: 200, label: 'Analyse' }],
+      durationMs: 36233,
+      events: [
+        { tMs: 1500, type: 'click', x: 960, y: 200, label: 'Analysis pill' },
+        { tMs: 33934, type: 'appear', x: 0, y: 0, label: 'All 100 games analysed.' },
+      ],
       boxes: {
         pill: { x: 700, y: 120, w: 520, h: 60 },
         panel: { x: 600, y: 200, w: 720, h: 640 },
         counter: { x: 760, y: 300, w: 400, h: 90 },
       },
+    },
+    games: {
+      file: 'clips/games.webm',
+      durationMs: 9000,
+      startTrimMs: 0,
+      events: [{ tMs: 2000, type: 'click', x: 900, y: 400, label: 'Row' }],
+      boxes: {
+        list: { x: 300, y: 180, w: 1300, h: 800 },
+        firstRow: { x: 320, y: 240, w: 1260, h: 72, tMs: 2000 },
+        newBadge: { x: 1480, y: 250, w: 60, h: 24, tMs: 3200 },
+      },
+    },
+    openings: {
+      file: 'clips/openings.webm',
+      durationMs: 7000,
+      startTrimMs: 0,
+      events: [{ tMs: 2000, type: 'click', x: 700, y: 400 }],
+      boxes: { table: { x: 300, y: 200, w: 800, h: 700 }, line: { x: 1150, y: 200, w: 500, h: 500 } },
+    },
+    endgames: {
+      file: 'clips/endgames.webm',
+      durationMs: 7000,
+      startTrimMs: 0,
+      events: [{ tMs: 3000, type: 'drag', x: 700, y: 600 }],
+      boxes: { board: { x: 560, y: 140, w: 640, h: 640 } },
+    },
+    rush: {
+      file: 'clips/rush.webm',
+      durationMs: 7000,
+      startTrimMs: 0,
+      events: [{ tMs: 3000, type: 'drag', x: 700, y: 600 }],
+      boxes: { clock: { x: 1300, y: 200, w: 300, h: 100 }, board: { x: 560, y: 140, w: 640, h: 640 } },
+    },
+    play: {
+      file: 'clips/play.webm',
+      durationMs: 7000,
+      startTrimMs: 0,
+      events: [{ tMs: 3000, type: 'click', x: 900, y: 500 }],
+      boxes: { board: { x: 560, y: 140, w: 640, h: 640 }, setup: { x: 1300, y: 200, w: 500, h: 400 } },
     },
   },
 };

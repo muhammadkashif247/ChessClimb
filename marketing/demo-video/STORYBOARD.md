@@ -37,6 +37,31 @@ No chess.com names, logos, art or sounds anywhere.
 - Fix every misalignment: highlights must hug the real element box (from the manifest, never hand-placed);
   per-glyph boxes come from the capture.
 
+## v3 (owner, 10 Dec 2026): longer is fine — ~62 s, every beat breathes, plus the remaining features
+Hook C stays (winner). Readability first: hold each key UI moment ≥ 1.5 s after it lands; captions ≥ 1.5 s.
+
+## Beats v3 (30 fps; total 1860 = 62 s; cuts on multiples of 15)
+| # | Frames | Shot | Caption |
+|---|---|---|---|
+| 1 Hook C | 0–90 | habit count | (as v2) |
+| 2 Title | 90–165 | wordmark | "Free & open source. Powered by Stockfish." |
+| 3 Analysis | 165–330 | analyser counter → "All 100 games analysed." | "Your last 100 games." / "Analysed in your browser." |
+| 4 Games | 330–435 | Games tab list: accuracy, mistakes, New badges, a row hover | "Every game, one tap away." |
+| 5 Habits | 435–570 | habits + weakness, light↔dark wipe | "Your habits, named." |
+| 6 Today | 570–690 | plan + Start | "A daily plan to fix them." |
+| 7 Review | 690–930 | review clip at readable pace: eval bar, coach line, glyph zoom, Best arrow | "Every move, judged." / "Blunders. Mistakes. Brilliancies." |
+| 8 Puzzles | 930–1110 | full puzzle solve incl. "Solved!" held | "Train on your own mistakes." |
+| 9 Lessons | 1110–1230 | lessons list → lesson | "Lessons for your weak spots." |
+| 10 And more | 1230–1440 | fast 4-shot montage (~52 frames each, live clips): Openings, Endgames, Timed puzzles, Play the computer | one word each: "Openings." "Endgames." "Timed puzzles." "Play the computer." |
+| 11 Assistant | 1440–1650 | assistant clip, reply held ≥ 2 s | "Ask about any game." |
+| 12 Outro | 1650–1860 | cards → wordmark → "Try it. Enjoy it. Improve it." + links + "Free & open source" | music impact at 1650 (55.0 s) |
+
+New capture names (dark, 1920×1080): `games` clip (scroll the Games tab slowly, hover a row; boxes: list, firstRow, newBadge),
+`openings` clip (/openings: open an opening line, play/step a move; boxes: table, line), `endgames` clip
+(/endgames: open one and play a move), `rush` clip (timed puzzles: start a 30-second/3-minute run, solve 1–2,
+clock visible; boxes: clock, board), `play` clip (/play: setup → start vs computer → make 2 moves, computer replies;
+boxes: board, setup). Keep each 5–10 s raw with natural pacing.
+
 ## Beats v2 (30 fps; total 1350 = 45 s; cuts on multiples of 15)
 | # | Frames | Shot | Caption |
 |---|---|---|---|

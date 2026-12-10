@@ -57,7 +57,7 @@ export function AnalyserPanel({ onClose }: { onClose: () => void }) {
     <dialog
       ref={dialogRef}
       aria-labelledby="analyser-title"
-      className="m-auto w-[min(92vw,30rem)] rounded-lg border border-line bg-surface p-5 text-ink backdrop:bg-ink/40"
+      className="m-auto w-[min(92vw,30rem)] rounded-lg border border-line bg-surface p-5 text-ink backdrop:bg-black/60"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="analyser-title" className="text-h2">

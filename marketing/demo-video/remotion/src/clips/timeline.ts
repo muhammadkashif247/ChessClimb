@@ -22,6 +22,13 @@ export const SOURCE_FPS = 30;
 export const clipSegments = (clip: ClipEntry, custom?: ClipSeg[]): ClipSeg[] =>
   custom ?? [{ fromMs: clip.startTrimMs ?? 0, toMs: clip.durationMs }];
 
+/** Whole trimmed clip played so it lasts exactly `sceneFrames` (a data-driven speed ramp). */
+export const fitSegs = (clip: ClipEntry, sceneFrames: number, fps: number): ClipSeg[] => {
+  const from = clip.startTrimMs ?? 0;
+  const span = clip.durationMs - from;
+  return [{ fromMs: from, toMs: clip.durationMs, rate: Math.max(0.1, (span * fps) / (1000 * sceneFrames)) }];
+};
+
 export const timeline = (segs: ClipSeg[], fps: number): TimedSeg[] => {
   let at = 0;
   return segs.map((s) => {

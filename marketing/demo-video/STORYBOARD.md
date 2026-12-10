@@ -20,7 +20,44 @@ No chess.com names, logos, art or sounds anywhere.
   the manifest, with click ripple + click SFX. (Live webm clips already contain real interactions; hide the
   synthetic cursor over those or make it follow the recorded click points.)
 
-## Beats (frames at 30 fps; total 1200 = 40 s)
+## v2 (owner feedback, 10 Dec 2026)
+- ChessClimb is **free and open source**, made for everyone to use and improve — not a product that earns.
+  No "Start free", no sales language. End message: **"Try it. Enjoy it. Improve it."** with
+  `chessclimb-web.vercel.app` and `github.com/muhammadkashif247/ChessClimb` · "Free & open source".
+- Show **all** core features: 100-game analysis in the browser, habits/weakness found, daily plan, full game
+  review, puzzles from your own mistakes, lessons, AI assistant. Light/dark folds into the habits beat.
+- Three candidate hooks (0–90), rendered as separate compositions `HookA`, `HookB`, `HookC`; the most engaging
+  one goes into `Launch`.
+  - **A "The blunder"**: slam zoom on a real `??` landing on the board, eval bar swings. "One move lost it." → "Find it."
+  - **B "100 games, 3 seconds"**: the real analyser counting `Analysing 1/100 → 100/100` sped up, game rows and
+    glyphs flashing past in a fast grid montage. "100 games." → "Analysed in seconds."
+  - **C "Your habit, named"**: black screen, a huge number counts up `0 → 45` with "of your last 100 games",
+    then the real habit row "Hanging piece" slams in and the camera pulls back to the Progress page.
+    "You hang a piece in 45 of 100 games." → "Now you know."
+- Fix every misalignment: highlights must hug the real element box (from the manifest, never hand-placed);
+  per-glyph boxes come from the capture.
+
+## Beats v2 (30 fps; total 1350 = 45 s; cuts on multiples of 15)
+| # | Frames | Shot | Caption |
+|---|---|---|---|
+| 1 Hook | 0–90 | winner of A/B/C | — |
+| 2 Title | 90–165 | wordmark | sub: "Free & open source. Powered by Stockfish." |
+| 3 Analysis | 165–300 | real sync + analyser: "Downloading N/M months" → "Analysing N/100", analyser panel | "Your last 100 games." / "Analysed in your browser." |
+| 4 Habits | 300–420 | Progress: top habits + biggest weakness highlighted; light ↔ dark wipe | "Your habits, named." |
+| 5 Today | 420–510 | plan + Start | "A daily plan to fix them." |
+| 6 Review | 510–690 | review clip, glyph zoom, Best arrow, coach line | "Every move, judged." / "Blunders. Mistakes. Brilliancies." |
+| 7 Puzzles | 690–825 | puzzle clip | "Train on your own mistakes." |
+| 8 Lessons | 825–930 | lessons list → a lesson page | "Lessons for your weak spots." |
+| 9 Assistant | 930–1110 | assistant clip (speed-ramped) | "Ask about any game." |
+| 10 Outro | 1110–1350 | cards montage → wordmark → "Try it. Enjoy it. Improve it." + both links + "Free & open source" | music impact at 1110 |
+
+Extra capture names: `analysis` (clip: fresh account sync + analysis progress, boxes: pill, panel, counter),
+`lessons` (still light/dark, boxes: list, firstLesson), `lesson` (still dark, boxes: title, body),
+`review-step` boxes per move-list glyph `glyph:<ply>` and per board-glyph, `progress` boxes: habits,
+habitRow0..2, weakness, chart.
+
+## Beats v1 (superseded)
+ (frames at 30 fps; total 1200 = 40 s)
 | # | Frames | Shot | Caption |
 |---|---|---|---|
 | 1 Hook | 0–90 | Black → slam zoom into the review board as a `??` glyph pops on a square and the eval bar swings. | "One move lost it." → "Find it." |

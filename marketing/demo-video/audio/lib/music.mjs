@@ -1,14 +1,15 @@
-// 40 s original bed: A minor, 120 BPM, i-VI-III-VII (Am F C G), one chord per bar.
-// Sections follow the edit: drop 3 s, Review lift 15 s, breakdown 18-19 s, Assistant lift 25 s, impact 34 s.
+// 45 s original bed: A minor, 120 BPM, i-VI-III-VII (Am F C G), one chord per bar.
+// Sections follow the v2 edit: drop 3 s, Review lift 17 s, breakdown 22-23 s, Assistant lift 31 s, impact 37 s.
 import { ENV, SR, addVoice, biquad, rng, stereoBuffer } from './dsp.mjs';
 import { addImpact, addRiser } from './sfx.mjs';
 
-export const SECONDS = 40;
+export const SECONDS = 45;
+const FADE = 1.5;          // last 1.5 s fade
 const DROP = 3.0;
-const BREAK = [18, 19];    // drums drop out just before the Puzzles cut
-const OPEN = 15;           // Review: pads open up, shaker enters
-const LIFT = 25;           // Assistant: counter-melody and arp change
-const IMPACT = 34.0;       // final hit = CTA cut (frame 1020)
+const BREAK = [22, 23];    // drums drop out just before the Puzzles cut
+const OPEN = 17;           // Review: pads open up, shaker enters
+const LIFT = 31;           // Assistant: counter-melody and arp change
+const IMPACT = 37.0;       // final hit = outro cut (frame 1110)
 const GAIN = 2.1;         // pre-bus gain, tuned against measured LUFS
 
 const rand = rng(7);
@@ -107,7 +108,8 @@ export function renderMusic() {
     addPad(main, t, 2.6, chord.pad, amp, k % 2 ? 0.25 : -0.25);
     if (inDrums(t)) addSub(main, t, chord.root);
   }
-  addPad(main, IMPACT, 6.0, CHORDS[0].pad, 1.1, 0);
+  // Tonal tail: the final chord rings to the end of the file, under the fade.
+  addPad(main, IMPACT, SECONDS - IMPACT, CHORDS[0].pad, 1.1, 0);
 
   const ARP_A = [0, 1, 2, 1];
   const ARP_B = [2, 0, 1, 0];
@@ -158,13 +160,14 @@ export function renderMusic() {
     main.R[i] += 0.8 * dr[i];
   }
 
-  // Master: gain, compression, soft clip, final 1 s fade.
+  // Master: gain, compression, soft clip, final fade.
   const { L, R } = main;
   for (let i = 0; i < L.length; i++) { L[i] *= GAIN; R[i] *= GAIN; }
   compress(L, R, 0.25, 2.5);
   for (let i = 0; i < L.length; i++) {
     const t = i / SR;
-    const fade = t < SECONDS - 1 ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (t - (SECONDS - 1)));
+    const f0 = SECONDS - FADE;
+    const fade = t < f0 ? 1 : 0.5 + 0.5 * Math.cos((Math.PI * (t - f0)) / FADE);
     L[i] = Math.tanh(L[i]) * fade;
     R[i] = Math.tanh(R[i]) * fade;
   }

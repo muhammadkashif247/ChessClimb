@@ -105,7 +105,7 @@ export function DeleteAccount() {
       <dialog
         ref={dialog}
         aria-labelledby="delete-title"
-        className="max-w-md rounded-lg border border-line bg-surface p-5 text-ink backdrop:bg-ink/40"
+        className="max-w-md rounded-lg border border-line bg-surface p-5 text-ink backdrop:bg-black/60"
       >
         <h2 id="delete-title" className="text-h2">
           Delete your account?

@@ -2,7 +2,7 @@
 // Stills: PNG at 1920x1080, DPR 2. Clips: Playwright video at 1920x1080, converted to H.264 mp4.
 // Writes remotion/public/capture/manifest.json. Runs against the local test stack (docker compose --profile test).
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from '../../../e2e/node_modules/@playwright/test';
 
@@ -28,6 +28,7 @@ const manifest: {
   viewport: { width: number; height: number; scale: number };
   stills: Record<string, { file: string; boxes: Record<string, Box> }>;
   clips: Record<string, ClipEntry>;
+  facts?: { habit: { key: string; name: string; games: number; of: number } };
 } = { viewport: { ...VIEW, scale: 2 }, stills: {}, clips: {} };
 
 class Clock {
@@ -73,12 +74,18 @@ async function settle(page: Page, ms = 500) {
   await page.waitForTimeout(ms);
 }
 
+// The analysis pill shows while the account is still syncing or analysing: stills wait until it is gone.
+async function waitNoPill(page: Page) {
+  await expect(page.locator('button[aria-haspopup="dialog"]')).toHaveCount(0, { timeout: 120_000 });
+}
+
 async function waitAnalysed(page: Page) {
   await expect(page.getByRole('progressbar', { name: 'Game analysis progress' })).toHaveCount(0, { timeout: 180_000 });
 }
 
 async function boxOf(loc: Locator, tMs?: number): Promise<Box> {
-  const b = await loc.first().boundingBox();
+  await loc.first().waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {});
+  const b = await loc.first().boundingBox({ timeout: 10_000 }).catch(() => null);
   if (!b) throw new Error(`no box for ${loc}`);
   return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), ...(tMs === undefined ? {} : { tMs }) };
 }
@@ -96,16 +103,61 @@ async function unionBox(page: Page, selector: string, tMs?: number): Promise<Box
   return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h), ...(tMs === undefined ? {} : { tMs }) };
 }
 
-// The board-side move glyph (not the one in the move list).
-async function boardGlyphBox(page: Page, tMs?: number): Promise<Box | null> {
-  const r = await page.evaluate(() => {
-    const el = [...document.querySelectorAll('[aria-label="Blunder"]')].find((e) => !e.closest('[aria-label="Moves"]'));
-    if (!el) return null;
-    const b = el.getBoundingClientRect();
-    return { x: b.left, y: b.top, w: b.width, h: b.height };
+type GlyphSnap = { glyphs: { ply: number; label: string; box: Box }[]; board: (Box & { label: string }) | null };
+
+// Move-list glyphs (inside the scroller, only those on screen) and the board-overlay glyph, read from the DOM.
+async function glyphSnapshot(page: Page): Promise<GlyphSnap> {
+  return page.evaluate(() => {
+    const ol = document.querySelector('ol[aria-label="Moves"]');
+    const scroller = ol?.parentElement;
+    const vr = scroller?.getBoundingClientRect();
+    const buttons = ol ? [...ol.querySelectorAll('button')] : [];
+    const labels = new Set<string>();
+    const glyphs: { ply: number; label: string; box: Box }[] = [];
+    const seenPly = new Set<number>();
+    if (ol && vr) {
+      for (const g of ol.querySelectorAll('[role="img"][aria-label]')) {
+        const btn = g.closest('button');
+        if (!btn) continue;
+        const ply = buttons.indexOf(btn as HTMLButtonElement) + 1;
+        const label = g.getAttribute('aria-label') ?? '';
+        labels.add(label);
+        const r = g.getBoundingClientRect();
+        const onScreen = r.width > 0 && r.top >= Math.max(0, vr.top) && r.bottom <= Math.min(innerHeight, vr.bottom);
+        if (!onScreen || seenPly.has(ply)) continue;
+        seenPly.add(ply);
+        glyphs.push({ ply, label, box: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } });
+      }
+    }
+    let board: (Box & { label: string }) | null = null;
+    for (const el of document.querySelectorAll('[role="img"][aria-label], [aria-label="Blunder"]')) {
+      const label = el.getAttribute('aria-label') ?? '';
+      if (ol?.contains(el) || !labels.has(label)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0) continue;
+      board = { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), label };
+      break;
+    }
+    return { glyphs, board };
   });
-  if (!r) return null;
-  return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h), ...(tMs === undefined ? {} : { tMs }) };
+}
+
+// Adds glyph:<ply> boxes (first time each is on screen) and the board glyph (latest seen).
+async function collectGlyphs(page: Page, tMs: number | undefined, boxes: Record<string, Box>, events?: Event[]) {
+  const snap = await glyphSnapshot(page);
+  for (const g of snap.glyphs) {
+    const key = `glyph:${g.ply}`;
+    if (boxes[key]) continue;
+    boxes[key] = { ...g.box, ...(tMs === undefined ? {} : { tMs }) };
+    if (tMs !== undefined) events?.push({ tMs, type: 'appear', label: `${key} ${g.label}` });
+  }
+  if (snap.board) {
+    const { label, ...b } = snap.board;
+    const t = tMs === undefined ? {} : { tMs };
+    boxes.boardGlyph = { ...b, ...t };
+    if (label === 'Blunder') boxes.glyphBlunder = { ...b, ...t };
+  }
+  return snap;
 }
 
 async function centre(page: Page, square: string) {
@@ -162,8 +214,7 @@ async function reviewBoxes(page: Page, tMs?: number): Promise<Record<string, Box
     nextButton: await boxOf(page.getByRole('button', { name: 'Next', exact: true }), tMs),
     bestButton: await boxOf(page.getByRole('button', { name: 'Best', exact: true }), tMs),
   };
-  const glyph = await boardGlyphBox(page, tMs);
-  if (glyph) boxes.glyphBlunder = glyph;
+  await collectGlyphs(page, tMs ?? 0, boxes);
   return boxes;
 }
 
@@ -189,6 +240,7 @@ async function still(browser: Browser, gameId: string, ply: number) {
     await waitAnalysed(page);
     await expect(page.getByRole('img', { name: /^Win chance graph/ })).toBeVisible({ timeout: 180_000 });
     await page.getByRole('button', { name: 'Best', exact: true }).click();
+    await waitNoPill(page);
     await settle(page, 800);
     const boxes = await reviewBoxes(page);
     await page.mouse.move(0, 0);
@@ -200,15 +252,21 @@ async function still(browser: Browser, gameId: string, ply: number) {
 }
 
 async function simpleStill(browser: Browser, name: string, theme: 'light' | 'dark', url: string, ready: (p: Page) => Promise<void>, boxes: (p: Page) => Promise<Record<string, Box>>) {
+  console.log(`still ${name}-${theme}: start`);
   const ctx = await newContext(browser, { theme, dpr: 2 });
   const page = await ctx.newPage();
   await page.goto(url);
   await ready(page);
+  console.log(`still ${name}-${theme}: ready`);
+  await waitNoPill(page);
+  console.log(`still ${name}-${theme}: no pill`);
   await settle(page, 800);
   const b = await boxes(page);
   await page.mouse.move(0, 0);
   await page.waitForTimeout(200);
+  console.log(`still ${name}-${theme}: theme=${await page.evaluate(() => document.documentElement.dataset.theme)} url=${new URL(page.url()).pathname}`);
   await page.screenshot({ path: join(OUT, 'stills', `${name}-${theme}.png`) });
+  console.log(`still ${name}-${theme}: shot`);
   manifest.stills[`${name}-${theme}`] = { file: `stills/${name}-${theme}.png`, boxes: b };
   await ctx.close();
 }
@@ -219,6 +277,7 @@ async function reviewClip(browser: Browser, gameId: string, ply: number) {
   const ctx = await newContext(browser, { theme: 'dark', dpr: 1, videoDir: dir });
   const page = await ctx.newPage();
   const events: Event[] = [];
+  const seen: Record<string, Box> = {};
   const start = Math.max(0, ply - 6);
   await page.goto(`/review/${gameId}?ply=${start}`);
   await waitAnalysed(page);
@@ -226,15 +285,18 @@ async function reviewClip(browser: Browser, gameId: string, ply: number) {
   const readyMs = clock.now();
   await settle(page, 400);
   await page.waitForTimeout(900);
+  await collectGlyphs(page, clock.now(), seen, events);
   const next = page.getByRole('button', { name: 'Next', exact: true });
   for (let i = start; i < ply; i++) {
     await hoverClick(page, next, 'Next', clock, events);
     await page.waitForTimeout(700);
+    await collectGlyphs(page, clock.now(), seen, events);
   }
   await page.waitForTimeout(900);
   await hoverClick(page, page.getByRole('button', { name: 'Best', exact: true }), 'Best', clock, events);
   await page.waitForTimeout(600);
   const boxes = await reviewBoxes(page, clock.now());
+  for (const [k, v] of Object.entries(seen)) boxes[k] = v; // glyphs keep the time they first appeared
   await page.mouse.move(0, 0);
   await page.waitForTimeout(2200);
   const durationMs = await finishClip('review-step', page, ctx, dir);
@@ -350,6 +412,129 @@ async function assistantClip(browser: Browser, gameId: string) {
   manifest.clips.assistant = { file: 'clips/assistant.mp4', durationMs, startTrimMs: Math.max(0, readyMs - 300), events, boxes };
 }
 
+// ---- Fresh account for the analysis clip: a copy of the e2e_player fixture under a new username. ----
+const FRESH = 'capture_fresh';
+const MOCK_CC = 'http://localhost:8090';
+const BASE = 'http://localhost:3000';
+
+// The habit to name in the copy: "Hanging piece" when it is among the top three rows, else the first row.
+// Row text is "<name>\n<games> of your last <of> games\n<trend>" as HabitsCard renders it.
+function habitFact(rows: string[]): { key: string; name: string; games: number; of: number } {
+  const parsed = rows.map((text, i) => {
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const m = /(\d+) of your last (\d+) games/.exec(text);
+    return { key: `habitRow${i}`, name: lines[0] ?? '', games: Number(m?.[1] ?? 0), of: Number(m?.[2] ?? 0) };
+  });
+  const pick = parsed.find((h) => /hanging piece/i.test(h.name)) ?? parsed[0];
+  if (!pick) throw new Error('no habit rows on the progress page');
+  return { key: pick.key, name: pick.name, games: pick.games, of: pick.of };
+}
+
+function ensureFreshFixture() {
+  const fixtures = join(ROOT, 'e2e/fixtures/chesscom');
+  const src = join(fixtures, 'e2e_player');
+  const dst = join(fixtures, FRESH);
+  if (existsSync(dst)) return;
+  cpSync(src, dst, { recursive: true });
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (name.endsWith('.json')) writeFileSync(path, readFileSync(path, 'utf8').replaceAll('e2e_player', FRESH));
+    }
+  };
+  walk(dst);
+}
+
+async function freshSignIn(ip: string): Promise<string> {
+  const headers = { 'content-type': 'application/json', 'x-forwarded-for': ip };
+  const start = await fetch(`${BASE}/api/auth/start`, { method: 'POST', headers, body: JSON.stringify({ username: FRESH }) });
+  const { verification_id, code } = (await start.json()) as { verification_id: string; code: string };
+  await fetch(`${MOCK_CC}/__control/location`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: FRESH, location: code }),
+  });
+  const verify = await fetch(`${BASE}/api/auth/verify`, { method: 'POST', headers, body: JSON.stringify({ verification_id }) });
+  if (!verify.ok) throw new Error(`fresh sign-in failed: ${verify.status}`);
+  const token = /cc_session=([^;]+)/.exec(verify.headers.get('set-cookie') ?? '')?.[1];
+  if (!token) throw new Error('no session cookie');
+  return token;
+}
+
+// The clip: sign in as a brand-new account (old data wiped), let the real sync and analysis run,
+// open the analyser pill and record the counter climbing.
+async function analysisClip(browser: Browser) {
+  ensureFreshFixture();
+  const old = await freshSignIn('10.252.0.1');
+  await fetch(`${BASE}/api/me`, { method: 'DELETE', headers: { cookie: `cc_session=${old}`, 'x-forwarded-for': '10.252.0.2' } });
+  const token = await freshSignIn('10.252.0.3');
+
+  const clock = new Clock();
+  const dir = join(RAW, 'analysis');
+  const ctx = await newContext(browser, { theme: 'dark', dpr: 1, videoDir: dir });
+  await ctx.addCookies([{ name: 'cc_session', value: token, domain: 'localhost', path: '/' }]);
+  const page = await ctx.newPage();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('cc:theme', 'dark');
+    } catch {}
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.dataset.theme = 'dark';
+      document.documentElement.style.colorScheme = 'dark';
+    });
+  });
+  const events: Event[] = [];
+  const boxes: Record<string, Box> = {};
+  const pill = page.locator('button[aria-haspopup="dialog"]').first();
+
+  console.log('analysis: opening /onboarding');
+  await page.goto('/onboarding');
+  await expect(pill).toBeVisible({ timeout: 120_000 });
+  console.log('analysis: pill visible', await pill.textContent());
+  const readyMs = clock.now();
+  await page.waitForTimeout(1200);
+  boxes.pill = await boxOf(pill, clock.now());
+  await hoverClick(page, pill, 'Analysis pill', clock, events);
+  const panel = page.getByRole('dialog').first();
+  await expect(panel).toBeVisible({ timeout: 15_000 });
+  console.log('analysis: panel open');
+  boxes.panel = await boxOf(panel, clock.now());
+
+  let lastLabel = '';
+  let doneAtMs: number | undefined;
+  const end = Date.now() + 240_000;
+  while (Date.now() < end) {
+    const label = ((await pill.textContent({ timeout: 1000 }).catch(() => '')) ?? '').trim();
+    if (label && label !== lastLabel) {
+      lastLabel = label;
+      events.push({ tMs: clock.now(), type: 'appear', label });
+    }
+    const counter = panel.getByText(/games analysed\./).first();
+    const counterText = ((await counter.textContent({ timeout: 1000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
+    boxes.counter = await boxOf(counter, clock.now()).catch(() => boxOf(pill, clock.now()));
+    boxes.pill = await boxOf(pill, clock.now()).catch(() => boxes.pill);
+    boxes.panel = await boxOf(panel, clock.now()).catch(() => boxes.panel);
+    const finishedText = ((await panel.getByText(/^All \d+ games analysed\.$/).first().textContent({ timeout: 1000 }).catch(() => '')) ?? '').trim();
+    if (doneAtMs === undefined && finishedText) {
+      doneAtMs = clock.now();
+      events.push({ tMs: doneAtMs, type: 'appear', label: finishedText });
+      console.log(`analysis: finished at ${doneAtMs} ms: ${finishedText}`);
+    }
+    if (doneAtMs !== undefined && clock.now() >= doneAtMs + 1500) break;
+    await page.waitForTimeout(300);
+  }
+  if (doneAtMs === undefined) throw new Error('analysis never showed the finished text within 240 s');
+  const themeNow = await page.evaluate(() => document.documentElement.dataset.theme);
+  console.log(`analysis: theme=${themeNow}`);
+  if (themeNow !== 'dark') throw new Error(`analysis page is ${themeNow}, not dark`);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(800);
+  const durationMs = await finishClip('analysis', page, ctx, dir);
+  manifest.clips.analysis = { file: 'clips/analysis.mp4', durationMs, startTrimMs: Math.max(0, readyMs - 300), events, boxes };
+}
+
 test('capture launch film assets', async ({ browser }) => {
   test.setTimeout(1_800_000);
   for (const dir of ['stills', 'clips']) mkdirSync(join(OUT, dir), { recursive: true });
@@ -358,8 +543,13 @@ test('capture launch film assets', async ({ browser }) => {
   const probe = await newContext(browser, { theme: 'dark', dpr: 1 });
   const probePage = await probe.newPage();
   const { gameId, ply } = await findBlunder(probePage);
+  // Real habit numbers for the copy (signed-in e2e_player).
+  const habits = await (await probePage.request.get('/api/habits')).json();
+  writeFileSync(join(RAW, 'habits.json'), JSON.stringify(habits, null, 2));
+  console.log('habits:', JSON.stringify(habits));
+  const lessonHref = await probePage.goto('/lessons').then(async () => probePage.locator('a[href^="/lessons/"]').first().getAttribute('href'));
   await probe.close();
-  console.log(`blunder: game ${gameId} ply ${ply}`);
+  console.log(`blunder: game ${gameId} ply ${ply}; first lesson ${lessonHref}`);
 
   await still(browser, gameId, ply);
 
@@ -371,6 +561,7 @@ test('capture launch film assets', async ({ browser }) => {
         startButton,
       }),
     );
+  let habitRowTexts: string[] = [];
   for (const theme of ['light', 'dark'] as const) {
     await simpleStill(browser, 'today', theme, '/today', (p) => expect(p.getByRole('heading', { name: 'Today', exact: true })).toBeVisible(), todayBoxes);
     await simpleStill(
@@ -379,12 +570,43 @@ test('capture launch film assets', async ({ browser }) => {
       theme,
       '/insights',
       (p) => expect(p.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible(),
+      async (p) => {
+        const habitsSection = p.getByRole('heading', { name: 'Your top habits' }).locator('xpath=ancestor::section[1]');
+        const rows = habitsSection.locator('li');
+        habitRowTexts = await rows.allInnerTexts();
+        return {
+          chart: await boxOf(p.getByRole('heading', { name: 'Your rating' }).locator('xpath=ancestor::section[1]')),
+          habits: await boxOf(habitsSection),
+          habitRow0: await boxOf(rows.nth(0)),
+          habitRow1: await boxOf(rows.nth(1)),
+          habitRow2: await boxOf(rows.nth(2)),
+          weakness: await boxOf(p.getByRole('heading', { name: 'Biggest weakness' }).locator('xpath=ancestor::section[1]')),
+        };
+      },
+    );
+    await simpleStill(
+      browser,
+      'lessons',
+      theme,
+      '/lessons',
+      (p) => expect(p.getByRole('heading', { name: 'All lessons' })).toBeVisible(),
       async (p) => ({
-        chart: await boxOf(p.getByRole('heading', { name: 'Your rating' }).locator('xpath=ancestor::section[1]')),
-        habits: await boxOf(p.getByRole('heading', { name: 'Your top habits' }).locator('xpath=ancestor::section[1]')),
+        list: await boxOf(p.locator('ul').filter({ has: p.locator('a[href^="/lessons/"]') }).first()),
+        firstLesson: await boxOf(p.locator('a[href^="/lessons/"]').first()),
       }),
     );
   }
+  await simpleStill(
+    browser,
+    'lesson',
+    'dark',
+    lessonHref!,
+    (p) => expect(p.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 }),
+    async (p) => ({
+      title: await boxOf(p.getByRole('heading', { level: 1 }).first()),
+      body: await boxOf(p.getByRole('heading', { name: 'What you will learn' }).locator('xpath=ancestor::section[1]')),
+    }),
+  );
   await simpleStill(
     browser,
     'games',
@@ -394,10 +616,26 @@ test('capture launch film assets', async ({ browser }) => {
     async (p) => ({ list: await boxOf(p.locator('ul').filter({ has: p.locator('a[href^="/review/"]') })) }),
   );
 
+  manifest.facts = { habit: habitFact(habitRowTexts) };
+  console.log('facts:', JSON.stringify(manifest.facts));
+
   await reviewClip(browser, gameId, ply);
   await puzzleClip(browser);
   await assistantClip(browser, gameId);
+  await analysisClip(browser);
 
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log('manifest written');
+});
+
+// ANALYSIS_ONLY=1 re-records just the analysis clip and patches its entry in the existing manifest.
+test('capture analysis clip only', async ({ browser }) => {
+  test.skip(process.env.ANALYSIS_ONLY !== '1', 'set ANALYSIS_ONLY=1');
+  test.setTimeout(900_000);
+  mkdirSync(RAW, { recursive: true });
+  const path = join(OUT, 'manifest.json');
+  Object.assign(manifest, JSON.parse(readFileSync(path, 'utf8')));
+  await analysisClip(browser);
+  writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
+  console.log('analysis entry patched');
 });

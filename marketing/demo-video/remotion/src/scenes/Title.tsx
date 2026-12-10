@@ -28,7 +28,7 @@ export const Title: React.FC = () => {
         </Stage>
       </AbsoluteFill>
       <Wordmark at={14} />
-      <Caption sub text="Free. Ad-free. Powered by Stockfish." accent="Stockfish" at={50} bottom={300} />
+      <Caption sub text="Free & open source. Powered by Stockfish." accent="Stockfish" at={50} bottom={300} />
     </AbsoluteFill>
   );
 };

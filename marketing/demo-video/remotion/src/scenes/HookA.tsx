@@ -41,7 +41,7 @@ export const Hook: React.FC = () => {
       <Stage>
         <VirtualCamera keys={keys}>
           <Screen still={STILL} />
-          <LinkMask />
+          <LinkMask left={1300} top={66} width={176} height={36} color="#f8fafc" />
           <Highlight box={glyph} at={34} />
           <Highlight box={evalBar} at={44} />
           <div

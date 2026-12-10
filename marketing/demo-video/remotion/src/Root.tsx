@@ -1,9 +1,19 @@
 import React from 'react';
-import { Composition } from 'remotion';
+import { AbsoluteFill, Audio, Composition, Sequence, staticFile } from 'remotion';
+import { SfxAudio } from './audio/SfxAudio';
+import type { Cue } from './audio/cues';
+import { Background } from './components/Background';
 import { fixtureManifest } from './fixtures/manifest.fixture';
+import { FilmContext } from './film/FilmContext';
 import { LaunchFilm } from './film/LaunchFilm';
 import { useManifest } from './manifest/useManifest';
-import { FPS, H, W } from './theme';
+import * as HookA from './scenes/HookA';
+import * as HookB from './scenes/HookB';
+import * as HookC from './scenes/HookC';
+import { COLORS, FPS, H, W } from './theme';
+
+const LAUNCH_FRAMES = 1350;
+const HOOK_FRAMES = 90;
 
 /** Real film: waits for captured footage (public/capture/manifest.json). */
 const LaunchRoot: React.FC = () => {
@@ -14,9 +24,32 @@ const LaunchRoot: React.FC = () => {
 /** Same timeline with the fixture manifest and grey placeholders, so layout can be checked before capture. */
 const PreviewRoot: React.FC = () => <LaunchFilm manifest={fixtureManifest} placeholders />;
 
+/** One hook on its own (90 frames) over the music intro with its own SFX accents, for choosing between A, B and C. */
+const hookRoot = (Scene: React.FC, cues: () => Cue[]): React.FC => () => {
+  const manifest = useManifest();
+  if (!manifest) return null;
+  return (
+    <FilmContext.Provider value={{ manifest, placeholders: false }}>
+      <AbsoluteFill style={{ background: COLORS.canvas, overflow: 'hidden' }}>
+        <Background />
+        <Scene />
+        {cues().map((c, i) => (
+          <Sequence key={i} from={c.frame}>
+            <SfxAudio cue={c} />
+          </Sequence>
+        ))}
+        <Audio src={staticFile('audio/music.wav')} volume={0.7} />
+      </AbsoluteFill>
+    </FilmContext.Provider>
+  );
+};
+
 export const RemotionRoot: React.FC = () => (
   <>
-    <Composition id="Launch" component={LaunchRoot} durationInFrames={1200} fps={FPS} width={W} height={H} />
-    <Composition id="Preview" component={PreviewRoot} durationInFrames={1200} fps={FPS} width={W} height={H} />
+    <Composition id="Launch" component={LaunchRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="Preview" component={PreviewRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="HookA" component={hookRoot(HookA.Hook, HookA.hookCues)} durationInFrames={HOOK_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="HookB" component={hookRoot(HookB.Hook, HookB.hookCues)} durationInFrames={HOOK_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="HookC" component={hookRoot(HookC.Hook, HookC.hookCues)} durationInFrames={HOOK_FRAMES} fps={FPS} width={W} height={H} />
   </>
 );

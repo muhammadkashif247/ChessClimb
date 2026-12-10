@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Composition, Sequence, staticFile } from 'remotion';
+import { AbsoluteFill, Audio, Composition, Sequence, Still, staticFile } from 'remotion';
 import { SfxAudio } from './audio/SfxAudio';
 import type { Cue } from './audio/cues';
 import { Background } from './components/Background';
@@ -10,6 +10,7 @@ import { useManifest } from './manifest/useManifest';
 import * as HookA from './scenes/HookA';
 import * as HookB from './scenes/HookB';
 import * as HookC from './scenes/HookC';
+import { Thumbnail } from './scenes/Thumbnail';
 import { COLORS, FPS, H, W } from './theme';
 
 const LAUNCH_FRAMES = 1860;
@@ -50,8 +51,15 @@ const hookRoot = (Scene: React.FC, cues: () => Cue[]): React.FC => () => {
   );
 };
 
+/** Thumbnail still: waits for the manifest, then renders the real habit card. */
+const ThumbnailRoot: React.FC = () => {
+  const manifest = useManifest();
+  return manifest ? <Thumbnail manifest={manifest} /> : null;
+};
+
 export const RemotionRoot: React.FC = () => (
   <>
+    <Still id="Thumbnail" component={ThumbnailRoot} width={W} height={H} />
     <Composition id="Launch" component={LaunchRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="Verify" component={VerifyRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="Preview" component={PreviewRoot} durationInFrames={LAUNCH_FRAMES} fps={FPS} width={W} height={H} />

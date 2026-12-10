@@ -35,7 +35,7 @@
   --color-board-hint: rgb(37 99 235 / 0.35);
   --color-board-target: rgb(0 0 0 / 0.28);
   /* Arrows are read at runtime (getComputedStyle) so they follow the theme. */
-  --color-board-arrow: #14532d;
+  --color-board-arrow: #15803d;
 
   /* Annotation glyph badges (spec 20 §5): white text on each fill. Brilliant is our blue, not chess.com's. */
   --color-glyph-brilliant: #0e7490;
@@ -183,8 +183,8 @@
     --color-board-selected: rgb(74 222 128 / 0.45);
     --color-board-hint: rgb(96 165 250 / 0.45);
     --color-board-target: rgb(255 255 255 / 0.3);
-    /* Dark slate reads on both dark-theme squares (≥3:1 on each). */
-    --color-board-arrow: #1e293b;
+    /* Bright green reads on both dark-theme squares. */
+    --color-board-arrow: #22c55e;
   }
 }
 
